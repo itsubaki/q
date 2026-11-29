@@ -56,7 +56,8 @@ psi := qsim.New(1, 2)
 q0 := qsim.Zero()
 q1 := qsim.Zero()
 
-// |psi> is normalized. |psi> = a|0> + b|1>, where |a|^2 = 0.2 and |b|^2 = 0.8
+// |psi> is normalized.
+// |psi> = a|0> + b|1>, where |a|^2 = 0.2 and |b|^2 = 0.8
 for _, s := range qsim.State(psi) {
 	fmt.Println(s)
 }
