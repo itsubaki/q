@@ -55,7 +55,7 @@ func TestState_Equal(t *testing.T) {
 	for _, c := range cases {
 		got := c.s.Equal(c.v)
 		if got != c.want {
-			t.Errorf("got=%v want=%v", got, c.want)
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }
@@ -100,7 +100,7 @@ func TestEqual(t *testing.T) {
 	for _, c := range cases {
 		got := qubit.Equal(c.s, c.v)
 		if got != c.want {
-			t.Errorf("got=%v want=%v", got, c.want)
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }
@@ -154,7 +154,7 @@ func TestEqualUpToGlobalPhase(t *testing.T) {
 	for _, c := range cases {
 		got := qubit.EqualUpToGlobalPhase(c.s, c.v)
 		if got != c.want {
-			t.Errorf("got=%v want=%v", got, c.want)
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }

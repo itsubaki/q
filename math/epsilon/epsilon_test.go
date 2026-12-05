@@ -61,7 +61,7 @@ func TestIsClose(t *testing.T) {
 	for _, c := range cases {
 		got := epsilon.IsClose(c.a, c.b, c.tol...)
 		if got != c.want {
-			t.Errorf("got=%v want=%v", got, c.want)
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }
@@ -81,7 +81,7 @@ func TestIsCloseF64(t *testing.T) {
 	for _, c := range cases {
 		got := epsilon.IsCloseF64(c.a, c.b, c.tol...)
 		if got != c.want {
-			t.Errorf("got=%v want=%v", got, c.want)
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }

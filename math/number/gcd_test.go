@@ -31,7 +31,7 @@ func TestGCD(t *testing.T) {
 	for _, c := range cases {
 		got := number.GCD(c.a, c.b)
 		if got != c.want {
-			t.Errorf("got=%v want=%d", got, c.want)
+			t.Errorf("got=%v, want=%d", got, c.want)
 		}
 	}
 }
