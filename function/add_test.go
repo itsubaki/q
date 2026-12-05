@@ -42,13 +42,13 @@ func ExampleAdd() {
 	qsim := q.New()
 	a := qsim.Zeros(3)
 	b := qsim.Zeros(3)
-	c := qsim.Zero()
+	carry := qsim.Zero()
 
 	qsim.X(a[2])       // a = 1
 	qsim.X(b[1], b[2]) // b = 3
 
-	F.Add(qsim, a, b, c)
-	for _, s := range qsim.State(a, b, c) {
+	F.Add(qsim, a, b, carry)
+	for _, s := range qsim.State(a, b, carry) {
 		fmt.Println(s)
 	}
 
@@ -60,10 +60,10 @@ func ExampleInvAdd() {
 	qsim := q.New()
 	a := qsim.From("001") // a = 1
 	b := qsim.From("100") // b = 4
-	c := qsim.Zero()
+	carry := qsim.Zero()
 
-	F.InvAdd(qsim, a, b, c)
-	for _, s := range qsim.State(a, b, c) {
+	F.InvAdd(qsim, a, b, carry)
+	for _, s := range qsim.State(a, b, carry) {
 		fmt.Println(s)
 	}
 

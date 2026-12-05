@@ -15,10 +15,10 @@ func ExampleCAdd() {
 	control := qsim.One()
 	a := qsim.From("001") // a = 1
 	b := qsim.From("011") // b = 3
-	c := qsim.Zero()
+	carry := qsim.Zero()
 
-	F.CAdd(qsim, control, a, b, c)
-	for _, s := range qsim.State(control, a, b, c) {
+	F.CAdd(qsim, control, a, b, carry)
+	for _, s := range qsim.State(control, a, b, carry) {
 		fmt.Println(s)
 	}
 
@@ -31,10 +31,10 @@ func ExampleInvCAdd() {
 	control := qsim.One()
 	a := qsim.From("001") // a = 1
 	b := qsim.From("100") // b = 4
-	c := qsim.Zero()
+	carry := qsim.Zero()
 
-	F.InvCAdd(qsim, control, a, b, c)
-	for _, s := range qsim.State(control, a, b, c) {
+	F.InvCAdd(qsim, control, a, b, carry)
+	for _, s := range qsim.State(control, a, b, carry) {
 		fmt.Println(s)
 	}
 

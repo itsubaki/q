@@ -2,37 +2,37 @@ package function
 
 import "github.com/itsubaki/q"
 
-func MAJ(qsim *q.Q, a, b, c q.Qubit) {
+func MAJ(qsim *q.Q, a, b, carry q.Qubit) {
 	qsim.CNOT(a, b)
-	qsim.CNOT(a, c)
-	qsim.CCNOT(c, b, a)
+	qsim.CNOT(a, carry)
+	qsim.CCNOT(carry, b, a)
 }
 
-func InvMAJ(qsim *q.Q, a, b, c q.Qubit) {
-	qsim.CCNOT(c, b, a)
-	qsim.CNOT(a, c)
+func InvMAJ(qsim *q.Q, a, b, carry q.Qubit) {
+	qsim.CCNOT(carry, b, a)
+	qsim.CNOT(a, carry)
 	qsim.CNOT(a, b)
 }
 
-func UMA(qsim *q.Q, a, b, c q.Qubit) {
-	qsim.CCNOT(c, b, a)
-	qsim.CNOT(a, c)
-	qsim.CNOT(c, b)
+func UMA(qsim *q.Q, a, b, carry q.Qubit) {
+	qsim.CCNOT(carry, b, a)
+	qsim.CNOT(a, carry)
+	qsim.CNOT(carry, b)
 }
 
-func InvUMA(qsim *q.Q, a, b, c q.Qubit) {
-	qsim.CNOT(c, b)
-	qsim.CNOT(a, c)
-	qsim.CCNOT(c, b, a)
+func InvUMA(qsim *q.Q, a, b, carry q.Qubit) {
+	qsim.CNOT(carry, b)
+	qsim.CNOT(a, carry)
+	qsim.CCNOT(carry, b, a)
 }
 
-func Add(qsim *q.Q, a, b []q.Qubit, c q.Qubit) {
+func Add(qsim *q.Q, a, b []q.Qubit, carry q.Qubit) {
 	if len(a) == 0 {
 		return
 	}
 
 	n := len(a)
-	MAJ(qsim, a[n-1], b[n-1], c)
+	MAJ(qsim, a[n-1], b[n-1], carry)
 	for i := n - 2; i >= 0; i-- {
 		MAJ(qsim, a[i], b[i], a[i+1])
 	}
@@ -41,16 +41,16 @@ func Add(qsim *q.Q, a, b []q.Qubit, c q.Qubit) {
 		UMA(qsim, a[i], b[i], a[i+1])
 	}
 
-	UMA(qsim, a[n-1], b[n-1], c)
+	UMA(qsim, a[n-1], b[n-1], carry)
 }
 
-func InvAdd(qsim *q.Q, a, b []q.Qubit, c q.Qubit) {
+func InvAdd(qsim *q.Q, a, b []q.Qubit, carry q.Qubit) {
 	if len(a) == 0 {
 		return
 	}
 
 	n := len(a)
-	InvUMA(qsim, a[n-1], b[n-1], c)
+	InvUMA(qsim, a[n-1], b[n-1], carry)
 	for i := n - 2; i >= 0; i-- {
 		InvUMA(qsim, a[i], b[i], a[i+1])
 	}
@@ -59,5 +59,5 @@ func InvAdd(qsim *q.Q, a, b []q.Qubit, c q.Qubit) {
 		InvMAJ(qsim, a[i], b[i], a[i+1])
 	}
 
-	InvMAJ(qsim, a[n-1], b[n-1], c)
+	InvMAJ(qsim, a[n-1], b[n-1], carry)
 }

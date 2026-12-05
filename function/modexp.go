@@ -2,13 +2,13 @@ package function
 
 import "github.com/itsubaki/q"
 
-func CAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, c q.Qubit) {
+func CAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, carry q.Qubit) {
 	if len(a) == 0 {
 		return
 	}
 
 	n := len(a)
-	CMAJ(qsim, control, a[n-1], b[n-1], c)
+	CMAJ(qsim, control, a[n-1], b[n-1], carry)
 	for i := n - 2; i >= 0; i-- {
 		CMAJ(qsim, control, a[i], b[i], a[i+1])
 	}
@@ -17,16 +17,16 @@ func CAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, c q.Qubit) {
 		CUMA(qsim, control, a[i], b[i], a[i+1])
 	}
 
-	CUMA(qsim, control, a[n-1], b[n-1], c)
+	CUMA(qsim, control, a[n-1], b[n-1], carry)
 }
 
-func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, c q.Qubit) {
+func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, carry q.Qubit) {
 	if len(a) == 0 {
 		return
 	}
 
 	n := len(a)
-	InvCUMA(qsim, control, a[n-1], b[n-1], c)
+	InvCUMA(qsim, control, a[n-1], b[n-1], carry)
 	for i := n - 2; i >= 0; i-- {
 		InvCUMA(qsim, control, a[i], b[i], a[i+1])
 	}
@@ -35,29 +35,29 @@ func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, c q.Qubit) {
 		InvCMAJ(qsim, control, a[i], b[i], a[i+1])
 	}
 
-	InvCMAJ(qsim, control, a[n-1], b[n-1], c)
+	InvCMAJ(qsim, control, a[n-1], b[n-1], carry)
 }
 
-func CMAJ(qsim *q.Q, control, a, b, c q.Qubit) {
+func CMAJ(qsim *q.Q, control, a, b, carry q.Qubit) {
 	qsim.CCNOT(control, a, b)
-	qsim.CCNOT(control, a, c)
-	qsim.CCCNOT(control, c, b, a)
+	qsim.CCNOT(control, a, carry)
+	qsim.CCCNOT(control, carry, b, a)
 }
 
-func InvCMAJ(qsim *q.Q, control, a, b, c q.Qubit) {
-	qsim.CCCNOT(control, c, b, a)
-	qsim.CCNOT(control, a, c)
+func InvCMAJ(qsim *q.Q, control, a, b, carry q.Qubit) {
+	qsim.CCCNOT(control, carry, b, a)
+	qsim.CCNOT(control, a, carry)
 	qsim.CCNOT(control, a, b)
 }
 
-func CUMA(qsim *q.Q, control, a, b, c q.Qubit) {
-	qsim.CCCNOT(control, c, b, a)
-	qsim.CCNOT(control, a, c)
-	qsim.CCNOT(control, c, b)
+func CUMA(qsim *q.Q, control, a, b, carry q.Qubit) {
+	qsim.CCCNOT(control, carry, b, a)
+	qsim.CCNOT(control, a, carry)
+	qsim.CCNOT(control, carry, b)
 }
 
-func InvCUMA(qsim *q.Q, control, a, b, c q.Qubit) {
-	qsim.CCNOT(control, c, b)
-	qsim.CCNOT(control, a, c)
-	qsim.CCCNOT(control, c, b, a)
+func InvCUMA(qsim *q.Q, control, a, b, carry q.Qubit) {
+	qsim.CCNOT(control, carry, b)
+	qsim.CCNOT(control, a, carry)
+	qsim.CCCNOT(control, carry, b, a)
 }
