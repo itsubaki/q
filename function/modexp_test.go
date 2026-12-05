@@ -2,10 +2,12 @@ package function_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/itsubaki/q"
 	F "github.com/itsubaki/q/function"
+	"github.com/itsubaki/q/quantum/qubit"
 )
 
 func ExampleMAJ() {
@@ -34,6 +36,25 @@ func ExampleMAJ() {
 	// 101 -> [110] ( 1.0000 0.0000i): 1.0000
 	// 110 -> [101] ( 1.0000 0.0000i): 1.0000
 	// 111 -> [100] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleAdd() {
+	qsim := q.New()
+	a := qsim.Zeros(3)
+	b := qsim.Zeros(3)
+	c := qsim.Zero()
+
+	qsim.X(a[2])       // a = 1
+	qsim.X(b[1], b[2]) // b = 3
+
+	F.Add(qsim, a, b, c)
+
+	for _, s := range qsim.State(a, b, c) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [001 100 0] ( 1.0000 0.0000i): 1.0000
 }
 
 func TestMAJ(t *testing.T) {
@@ -73,6 +94,145 @@ func TestMAJ(t *testing.T) {
 			}
 
 			t.Errorf("probability[%03b]: got=%v, want=%v", i, got, want)
+		}
+	}
+}
+
+func TestAdd(t *testing.T) {
+	cases := []struct {
+		name  string
+		a     string
+		b     string
+		carry string
+		want  string // a, b, carry after addition
+	}{
+		{
+			name:  "zero plus zero",
+			a:     "0",
+			b:     "0",
+			carry: "0",
+			want:  "000",
+		},
+		{
+			name:  "zero plus one",
+			a:     "0",
+			b:     "1",
+			carry: "0",
+			want:  "010",
+		},
+		{
+			name:  "one plus zero",
+			a:     "1",
+			b:     "0",
+			carry: "0",
+			want:  "110",
+		},
+		{
+			name:  "one bit overflow",
+			a:     "1",
+			b:     "1",
+			carry: "0",
+			want:  "100",
+		},
+		{
+			name:  "one plus three",
+			a:     "001",
+			b:     "011",
+			carry: "0",
+			want:  "0011000",
+		},
+		{
+			name:  "three plus one",
+			a:     "011",
+			b:     "001",
+			carry: "0",
+			want:  "0111000",
+		},
+		{
+			name:  "three bit overflow",
+			a:     "001",
+			b:     "111",
+			carry: "0",
+			want:  "0010000",
+		},
+		{
+			name:  "carry in",
+			a:     "01",
+			b:     "01",
+			carry: "1",
+			want:  "01111",
+		},
+		{
+			name:  "carry in with overflow",
+			a:     "01",
+			b:     "10",
+			carry: "1",
+			want:  "01001",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		a := qsim.From(c.a)
+		b := qsim.From(c.b)
+
+		carry := qsim.From(c.carry)
+		want := q.New()
+		want.From(c.want)
+
+		F.Add(qsim, a, b, carry[0])
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestAdd_superposition(t *testing.T) {
+	cases := []struct {
+		name string
+		a    string
+		b    string
+		want []qubit.State
+	}{
+		{
+			name: "zero and one plus one",
+			a:    "+",
+			b:    "1",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "010"), // 0 + 1 = 1
+				qubit.NewState(1/math.Sqrt2, "100"), // 1 + 1 = 0 (overflow)
+			},
+		},
+		{
+			name: "relative phase is preserved",
+			a:    "-",
+			b:    "1",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "010"),
+				qubit.NewState(-1/math.Sqrt2, "100"),
+			},
+		},
+		{
+			name: "one plus zero and one",
+			a:    "01",
+			b:    "0+",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "01010"), // 1 + 0 = 1
+				qubit.NewState(1/math.Sqrt2, "01100"), // 1 + 1 = 2
+			},
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+
+		a := qsim.From(c.a)
+		b := qsim.From(c.b)
+		carry := qsim.Zero()
+
+		F.Add(qsim, a, b, carry)
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
