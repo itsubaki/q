@@ -57,6 +57,21 @@ func ExampleAdd() {
 	// [001 100 0] ( 1.0000 0.0000i): 1.0000
 }
 
+func ExampleInvAdd() {
+	qsim := q.New()
+	a := qsim.From("001") // a = 1
+	b := qsim.From("100") // b = 4
+	c := qsim.Zero()
+
+	F.InvAdd(qsim, a, b, c)
+	for _, s := range qsim.State(a, b, c) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [001 011 0] ( 1.0000 0.0000i): 1.0000
+}
+
 func TestMAJ(t *testing.T) {
 	cases := []struct {
 		in   int
@@ -175,8 +190,8 @@ func TestAdd(t *testing.T) {
 		qsim := q.New()
 		a := qsim.From(c.a)
 		b := qsim.From(c.b)
-
 		carry := qsim.From(c.carry)
+
 		want := q.New()
 		want.From(c.want)
 
@@ -225,7 +240,6 @@ func TestAdd_superposition(t *testing.T) {
 
 	for _, c := range cases {
 		qsim := q.New()
-
 		a := qsim.From(c.a)
 		b := qsim.From(c.b)
 		carry := qsim.Zero()
@@ -233,6 +247,138 @@ func TestAdd_superposition(t *testing.T) {
 		F.Add(qsim, a, b, carry)
 		if got := qsim.State(); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestInvAdd(t *testing.T) {
+	cases := []struct {
+		name  string
+		a     string
+		b     string
+		carry string
+		want  string // a, b, carry after subtraction
+	}{
+		{
+			name:  "zero minus zero",
+			a:     "0",
+			b:     "0",
+			carry: "0",
+			want:  "000",
+		},
+		{
+			name:  "one minus zero",
+			a:     "0",
+			b:     "1",
+			carry: "0",
+			want:  "010",
+		},
+		{
+			name:  "one minus one",
+			a:     "1",
+			b:     "1",
+			carry: "0",
+			want:  "100",
+		},
+		{
+			name:  "one bit underflow",
+			a:     "1",
+			b:     "0",
+			carry: "0",
+			want:  "110",
+		},
+		{
+			name:  "four minus one",
+			a:     "001",
+			b:     "100",
+			carry: "0",
+			want:  "0010110",
+		},
+		{
+			name:  "three bit underflow",
+			a:     "001",
+			b:     "000",
+			carry: "0",
+			want:  "0011110",
+		},
+		{
+			name:  "carry in",
+			a:     "01",
+			b:     "11",
+			carry: "1",
+			want:  "01011",
+		},
+		{
+			name:  "carry in with underflow",
+			a:     "01",
+			b:     "01",
+			carry: "1",
+			want:  "01111",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		a := qsim.From(c.a)
+		b := qsim.From(c.b)
+		carry := qsim.From(c.carry)
+
+		want := q.New()
+		want.From(c.want)
+
+		F.InvAdd(qsim, a, b, carry[0])
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestInvAdd_roundTrip(t *testing.T) {
+	cases := []struct {
+		name  string
+		a     string
+		b     string
+		carry string
+	}{
+		{
+			name:  "addition with overflow",
+			a:     "001",
+			b:     "111",
+			carry: "0",
+		},
+		{
+			name:  "superposition with relative phase",
+			a:     "0-",
+			b:     "+1",
+			carry: "0",
+		},
+		{
+			name:  "carry in superposition",
+			a:     "01",
+			b:     "10",
+			carry: "+",
+		},
+		{
+			name:  "empty registers",
+			a:     "",
+			b:     "",
+			carry: "0",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		a := qsim.From(c.a)
+		b := qsim.From(c.b)
+		carry := qsim.From(c.carry)
+
+		want := q.New()
+		want.From(c.a + c.b + c.carry)
+
+		F.Add(qsim, a, b, carry[0])
+		F.InvAdd(qsim, a, b, carry[0])
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
 		}
 	}
 }
