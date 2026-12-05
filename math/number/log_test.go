@@ -57,7 +57,7 @@ func TestLog2(t *testing.T) {
 	for _, c := range cases {
 		got := number.Log2(c.n)
 		if got != c.want {
-			t.Errorf("got=%v want=%d", got, c.want)
+			t.Errorf("got=%v, want=%d", got, c.want)
 		}
 	}
 }
