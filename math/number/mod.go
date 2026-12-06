@@ -1,5 +1,7 @@
 package number
 
+import "math/bits"
+
 // ModInverse returns x in [0, N) such that a*x mod N = 1.
 // It returns false if N <= 1 or a and N are not coprime.
 func ModInverse(a, N int) (int, bool) {
@@ -42,10 +44,10 @@ func ModExp(a, r, N int) int {
 	p := 1
 	for r > 0 {
 		if r&1 == 1 {
-			p = (p * a) % N
+			p = mulMod(p, a, N)
 		}
 
-		a = (a * a) % N
+		a = mulMod(a, a, N)
 		r >>= 1
 	}
 
@@ -60,8 +62,17 @@ func ModExp2(a, j, N int) int {
 
 	p := a % N
 	for range j {
-		p = (p * p) % N
+		p = mulMod(p, p, N)
 	}
 
 	return p
+}
+
+func mulMod(a, b, N int) int {
+	n := uint64(N)
+	x, y := uint64(a)%n, uint64(b)%n
+
+	hi, lo := bits.Mul64(x, y)
+	_, rem := bits.Div64(hi, lo, n)
+	return int(rem)
 }
