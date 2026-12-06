@@ -115,7 +115,11 @@ func ExampleCModMul() {
 	flag := qsim.Zero()
 	enable := qsim.Zero()
 
-	F.CModMul(qsim, 2, 5, control, target, product, work, carry, flag, enable)
+	if err := F.CModMul(qsim, 2, 5, control, target, product, work, carry, flag, enable); err != nil {
+		fmt.Println(err)
+		return
+	}
+
 	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
 		fmt.Println(s)
 	}
@@ -136,7 +140,11 @@ func ExampleCModExp2() {
 	flag := qsim.Zero()
 	enable := qsim.Zero()
 
-	F.CModExp2(qsim, 2, 1, 5, control, target, product, work, carry, flag, enable)
+	if err := F.CModExp2(qsim, 2, 1, 5, control, target, product, work, carry, flag, enable); err != nil {
+		fmt.Println(err)
+		return
+	}
+
 	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
 		fmt.Println(s)
 	}
@@ -888,7 +896,11 @@ func TestCModMul(t *testing.T) {
 		want.From(c.control + c.want)
 		want.Zeros(len(product) + len(work) + 3)
 
-		F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, flag, enable)
+		if err := F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, flag, enable); err != nil {
+			t.Errorf("%s: error: %v", c.name, err)
+			continue
+		}
+
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
 		}
@@ -938,16 +950,22 @@ func TestCModExp2(t *testing.T) {
 		qsim := q.New()
 		control := qsim.From(c.control)
 		target := qsim.From("010")
+
+		// workspace
 		product := qsim.Zeros(4)
 		work := qsim.Zeros(4)
 		carry := qsim.Zero()
 		flag := qsim.Zero()
 		enable := qsim.Zero()
+
 		want := q.New()
 		want.From(c.control + c.want)
 		want.Zeros(11)
 
-		F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, flag, enable)
+		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, flag, enable); err != nil {
+			t.Errorf("%s: error: %v", c.name, err)
+			continue
+		}
 
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
@@ -994,7 +1012,11 @@ func TestCModExp2_superposition(t *testing.T) {
 		flag := qsim.Zero()
 		enable := qsim.Zero()
 
-		F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, flag, enable)
+		if err := F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, flag, enable); err != nil {
+			t.Errorf("%s: error: %v", c.name, err)
+			continue
+		}
+
 		if got := qsim.State(control[0], target, product, work, carry, flag, enable); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}

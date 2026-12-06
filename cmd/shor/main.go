@@ -103,7 +103,11 @@ func main() {
 
 	// controlled modular exponentiation
 	for j := range r0 {
-		cmodexp2(qsim, a, j, N, r0[j], r1, product, work, carry, modFlag, enable)
+		if err := cmodexp2(qsim, a, j, N, r0[j], r1, product, work, carry, modFlag, enable); err != nil {
+			fmt.Printf("error applying controlled-U[%d]: %v\n", j, err)
+			return
+		}
+
 		print(fmt.Sprintf("apply controlled-U[%d]", j), qsim, r0, r1)
 	}
 
