@@ -1,6 +1,10 @@
 package function
 
-import "github.com/itsubaki/q"
+import (
+	"slices"
+
+	"github.com/itsubaki/q"
+)
 
 func MAJ(qsim *q.Q, a, b, carry q.Qubit) {
 	qsim.CNOT(a, b)
@@ -33,7 +37,7 @@ func Add(qsim *q.Q, a, b []q.Qubit, carry q.Qubit) {
 
 	n := len(a)
 	MAJ(qsim, a[n-1], b[n-1], carry)
-	for i := n - 2; i >= 0; i-- {
+	for i := range slices.Backward(a[:n-1]) {
 		MAJ(qsim, a[i], b[i], a[i+1])
 	}
 
@@ -51,7 +55,7 @@ func InvAdd(qsim *q.Q, a, b []q.Qubit, carry q.Qubit) {
 
 	n := len(a)
 	InvUMA(qsim, a[n-1], b[n-1], carry)
-	for i := n - 2; i >= 0; i-- {
+	for i := range slices.Backward(a[:n-1]) {
 		InvUMA(qsim, a[i], b[i], a[i+1])
 	}
 

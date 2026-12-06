@@ -42,6 +42,109 @@ func ExampleInvCAdd() {
 	// [1 001 011 0] ( 1.0000 0.0000i): 1.0000
 }
 
+func ExampleCModAdd() {
+	qsim := q.New()
+	control := qsim.One()
+	target := qsim.From("0100") // 4, including a leading scratch bit
+
+	// workspace
+	work := qsim.Zeros(4)
+	carry := qsim.Zero()
+	flag := qsim.Zero()
+
+	F.CModAdd(qsim, 3, 5, control, target, work, carry, flag)
+	for _, s := range qsim.State(control, target, work, carry, flag) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [1 0010 0000 0 0] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleCModMulAdd() {
+	qsim := q.New()
+	control := qsim.One()
+	source := qsim.From("010")  // 2
+	target := qsim.From("0001") // 1
+
+	// workspace
+	work := qsim.Zeros(4)
+	carry := qsim.Zero()
+	flag := qsim.Zero()
+	enable := qsim.Zero()
+
+	F.CModMulAdd(qsim, 2, 5, control, source, target, work, carry, flag, enable)
+	for _, s := range qsim.State(control, source, target, work, carry, flag, enable) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [1 010 0000 0000 0 0 0] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleInvCModMulAdd() {
+	qsim := q.New()
+	control := qsim.One()
+	source := qsim.From("010")  // 2
+	target := qsim.From("0000") // 0
+
+	// workspace
+	work := qsim.Zeros(4)
+	carry := qsim.Zero()
+	flag := qsim.Zero()
+	enable := qsim.Zero()
+
+	F.InvCModMulAdd(qsim, 2, 5, control, source, target, work, carry, flag, enable)
+	for _, s := range qsim.State(control, source, target, work, carry, flag, enable) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [1 010 0001 0000 0 0 0] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleCModMul() {
+	qsim := q.New()
+	control := qsim.One()
+	target := qsim.From("100") // 4
+	product := qsim.Zeros(4)
+
+	// workspace
+	work := qsim.Zeros(4)
+	carry := qsim.Zero()
+	flag := qsim.Zero()
+	enable := qsim.Zero()
+
+	F.CModMul(qsim, 2, 5, control, target, product, work, carry, flag, enable)
+	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [1 011 0000 0000 0 0 0] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleCModExp2() {
+	qsim := q.New()
+	control := qsim.One()
+	target := qsim.From("010") // 2
+
+	// workspace
+	product := qsim.Zeros(4)
+	work := qsim.Zeros(4)
+	carry := qsim.Zero()
+	flag := qsim.Zero()
+	enable := qsim.Zero()
+
+	F.CModExp2(qsim, 2, 1, 5, control, target, product, work, carry, flag, enable)
+	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [1 011 0000 0000 0 0 0] ( 1.0000 0.0000i): 1.0000
+}
+
 func TestCAdd(t *testing.T) {
 	cases := []struct {
 		name    string
@@ -389,6 +492,511 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestCModAdd(t *testing.T) {
+	cases := []struct {
+		name    string
+		a       int
+		N       int
+		control string
+		target  string
+		want    string
+	}{
+		{
+			name:    "control zero",
+			a:       3,
+			N:       5,
+			control: "0",
+			target:  "0100",
+			want:    "0100",
+		},
+		{
+			name:    "zero plus zero",
+			a:       0,
+			N:       5,
+			control: "1",
+			target:  "0000",
+			want:    "0000",
+		},
+		{
+			name:    "zero addend",
+			a:       0,
+			N:       5,
+			control: "1",
+			target:  "0100",
+			want:    "0100",
+		},
+		{
+			name:    "sum below modulus",
+			a:       1,
+			N:       5,
+			control: "1",
+			target:  "0010",
+			want:    "0011",
+		},
+		{
+			name:    "sum equals modulus",
+			a:       1,
+			N:       5,
+			control: "1",
+			target:  "0100",
+			want:    "0000",
+		},
+		{
+			name:    "sum above modulus",
+			a:       3,
+			N:       5,
+			control: "1",
+			target:  "0100",
+			want:    "0010",
+		},
+		{
+			name:    "sum uses leading scratch bit",
+			a:       14,
+			N:       15,
+			control: "1",
+			target:  "01110",
+			want:    "01101",
+		},
+		{
+			name:    "power of two modulus",
+			a:       3,
+			N:       4,
+			control: "1",
+			target:  "0011",
+			want:    "0010",
+		},
+		{
+			name:    "small modulus",
+			a:       1,
+			N:       2,
+			control: "1",
+			target:  "001",
+			want:    "000",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		target := qsim.From(c.target)
+
+		// workspace
+		work := qsim.Zeros(len(target))
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+
+		want := q.New()
+		want.From(c.control + c.want)
+		want.Zeros(len(target) + 2) // work, carry, flag
+
+		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, flag)
+
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestCModAdd_superposition(t *testing.T) {
+	cases := []struct {
+		name    string
+		control string
+		target  string
+		want    []qubit.State
+	}{
+		{
+			name:    "control in superposition",
+			control: "+",
+			target:  "0100",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "0", "0100", "0000", "0", "0"),
+				qubit.NewState(1/math.Sqrt2, "1", "0010", "0000", "0", "0"), // (4 + 3) mod 5 = 2
+			},
+		},
+		{
+			name:    "control relative phase is preserved",
+			control: "-",
+			target:  "0100",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "0", "0100", "0000", "0", "0"),
+				qubit.NewState(-1/math.Sqrt2, "1", "0010", "0000", "0", "0"),
+			},
+		},
+		{
+			name:    "reduced and unreduced branches",
+			control: "1",
+			target:  "00-0", // (|0> - |2>) / sqrt(2)
+			want: []qubit.State{
+				qubit.NewState(-1/math.Sqrt2, "1", "0000", "0000", "0", "0"), // (2 + 3) mod 5 = 0
+				qubit.NewState(1/math.Sqrt2, "1", "0011", "0000", "0", "0"),  // (0 + 3) mod 5 = 3
+			},
+		},
+		{
+			name:    "control zero preserves target superposition",
+			control: "0",
+			target:  "00-0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "0", "0000", "0000", "0", "0"),
+				qubit.NewState(-1/math.Sqrt2, "0", "0010", "0000", "0", "0"),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		target := qsim.From(c.target)
+
+		// workspace
+		work := qsim.Zeros(4)
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+
+		F.CModAdd(qsim, 3, 5, control[0], target, work, carry, flag)
+		if got := qsim.State(control[0], target, work, carry, flag); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestCModMulAdd(t *testing.T) {
+	cases := []struct {
+		name    string
+		a       int
+		N       int
+		control string
+		source  string
+		target  string
+		want    string
+	}{
+		{
+			name:    "control zero",
+			a:       2,
+			N:       5,
+			control: "0",
+			source:  "010",
+			target:  "0001",
+			want:    "0001",
+		},
+		{
+			name:    "zero multiplier",
+			a:       0,
+			N:       5,
+			control: "1",
+			source:  "010",
+			target:  "0001",
+			want:    "0001",
+		},
+		{
+			name:    "zero source",
+			a:       2,
+			N:       5,
+			control: "1",
+			source:  "000",
+			target:  "0001",
+			want:    "0001",
+		},
+		{
+			name:    "accumulate without wrapping",
+			a:       2,
+			N:       5,
+			control: "1",
+			source:  "001",
+			target:  "0001",
+			want:    "0011",
+		},
+		{
+			name:    "sum equals modulus",
+			a:       2,
+			N:       5,
+			control: "1",
+			source:  "010",
+			target:  "0001",
+			want:    "0000",
+		},
+		{
+			name:    "sum exceeds modulus",
+			a:       2,
+			N:       5,
+			control: "1",
+			source:  "011",
+			target:  "0001",
+			want:    "0010",
+		},
+		{
+			name:    "small modulus",
+			a:       2,
+			N:       3,
+			control: "1",
+			source:  "10",
+			target:  "010",
+			want:    "000",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		source := qsim.From(c.source)
+		target := qsim.From(c.target)
+
+		// workspace
+		work := qsim.Zeros(len(target))
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+		enable := qsim.Zero()
+
+		want := q.New()
+		want.From(c.control + c.source + c.want)
+		want.Zeros(len(work) + 3)
+
+		F.CModMulAdd(qsim, c.a, c.N, control[0], source, target, work, carry, flag, enable)
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestInvCModMulAdd_roundTrip(t *testing.T) {
+	cases := []struct {
+		name    string
+		control string
+		source  string
+		target  string
+	}{
+		{
+			name:    "accumulation with wrapping",
+			control: "1",
+			source:  "011",
+			target:  "0001",
+		},
+		{
+			name:    "control zero",
+			control: "0",
+			source:  "011",
+			target:  "0001",
+		},
+		{
+			name:    "superposition with relative phase",
+			control: "-",
+			source:  "00-",
+			target:  "000+",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		source := qsim.From(c.source)
+		target := qsim.From(c.target)
+
+		// workspace
+		work := qsim.Zeros(4)
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+		enable := qsim.Zero()
+
+		want := q.New()
+		want.From(c.control + c.source + c.target)
+		want.Zeros(7)
+
+		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, flag, enable)
+		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, flag, enable)
+
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestCModMul(t *testing.T) {
+	cases := []struct {
+		name    string
+		a       int
+		N       int
+		control string
+		target  string
+		want    string
+	}{
+		{
+			name:    "control zero",
+			a:       2,
+			N:       5,
+			control: "0",
+			target:  "100",
+			want:    "100",
+		},
+		{
+			name:    "zero target",
+			a:       2,
+			N:       5,
+			control: "1",
+			target:  "000",
+			want:    "000",
+		},
+		{
+			name:    "identity multiplier",
+			a:       1,
+			N:       5,
+			control: "1",
+			target:  "100",
+			want:    "100",
+		},
+		{
+			name:    "non self inverse multiplier",
+			a:       2,
+			N:       5,
+			control: "1",
+			target:  "100",
+			want:    "011",
+		},
+		{
+			name:    "another inverse",
+			a:       3,
+			N:       5,
+			control: "1",
+			target:  "011",
+			want:    "100",
+		},
+		{
+			name:    "small modulus",
+			a:       2,
+			N:       3,
+			control: "1",
+			target:  "10",
+			want:    "01",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		target := qsim.From(c.target)
+
+		// workspace
+		product := qsim.Zeros(len(target) + 1)
+		work := qsim.Zeros(len(target) + 1)
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+		enable := qsim.Zero()
+
+		want := q.New()
+		want.From(c.control + c.want)
+		want.Zeros(len(product) + len(work) + 3)
+
+		F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, flag, enable)
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestCModExp2(t *testing.T) {
+	cases := []struct {
+		name    string
+		j       int
+		control string
+		want    string
+	}{
+		{
+			name:    "control zero",
+			j:       0,
+			control: "0",
+			want:    "010",
+		},
+		{
+			name:    "first power",
+			j:       0,
+			control: "1",
+			want:    "100",
+		},
+		{
+			name:    "squared power",
+			j:       1,
+			control: "1",
+			want:    "011",
+		},
+		{
+			name:    "identity power",
+			j:       2,
+			control: "1",
+			want:    "010",
+		},
+		{
+			name:    "larger exponent",
+			j:       6,
+			control: "1",
+			want:    "010",
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		target := qsim.From("010")
+		product := qsim.Zeros(4)
+		work := qsim.Zeros(4)
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+		enable := qsim.Zero()
+		want := q.New()
+		want.From(c.control + c.want)
+		want.Zeros(11)
+
+		F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, flag, enable)
+
+		if got := qsim.State(); !qubit.Equal(got, want.State()) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		}
+	}
+}
+
+func TestCModExp2_superposition(t *testing.T) {
+	cases := []struct {
+		name    string
+		control string
+		target  string
+		want    []qubit.State
+	}{
+		{
+			name:    "control in superposition with relative phase",
+			control: "-",
+			target:  "010",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "0", "010", "0000", "0000", "0", "0", "0"),
+				qubit.NewState(-1/math.Sqrt2, "1", "100", "0000", "0000", "0", "0", "0"),
+			},
+		},
+		{
+			name:    "target in superposition with relative phase",
+			control: "1",
+			target:  "0-0", // (|0> - |2>) / sqrt(2)
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "1", "000", "0000", "0000", "0", "0", "0"),
+				qubit.NewState(-1/math.Sqrt2, "1", "100", "0000", "0000", "0", "0", "0"),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		qsim := q.New()
+		control := qsim.From(c.control)
+		target := qsim.From(c.target)
+
+		// workspace
+		product := qsim.Zeros(4)
+		work := qsim.Zeros(4)
+		carry := qsim.Zero()
+		flag := qsim.Zero()
+		enable := qsim.Zero()
+
+		F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, flag, enable)
+		if got := qsim.State(control[0], target, product, work, carry, flag, enable); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }

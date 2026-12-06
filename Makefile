@@ -26,6 +26,7 @@ pprof:
 
 shor:
 	go run cmd/shor/main.go --N 35 -t 7
+	go run cmd/shor/main.go --N 15 -t 3 --explicit
 
 grover:
 	go run cmd/grover/main.go -top 8
