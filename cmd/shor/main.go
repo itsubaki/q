@@ -15,7 +15,7 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
-type cmodexp2 func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, product, work []q.Qubit, carry, modFlag, enable q.Qubit)
+type CModExp2Func func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, product, work []q.Qubit, carry, modFlag, enable q.Qubit)
 
 // go run main.go --N 15
 // go run main.go --N 15 -explicit
@@ -79,7 +79,7 @@ func main() {
 	r1 := qsim.Zeros(bits.Len(uint(N)))
 
 	// workspace for controlled modular exponentiation
-	var cmodexp2 cmodexp2 = func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, _, _ []q.Qubit, _, _, _ q.Qubit) {
+	var cmodexp2 CModExp2Func = func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, _, _ []q.Qubit, _, _, _ q.Qubit) {
 		CModExp2(qsim, a, j, N, control, target)
 	}
 

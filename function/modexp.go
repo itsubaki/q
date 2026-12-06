@@ -110,7 +110,7 @@ func InvCModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []
 }
 
 func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) {
-	inverse, ok := number.ModInverse(a, N)
+	inv, ok := number.ModInverse(a, N)
 	if !ok {
 		panic("function.CModMul: a and N must be coprime")
 	}
@@ -124,7 +124,7 @@ func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qub
 		Fredkin(qsim, control, target[i], product[i+1])
 	}
 
-	InvCModMulAdd(qsim, inverse, N, control, target, product, work, carry, flag, enable)
+	InvCModMulAdd(qsim, inv, N, control, target, product, work, carry, flag, enable)
 }
 
 func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) {

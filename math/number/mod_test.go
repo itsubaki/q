@@ -26,8 +26,8 @@ func ExampleModExp2() {
 }
 
 func ExampleModInverse() {
-	inverse, ok := number.ModInverse(2, 5)
-	fmt.Println(inverse, ok)
+	inv, ok := number.ModInverse(2, 5)
+	fmt.Println(inv, ok)
 
 	// Output:
 	// 3 true
