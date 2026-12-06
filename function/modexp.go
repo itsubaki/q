@@ -71,7 +71,7 @@ func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, carry q.Qubit) {
 }
 
 func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry, flag q.Qubit) {
-	xorConst := func(qsim *q.Q, value int, target []q.Qubit) {
+	xor := func(qsim *q.Q, value int, target []q.Qubit) {
 		for i := range target {
 			if value&(1<<(len(target)-1-i)) != 0 {
 				qsim.X(target[i])
@@ -79,23 +79,23 @@ func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry
 		}
 	}
 
-	xorConst(qsim, a, work)
+	xor(qsim, a, work)
 	CAdd(qsim, control, work, target, carry)
 
 	// Subtract N and restore it if the result is negative.
-	xorConst(qsim, a^N, work)
+	xor(qsim, a^N, work)
 	InvCAdd(qsim, control, work, target, carry)
 	qsim.CCNOT(control, target[0], flag)
 	CAdd(qsim, flag, work, target, carry)
 
 	// Temporarily subtract a to recover the reduction decision and clear flag.
-	xorConst(qsim, N^a, work)
+	xor(qsim, N^a, work)
 	InvCAdd(qsim, control, work, target, carry)
 	qsim.X(target[0])
 	qsim.CCNOT(control, target[0], flag)
 	qsim.X(target[0])
 	CAdd(qsim, control, work, target, carry)
-	xorConst(qsim, a, work)
+	xor(qsim, a, work)
 }
 
 func CModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Qubit, carry, flag, enable q.Qubit) {
