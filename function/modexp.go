@@ -1,11 +1,14 @@
 package function
 
 import (
+	"fmt"
 	"slices"
 
 	"github.com/itsubaki/q"
 	"github.com/itsubaki/q/math/number"
 )
+
+var ErrNotCoprime = fmt.Errorf("a and N must be coprime")
 
 func CMAJ(qsim *q.Q, control, a, b, carry q.Qubit) {
 	qsim.CCNOT(control, a, b)
@@ -109,14 +112,14 @@ func InvCModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []
 	CModMulAdd(qsim, (N-a)%N, N, control, source, target, work, carry, flag, enable)
 }
 
-func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) {
+func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) error {
 	inv, ok := number.ModInverse(a, N)
 	if !ok {
-		panic("function.CModMul: a and N must be coprime")
+		return ErrNotCoprime
 	}
 
 	if a == 1 {
-		return
+		return nil
 	}
 
 	CModMulAdd(qsim, a, N, control, target, product, work, carry, flag, enable)
@@ -125,8 +128,9 @@ func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qub
 	}
 
 	InvCModMulAdd(qsim, inv, N, control, target, product, work, carry, flag, enable)
+	return nil
 }
 
-func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) {
-	CModMul(qsim, number.ModExp2(a, j, N), N, control, target, product, work, carry, flag, enable)
+func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) error {
+	return CModMul(qsim, number.ModExp2(a, j, N), N, control, target, product, work, carry, flag, enable)
 }
