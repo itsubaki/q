@@ -130,18 +130,18 @@ func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, carry q.Qubit) {
 //   - target and work have equal length m, with m >= bits.Len(uint(N))+1,
 //     and are ordered most significant bit first. The leading target bit
 //     starts at zero and is used to detect underflow.
-//   - work, carry, and flag start in the all-zero state.
+//   - work, carry, and underflow start in the all-zero state.
 //   - All qubits have distinct indices in [0, qsim.NumQubits()).
 //
 // control may be 0 or 1, including in superposition. Superpositions of valid
 // target values are supported. The result is in [0, N), the leading target
-// bit returns to zero, and work, carry, and flag return to zero. carry is used
-// for addition; flag temporarily records whether subtracting N underflows.
+// bit returns to zero, and work, carry, and underflow return to zero. carry is used
+// for addition; underflow temporarily records whether subtracting N underflows.
 // All workspace is supplied by the caller; no qubits are allocated.
 //
 // The modular arithmetic and workspace guarantees apply only to this valid
 // input subspace. The preconditions are not checked at runtime.
-func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry, flag q.Qubit) {
+func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry, underflow q.Qubit) {
 	// xor flips the target bits selected by the classical constant value.
 	// For 0 <= value < 2^len(target), it maps target to target XOR value.
 	xor := func(qsim *q.Q, value int, target []q.Qubit) {
@@ -158,14 +158,14 @@ func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry
 	// Subtract N and restore it if the result is negative.
 	xor(qsim, a^N, work)
 	InvCAdd(qsim, control, work, target, carry)
-	qsim.CCNOT(control, target[0], flag)
-	CAdd(qsim, flag, work, target, carry)
+	qsim.CCNOT(control, target[0], underflow)
+	CAdd(qsim, underflow, work, target, carry)
 
-	// Temporarily subtract a to recover the reduction decision and clear flag.
+	// Temporarily subtract a to recover the reduction decision and clear underflow.
 	xor(qsim, N^a, work)
 	InvCAdd(qsim, control, work, target, carry)
 	qsim.X(target[0])
-	qsim.CCNOT(control, target[0], flag)
+	qsim.CCNOT(control, target[0], underflow)
 	qsim.X(target[0])
 	CAdd(qsim, control, work, target, carry)
 	xor(qsim, a, work)
@@ -179,24 +179,24 @@ func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry
 //   - source represents x in [0, 2^len(source)); target represents y in [0, N).
 //   - target and work have equal length m, with m >= bits.Len(uint(N))+1.
 //     All registers are ordered most significant bit first.
-//   - work, carry, flag, and enable start in the all-zero state.
+//   - work, carry, underflow, and mulControl start in the all-zero state.
 //   - All qubits have distinct indices in [0, qsim.NumQubits()).
 //   - 2*(N-1) fits in int, so doubling a modular coefficient cannot overflow.
 //
 // control may be 0 or 1, including in superposition. Superpositions of valid
 // source and target values are supported. The result is in [0, N), and work,
-// carry, flag, and enable return to zero. enable temporarily holds control
-// AND the current source bit; carry and flag are used by CModAdd.
+// carry, underflow, and mulControl return to zero. mulControl temporarily holds control
+// AND the current source bit; carry and underflow are used by CModAdd.
 // All workspace is supplied by the caller; no qubits are allocated.
 //
 // The modular arithmetic and workspace guarantees apply only to this valid
 // input subspace. The preconditions are not checked at runtime.
-func CModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Qubit, carry, flag, enable q.Qubit) {
+func CModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Qubit, carry, underflow, mulControl q.Qubit) {
 	coefficient := a
 	for _, bit := range slices.Backward(source) {
-		qsim.CCNOT(control, bit, enable)
-		CModAdd(qsim, coefficient, N, enable, target, work, carry, flag)
-		qsim.CCNOT(control, bit, enable)
+		qsim.CCNOT(control, bit, mulControl)
+		CModAdd(qsim, coefficient, N, mulControl, target, work, carry, underflow)
+		qsim.CCNOT(control, bit, mulControl)
 		coefficient = (2 * coefficient) % N
 	}
 }
@@ -210,18 +210,18 @@ func CModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Q
 //   - source represents x in [0, 2^len(source)); target represents y in [0, N).
 //   - target and work have equal length m, with m >= bits.Len(uint(N))+1.
 //     All registers are ordered most significant bit first.
-//   - work, carry, flag, and enable start in the all-zero state.
+//   - work, carry, underflow, and mulControl start in the all-zero state.
 //   - All qubits have distinct indices in [0, qsim.NumQubits()).
 //   - 2*(N-1) fits in int, so doubling a modular coefficient cannot overflow.
 //
 // control may be 0 or 1, including in superposition. Superpositions of valid
 // source and target values are supported. The result is in [0, N), and work,
-// carry, flag, and enable return to zero. Workspace roles are as in CModMulAdd.
+// carry, underflow, and mulControl return to zero. Workspace roles are as in CModMulAdd.
 // All workspace is supplied by the caller; no qubits are allocated.
 // No modular arithmetic or workspace guarantee is made outside the stated
 // input subspace. The preconditions are not checked at runtime.
-func InvCModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Qubit, carry, flag, enable q.Qubit) {
-	CModMulAdd(qsim, (N-a)%N, N, control, source, target, work, carry, flag, enable)
+func InvCModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []q.Qubit, carry, underflow, mulControl q.Qubit) {
+	CModMulAdd(qsim, (N-a)%N, N, control, source, target, work, carry, underflow, mulControl)
 }
 
 // CModMul replaces target with a*target mod N when control is 1.
@@ -232,20 +232,20 @@ func InvCModMulAdd(qsim *q.Q, a, N int, control q.Qubit, source, target, work []
 //   - target represents an integer x with 0 <= x < N.
 //   - target has length n >= bits.Len(uint(N)); product and work each have
 //     length n+1. All registers are ordered most significant bit first.
-//   - product, work, carry, flag, and enable start in the all-zero state.
+//   - product, work, carry, underflow, and mulControl start in the all-zero state.
 //   - All qubits have distinct indices in [0, qsim.NumQubits()).
 //   - 2*(N-1) fits in int, as required by CModMulAdd.
 //
 // control may be 0 or 1, including in superposition. Superpositions of valid
 // target values are supported. The result is in [0, N). product temporarily
-// holds the multiplication result; work, carry, flag, and enable are used by
+// holds the multiplication result; work, carry, underflow, and mulControl are used by
 // CModMulAdd. All workspace returns to zero and is supplied by the caller;
 // no qubits are allocated.
 //
 // CModMul returns ErrNotCoprime without applying gates if a has no inverse
 // modulo N. Other preconditions are not checked. The modular arithmetic and
 // workspace guarantees apply only to the stated input subspace.
-func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) error {
+func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qubit, carry, underflow, mulControl q.Qubit) error {
 	inv, ok := number.ModInverse(a, N)
 	if !ok {
 		return ErrNotCoprime
@@ -255,12 +255,12 @@ func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qub
 		return nil
 	}
 
-	CModMulAdd(qsim, a, N, control, target, product, work, carry, flag, enable)
+	CModMulAdd(qsim, a, N, control, target, product, work, carry, underflow, mulControl)
 	for i := range target {
 		Fredkin(qsim, control, target[i], product[i+1])
 	}
 
-	InvCModMulAdd(qsim, inv, N, control, target, product, work, carry, flag, enable)
+	InvCModMulAdd(qsim, inv, N, control, target, product, work, carry, underflow, mulControl)
 	return nil
 }
 
@@ -273,7 +273,7 @@ func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qub
 //   - target represents an integer x with 0 <= x < N.
 //   - target has length n >= bits.Len(uint(N)); product and work each have
 //     length n+1. All registers are ordered most significant bit first.
-//   - product, work, carry, flag, and enable start in the all-zero state.
+//   - product, work, carry, underflow, and mulControl start in the all-zero state.
 //   - All qubits have distinct indices in [0, qsim.NumQubits()).
 //   - The intermediate products in number.ModExp2 and the coefficient
 //     doubling in CModMulAdd fit in int.
@@ -288,6 +288,6 @@ func CModMul(qsim *q.Q, a, N int, control q.Qubit, target, product, work []q.Qub
 // arithmetic and workspace guarantees apply only to the stated input subspace.
 // In Shor's algorithm, initializing target to 1 and choosing a coprime to N
 // keeps target in this subspace throughout modular exponentiation.
-func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target, product, work []q.Qubit, carry, flag, enable q.Qubit) error {
-	return CModMul(qsim, number.ModExp2(a, j, N), N, control, target, product, work, carry, flag, enable)
+func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target, product, work []q.Qubit, carry, underflow, mulControl q.Qubit) error {
+	return CModMul(qsim, number.ModExp2(a, j, N), N, control, target, product, work, carry, underflow, mulControl)
 }

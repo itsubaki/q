@@ -15,7 +15,7 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
-type CModExp2Func func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, product, work []q.Qubit, carry, modFlag, enable q.Qubit) error
+type CModExp2Func func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, product, work []q.Qubit, carry, underflow, mulControl q.Qubit) error
 
 // go run main.go --N 15
 // go run main.go --N 15 -explicit
@@ -85,14 +85,14 @@ func main() {
 	}
 
 	var product, work []q.Qubit
-	var carry, modFlag, enable q.Qubit
+	var carry, underflow, mulControl q.Qubit
 	if explicit {
 		cmodexp2 = F.CModExp2
 		product = qsim.Zeros(len(r1) + 1)
 		work = qsim.Zeros(len(r1) + 1)
 		carry = qsim.Zero()
-		modFlag = qsim.Zero()
-		enable = qsim.Zero()
+		underflow = qsim.Zero()
+		mulControl = qsim.Zero()
 	}
 
 	qsim.X(r1[len(r1)-1])
@@ -103,7 +103,7 @@ func main() {
 
 	// controlled modular exponentiation
 	for j := range r0 {
-		if err := cmodexp2(qsim, a, j, N, r0[j], r1, product, work, carry, modFlag, enable); err != nil {
+		if err := cmodexp2(qsim, a, j, N, r0[j], r1, product, work, carry, underflow, mulControl); err != nil {
 			fmt.Printf("error applying controlled-U[%d]: %v\n", j, err)
 			return
 		}

@@ -50,10 +50,10 @@ func ExampleCModAdd() {
 	// workspace
 	work := qsim.Zeros(4)
 	carry := qsim.Zero()
-	flag := qsim.Zero()
+	underflow := qsim.Zero()
 
-	F.CModAdd(qsim, 3, 5, control, target, work, carry, flag)
-	for _, s := range qsim.State(control, target, work, carry, flag) {
+	F.CModAdd(qsim, 3, 5, control, target, work, carry, underflow)
+	for _, s := range qsim.State(control, target, work, carry, underflow) {
 		fmt.Println(s)
 	}
 
@@ -70,11 +70,11 @@ func ExampleCModMulAdd() {
 	// workspace
 	work := qsim.Zeros(4)
 	carry := qsim.Zero()
-	flag := qsim.Zero()
-	enable := qsim.Zero()
+	underflow := qsim.Zero()
+	mulControl := qsim.Zero()
 
-	F.CModMulAdd(qsim, 2, 5, control, source, target, work, carry, flag, enable)
-	for _, s := range qsim.State(control, source, target, work, carry, flag, enable) {
+	F.CModMulAdd(qsim, 2, 5, control, source, target, work, carry, underflow, mulControl)
+	for _, s := range qsim.State(control, source, target, work, carry, underflow, mulControl) {
 		fmt.Println(s)
 	}
 
@@ -91,11 +91,11 @@ func ExampleInvCModMulAdd() {
 	// workspace
 	work := qsim.Zeros(4)
 	carry := qsim.Zero()
-	flag := qsim.Zero()
-	enable := qsim.Zero()
+	underflow := qsim.Zero()
+	mulControl := qsim.Zero()
 
-	F.InvCModMulAdd(qsim, 2, 5, control, source, target, work, carry, flag, enable)
-	for _, s := range qsim.State(control, source, target, work, carry, flag, enable) {
+	F.InvCModMulAdd(qsim, 2, 5, control, source, target, work, carry, underflow, mulControl)
+	for _, s := range qsim.State(control, source, target, work, carry, underflow, mulControl) {
 		fmt.Println(s)
 	}
 
@@ -112,15 +112,15 @@ func ExampleCModMul() {
 	// workspace
 	work := qsim.Zeros(4)
 	carry := qsim.Zero()
-	flag := qsim.Zero()
-	enable := qsim.Zero()
+	underflow := qsim.Zero()
+	mulControl := qsim.Zero()
 
-	if err := F.CModMul(qsim, 2, 5, control, target, product, work, carry, flag, enable); err != nil {
+	if err := F.CModMul(qsim, 2, 5, control, target, product, work, carry, underflow, mulControl); err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
+	for _, s := range qsim.State(control, target, product, work, carry, underflow, mulControl) {
 		fmt.Println(s)
 	}
 
@@ -137,15 +137,15 @@ func ExampleCModExp2() {
 	product := qsim.Zeros(4)
 	work := qsim.Zeros(4)
 	carry := qsim.Zero()
-	flag := qsim.Zero()
-	enable := qsim.Zero()
+	underflow := qsim.Zero()
+	mulControl := qsim.Zero()
 
-	if err := F.CModExp2(qsim, 2, 1, 5, control, target, product, work, carry, flag, enable); err != nil {
+	if err := F.CModExp2(qsim, 2, 1, 5, control, target, product, work, carry, underflow, mulControl); err != nil {
 		fmt.Println(err)
 		return
 	}
 
-	for _, s := range qsim.State(control, target, product, work, carry, flag, enable) {
+	for _, s := range qsim.State(control, target, product, work, carry, underflow, mulControl) {
 		fmt.Println(s)
 	}
 
@@ -595,13 +595,13 @@ func TestCModAdd(t *testing.T) {
 		// workspace
 		work := qsim.Zeros(len(target))
 		carry := qsim.Zero()
-		flag := qsim.Zero()
+		underflow := qsim.Zero()
 
 		want := q.New()
 		want.From(c.control + c.want)
-		want.Zeros(len(target) + 2) // work, carry, flag
+		want.Zeros(len(target) + 2) // work, carry, underflow
 
-		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, flag)
+		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, underflow)
 
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
@@ -662,10 +662,10 @@ func TestCModAdd_superposition(t *testing.T) {
 		// workspace
 		work := qsim.Zeros(4)
 		carry := qsim.Zero()
-		flag := qsim.Zero()
+		underflow := qsim.Zero()
 
-		F.CModAdd(qsim, 3, 5, control[0], target, work, carry, flag)
-		if got := qsim.State(control[0], target, work, carry, flag); !qubit.Equal(got, c.want) {
+		F.CModAdd(qsim, 3, 5, control[0], target, work, carry, underflow)
+		if got := qsim.State(control[0], target, work, carry, underflow); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -755,14 +755,14 @@ func TestCModMulAdd(t *testing.T) {
 		// workspace
 		work := qsim.Zeros(len(target))
 		carry := qsim.Zero()
-		flag := qsim.Zero()
-		enable := qsim.Zero()
+		underflow := qsim.Zero()
+		mulControl := qsim.Zero()
 
 		want := q.New()
 		want.From(c.control + c.source + c.want)
 		want.Zeros(len(work) + 3)
 
-		F.CModMulAdd(qsim, c.a, c.N, control[0], source, target, work, carry, flag, enable)
+		F.CModMulAdd(qsim, c.a, c.N, control[0], source, target, work, carry, underflow, mulControl)
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
 		}
@@ -805,15 +805,15 @@ func TestInvCModMulAdd_roundTrip(t *testing.T) {
 		// workspace
 		work := qsim.Zeros(4)
 		carry := qsim.Zero()
-		flag := qsim.Zero()
-		enable := qsim.Zero()
+		underflow := qsim.Zero()
+		mulControl := qsim.Zero()
 
 		want := q.New()
 		want.From(c.control + c.source + c.target)
 		want.Zeros(7)
 
-		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, flag, enable)
-		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, flag, enable)
+		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
+		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 
 		if got := qsim.State(); !qubit.Equal(got, want.State()) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
@@ -889,14 +889,14 @@ func TestCModMul(t *testing.T) {
 		product := qsim.Zeros(len(target) + 1)
 		work := qsim.Zeros(len(target) + 1)
 		carry := qsim.Zero()
-		flag := qsim.Zero()
-		enable := qsim.Zero()
+		underflow := qsim.Zero()
+		mulControl := qsim.Zero()
 
 		want := q.New()
 		want.From(c.control + c.want)
 		want.Zeros(len(product) + len(work) + 3)
 
-		if err := F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, flag, enable); err != nil {
+		if err := F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
@@ -955,14 +955,14 @@ func TestCModExp2(t *testing.T) {
 		product := qsim.Zeros(4)
 		work := qsim.Zeros(4)
 		carry := qsim.Zero()
-		flag := qsim.Zero()
-		enable := qsim.Zero()
+		underflow := qsim.Zero()
+		mulControl := qsim.Zero()
 
 		want := q.New()
 		want.From(c.control + c.want)
 		want.Zeros(11)
 
-		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, flag, enable); err != nil {
+		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
@@ -1009,15 +1009,15 @@ func TestCModExp2_superposition(t *testing.T) {
 		product := qsim.Zeros(4)
 		work := qsim.Zeros(4)
 		carry := qsim.Zero()
-		flag := qsim.Zero()
-		enable := qsim.Zero()
+		underflow := qsim.Zero()
+		mulControl := qsim.Zero()
 
-		if err := F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, flag, enable); err != nil {
+		if err := F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
 
-		if got := qsim.State(control[0], target, product, work, carry, flag, enable); !qubit.Equal(got, c.want) {
+		if got := qsim.State(control[0], target, product, work, carry, underflow, mulControl); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
