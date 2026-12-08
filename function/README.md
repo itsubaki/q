@@ -17,7 +17,7 @@ and `Fredkin` is in [fredkin.go](fredkin.go).
 
 ```text
 CModExp2
-|-- number.ModExp2           classical multiplier a^(2^j) mod N
+|-- number.ModExp2          classical multiplier a^(2^j) mod N
 `-- CModMul
     |-- number.ModInverse   classical inverse a^-1 mod N
     |-- CModMulAdd
