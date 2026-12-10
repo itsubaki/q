@@ -77,13 +77,12 @@ func main() {
 	// initialize
 	r0 := qsim.Zeros(t)
 	r1 := qsim.Zeros(bits.Len(uint(N)))
-
-	// workspace for controlled modular exponentiation
 	var cmodexp2 CModExp2Func = func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, _, _ []q.Qubit, _, _, _ q.Qubit) error {
 		CModExp2(qsim, a, j, N, control, target)
 		return nil
 	}
 
+	// workspace for controlled modular exponentiation
 	var product, work []q.Qubit
 	var carry, underflow, mulControl q.Qubit
 	if explicit {
