@@ -25,6 +25,14 @@ func ExampleModExp2() {
 	// 1
 }
 
+func ExampleModInverse() {
+	inv, ok := number.ModInverse(2, 5)
+	fmt.Println(inv, ok)
+
+	// Output:
+	// 3 true
+}
+
 func TestModExp(t *testing.T) {
 	cases := []struct {
 		a, r, N int
@@ -70,6 +78,133 @@ func TestModExp2(t *testing.T) {
 		got := number.ModExp2(c.a, c.j, c.N)
 		if got != c.want {
 			t.Errorf("got=%d, %d^(2^%d) mod %d = %d\n", got, c.a, c.j, c.N, c.want)
+		}
+	}
+}
+
+func TestModInverse(t *testing.T) {
+	cases := []struct {
+		name string
+		a    int
+		N    int
+		want int
+	}{
+		{
+			name: "identity",
+			a:    1,
+			N:    5,
+			want: 1,
+		},
+		{
+			name: "non self inverse",
+			a:    2,
+			N:    5,
+			want: 3,
+		},
+		{
+			name: "mod fifteen",
+			a:    7,
+			N:    15,
+			want: 13,
+		},
+		{
+			name: "mod twenty one",
+			a:    8,
+			N:    21,
+			want: 8,
+		},
+		{
+			name: "mod thirty five",
+			a:    6,
+			N:    35,
+			want: 6,
+		},
+		{
+			name: "even modulus",
+			a:    3,
+			N:    4,
+			want: 3,
+		},
+		{
+			name: "input exceeds modulus",
+			a:    7,
+			N:    5,
+			want: 3,
+		},
+		{
+			name: "negative input",
+			a:    -2,
+			N:    5,
+			want: 2,
+		},
+		{
+			name: "largest int modulus",
+			a:    2,
+			N:    int(^uint(0) >> 1),
+			want: int(^uint(0)>>1)/2 + 1,
+		},
+		{
+			name: "large coefficient",
+			a:    int(^uint(0)>>1) - 1,
+			N:    int(^uint(0) >> 1),
+			want: int(^uint(0)>>1) - 1,
+		},
+	}
+
+	for _, c := range cases {
+		got, ok := number.ModInverse(c.a, c.N)
+		if !ok {
+			t.Errorf("%s: inverse not found", c.name)
+			continue
+		}
+
+		if got != c.want {
+			t.Errorf("%s: got=%d, want=%d", c.name, got, c.want)
+		}
+	}
+}
+
+func TestModInverse_invalid(t *testing.T) {
+	cases := []struct {
+		name string
+		a    int
+		N    int
+	}{
+		{
+			name: "not coprime",
+			a:    6,
+			N:    15,
+		},
+		{
+			name: "zero input",
+			a:    0,
+			N:    5,
+		},
+		{
+			name: "zero modulus",
+			a:    2,
+			N:    0,
+		},
+		{
+			name: "unit modulus",
+			a:    2,
+			N:    1,
+		},
+		{
+			name: "negative modulus",
+			a:    2,
+			N:    -5,
+		},
+	}
+
+	for _, c := range cases {
+		got, ok := number.ModInverse(c.a, c.N)
+		if ok {
+			t.Errorf("%s: inverse found unexpectedly", c.name)
+		}
+
+		if got != 0 {
+			t.Errorf("%s: got=%d, want=0", c.name, got)
 		}
 	}
 }

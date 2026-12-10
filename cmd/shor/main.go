@@ -15,14 +15,19 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
+type CModExp2Func func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, product, work []q.Qubit, carry, underflow, mulControl q.Qubit) error
+
 // go run main.go --N 15
+// go run main.go --N 15 -explicit
 func main() {
 	var N, t, a int
 	var seed uint64
+	var explicit bool
 	flag.IntVar(&N, "N", 15, "positive integer")
 	flag.IntVar(&t, "t", 3, "precision bits")
 	flag.IntVar(&a, "a", -1, "coprime number of N")
 	flag.Uint64Var(&seed, "seed", 0, "PRNG seed for measurements")
+	flag.BoolVar(&explicit, "explicit", false, "use an explicit quantum circuit for modular exponentiation")
 	flag.Parse()
 
 	// prime number test
@@ -73,6 +78,23 @@ func main() {
 	r0 := qsim.Zeros(t)
 	r1 := qsim.Zeros(bits.Len(uint(N)))
 
+	// workspace for controlled modular exponentiation
+	var cmodexp2 CModExp2Func = func(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit, _, _ []q.Qubit, _, _, _ q.Qubit) error {
+		CModExp2(qsim, a, j, N, control, target)
+		return nil
+	}
+
+	var product, work []q.Qubit
+	var carry, underflow, mulControl q.Qubit
+	if explicit {
+		cmodexp2 = F.CModExp2
+		product = qsim.Zeros(len(r1) + 1)
+		work = qsim.Zeros(len(r1) + 1)
+		carry = qsim.Zero()
+		underflow = qsim.Zero()
+		mulControl = qsim.Zero()
+	}
+
 	qsim.X(r1[len(r1)-1])
 	print("initial state", qsim, r0, r1)
 
@@ -81,7 +103,11 @@ func main() {
 
 	// controlled modular exponentiation
 	for j := range r0 {
-		CModExp2(qsim, a, j, N, r0[j], r1)
+		if err := cmodexp2(qsim, a, j, N, r0[j], r1, product, work, carry, underflow, mulControl); err != nil {
+			fmt.Printf("error applying controlled-U[%d]: %v\n", j, err)
+			return
+		}
+
 		print(fmt.Sprintf("apply controlled-U[%d]", j), qsim, r0, r1)
 	}
 
@@ -142,7 +168,6 @@ func CModExp2(qsim *q.Q, a, j, N int, control q.Qubit, target []q.Qubit) {
 // |j>|k> -> |j>|a^(2^j) * k mod N>.
 func ControlledModExp2(qb *qubit.Qubit, a, j, N, control int, target []int) {
 	a2jModN := number.ModExp2(a, j, N)
-
 	n := qb.NumQubits()
 	state := qb.Amplitude()
 	cmask := 1 << (n - 1 - control)
