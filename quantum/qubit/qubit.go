@@ -560,6 +560,59 @@ func (q *Qubit) ControlledR(theta float64, control []int, target int) *Qubit {
 	return q
 }
 
+// ControlledApply applies g jointly to target when all control qubits are one.
+// g must be a 2^k x 2^k matrix, where k is len(target).
+func (q *Qubit) ControlledApply(g *matrix.Matrix, control, target []int) *Qubit {
+	n, k := q.NumQubits(), len(target)
+
+	var cmask int
+	for _, c := range control {
+		bit := 1 << (n - 1 - c)
+		cmask |= bit
+	}
+
+	var tmask int
+	for _, t := range target {
+		bit := 1 << (n - 1 - t)
+		tmask |= bit
+	}
+
+	// Map local basis indices to state-vector offsets in the given target order.
+	dim := 1 << k
+	offsets := make([]int, dim)
+	for j, t := range target {
+		bit := 1 << (n - 1 - t)
+		for i := range dim {
+			if i&(1<<(k-1-j)) != 0 {
+				offsets[i] |= bit
+			}
+		}
+	}
+
+	input := make([]complex128, dim)
+	for base := range q.Dim() {
+		if base&tmask != 0 || base&cmask != cmask {
+			continue
+		}
+
+		// Save the entire block before writing any output amplitudes.
+		for i, offset := range offsets {
+			input[i] = q.state.Data[base|offset]
+		}
+
+		for row, offset := range offsets {
+			var sum complex128
+			for col := range dim {
+				sum += g.Data[row*dim+col] * input[col]
+			}
+
+			q.state.Data[base|offset] = sum
+		}
+	}
+
+	return q
+}
+
 // Swap swaps the states of two qubits.
 func (q *Qubit) Swap(i, j int) *Qubit {
 	if i == j {

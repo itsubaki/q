@@ -371,11 +371,6 @@ func (q *Q) ControlledX(control, target []Qubit) *Q {
 	return q
 }
 
-// ControlledNot applies the CNOT gate.
-func (q *Q) ControlledNot(control, target []Qubit) *Q {
-	return q.ControlledX(control, target)
-}
-
 // ControlledZ applies the controlled-Z gate.
 func (q *Q) ControlledZ(control, target []Qubit) *Q {
 	for i := range target {
@@ -391,6 +386,18 @@ func (q *Q) ControlledR(theta float64, control, target []Qubit) *Q {
 		q.qb.ControlledR(theta, Index(control...), target[i].Index())
 	}
 
+	return q
+}
+
+// ControlledNot applies the CNOT gate.
+func (q *Q) ControlledNot(control, target []Qubit) *Q {
+	return q.ControlledX(control, target)
+}
+
+// ControlledApply applies g jointly to target when all control qubits are one.
+// g must be a 2^k x 2^k matrix, where k is len(target).
+func (q *Q) ControlledApply(g *matrix.Matrix, control, target []Qubit) *Q {
+	q.qb.ControlledApply(g, Index(control...), Index(target...))
 	return q
 }
 

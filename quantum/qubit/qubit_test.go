@@ -353,6 +353,23 @@ func ExampleQubit_CR() {
 	// [11] ( 0.0000 0.5000i): 0.2500
 }
 
+func ExampleQubit_ControlledApply() {
+	qb := qubit.From("+10")
+	qb.ControlledApply(
+		gate.Swap(2, 0, 1),
+		[]int{0},
+		[]int{1, 2},
+	)
+
+	for _, s := range qb.State() {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [010] ( 0.7071 0.0000i): 0.5000
+	// [101] ( 0.7071 0.0000i): 0.5000
+}
+
 func ExampleQubit_ControlledH() {
 	qb := qubit.Zeros(2)
 	qb.H(0)

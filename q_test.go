@@ -474,6 +474,27 @@ func ExampleQ_CZ() {
 	// [11] (-0.5000 0.0000i): 0.2500
 }
 
+func ExampleQ_ControlledApply() {
+	qsim := q.New()
+	control := qsim.Plus()
+	a := qsim.One()
+	b := qsim.Zero()
+
+	qsim.ControlledApply(
+		gate.Swap(2, 0, 1), // 4x4
+		[]q.Qubit{control},
+		[]q.Qubit{a, b},
+	)
+
+	for _, s := range qsim.State() {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [010] ( 0.7071 0.0000i): 0.5000
+	// [101] ( 0.7071 0.0000i): 0.5000
+}
+
 func ExampleQ_ControlledH() {
 	qsim := q.New()
 	q0 := qsim.Zero()
