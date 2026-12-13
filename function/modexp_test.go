@@ -160,7 +160,7 @@ func TestCAdd(t *testing.T) {
 		a       string
 		b       string
 		carry   string
-		want    string // control, a, b, carry after controlled addition
+		want    []qubit.State // control, a, b, carry after controlled addition
 	}{
 		{
 			name:    "control zero",
@@ -168,7 +168,7 @@ func TestCAdd(t *testing.T) {
 			a:       "001",
 			b:       "011",
 			carry:   "0",
-			want:    "00010110",
+			want:    []qubit.State{qubit.NewState(1, "00010110")},
 		},
 		{
 			name:    "control zero with carry in",
@@ -176,7 +176,7 @@ func TestCAdd(t *testing.T) {
 			a:       "01",
 			b:       "01",
 			carry:   "1",
-			want:    "001011",
+			want:    []qubit.State{qubit.NewState(1, "001011")},
 		},
 		{
 			name:    "zero plus zero",
@@ -184,7 +184,7 @@ func TestCAdd(t *testing.T) {
 			a:       "0",
 			b:       "0",
 			carry:   "0",
-			want:    "1000",
+			want:    []qubit.State{qubit.NewState(1, "1000")},
 		},
 		{
 			name:    "one plus zero",
@@ -192,7 +192,7 @@ func TestCAdd(t *testing.T) {
 			a:       "1",
 			b:       "0",
 			carry:   "0",
-			want:    "1110",
+			want:    []qubit.State{qubit.NewState(1, "1110")},
 		},
 		{
 			name:    "one bit overflow",
@@ -200,7 +200,7 @@ func TestCAdd(t *testing.T) {
 			a:       "1",
 			b:       "1",
 			carry:   "0",
-			want:    "1100",
+			want:    []qubit.State{qubit.NewState(1, "1100")},
 		},
 		{
 			name:    "one plus three",
@@ -208,7 +208,7 @@ func TestCAdd(t *testing.T) {
 			a:       "001",
 			b:       "011",
 			carry:   "0",
-			want:    "10011000",
+			want:    []qubit.State{qubit.NewState(1, "10011000")},
 		},
 		{
 			name:    "three bit overflow",
@@ -216,7 +216,7 @@ func TestCAdd(t *testing.T) {
 			a:       "001",
 			b:       "111",
 			carry:   "0",
-			want:    "10010000",
+			want:    []qubit.State{qubit.NewState(1, "10010000")},
 		},
 		{
 			name:    "carry in",
@@ -224,7 +224,7 @@ func TestCAdd(t *testing.T) {
 			a:       "01",
 			b:       "01",
 			carry:   "1",
-			want:    "101111",
+			want:    []qubit.State{qubit.NewState(1, "101111")},
 		},
 		{
 			name:    "empty registers",
@@ -232,7 +232,7 @@ func TestCAdd(t *testing.T) {
 			a:       "",
 			b:       "",
 			carry:   "0",
-			want:    "10",
+			want:    []qubit.State{qubit.NewState(1, "10")},
 		},
 	}
 
@@ -243,12 +243,9 @@ func TestCAdd(t *testing.T) {
 		b := qsim.From(c.b)
 		carry := qsim.From(c.carry)
 
-		want := q.New()
-		want.From(c.want)
-
 		F.CAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -324,7 +321,7 @@ func TestInvCAdd(t *testing.T) {
 		a       string
 		b       string
 		carry   string
-		want    string // control, a, b, carry after controlled subtraction
+		want    []qubit.State // control, a, b, carry after controlled subtraction
 	}{
 		{
 			name:    "control zero",
@@ -332,7 +329,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "001",
 			b:       "100",
 			carry:   "0",
-			want:    "00011000",
+			want:    []qubit.State{qubit.NewState(1, "00011000")},
 		},
 		{
 			name:    "control zero with carry in",
@@ -340,7 +337,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "01",
 			b:       "11",
 			carry:   "1",
-			want:    "001111",
+			want:    []qubit.State{qubit.NewState(1, "001111")},
 		},
 		{
 			name:    "one minus one",
@@ -348,7 +345,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "1",
 			b:       "1",
 			carry:   "0",
-			want:    "1100",
+			want:    []qubit.State{qubit.NewState(1, "1100")},
 		},
 		{
 			name:    "one bit underflow",
@@ -356,7 +353,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "1",
 			b:       "0",
 			carry:   "0",
-			want:    "1110",
+			want:    []qubit.State{qubit.NewState(1, "1110")},
 		},
 		{
 			name:    "four minus one",
@@ -364,7 +361,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "001",
 			b:       "100",
 			carry:   "0",
-			want:    "10010110",
+			want:    []qubit.State{qubit.NewState(1, "10010110")},
 		},
 		{
 			name:    "three bit underflow",
@@ -372,7 +369,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "001",
 			b:       "000",
 			carry:   "0",
-			want:    "10011110",
+			want:    []qubit.State{qubit.NewState(1, "10011110")},
 		},
 		{
 			name:    "carry in",
@@ -380,7 +377,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "01",
 			b:       "11",
 			carry:   "1",
-			want:    "101011",
+			want:    []qubit.State{qubit.NewState(1, "101011")},
 		},
 		{
 			name:    "carry in with underflow",
@@ -388,7 +385,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "01",
 			b:       "01",
 			carry:   "1",
-			want:    "101111",
+			want:    []qubit.State{qubit.NewState(1, "101111")},
 		},
 		{
 			name:    "empty registers",
@@ -396,7 +393,7 @@ func TestInvCAdd(t *testing.T) {
 			a:       "",
 			b:       "",
 			carry:   "0",
-			want:    "10",
+			want:    []qubit.State{qubit.NewState(1, "10")},
 		},
 	}
 
@@ -407,12 +404,9 @@ func TestInvCAdd(t *testing.T) {
 		b := qsim.From(c.b)
 		carry := qsim.From(c.carry)
 
-		want := q.New()
-		want.From(c.want)
-
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -462,6 +456,7 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 		a       string
 		b       string
 		carry   string
+		want    []qubit.State
 	}{
 		{
 			name:    "addition with overflow",
@@ -469,6 +464,11 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 			a:       "001",
 			b:       "111",
 			carry:   "0",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("10011110")
+				return qsim.State()
+			}(),
 		},
 		{
 			name:    "control and inputs in superposition",
@@ -476,6 +476,11 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 			a:       "0-",
 			b:       "+1",
 			carry:   "0",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("-0-+10")
+				return qsim.State()
+			}(),
 		},
 		{
 			name:    "carry in superposition",
@@ -483,6 +488,11 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 			a:       "01",
 			b:       "10",
 			carry:   "+",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("+0110+")
+				return qsim.State()
+			}(),
 		},
 	}
 
@@ -493,13 +503,10 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 		b := qsim.From(c.b)
 		carry := qsim.From(c.carry)
 
-		want := q.New()
-		want.From(c.control + c.a + c.b + c.carry)
-
 		F.CAdd(qsim, control[0], a, b, carry[0])
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -511,7 +518,7 @@ func TestCModAdd(t *testing.T) {
 		N       int
 		control string
 		target  string
-		want    string
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
@@ -519,7 +526,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "0",
 			target:  "0100",
-			want:    "0100",
+			want:    []qubit.State{qubit.NewState(1, "00100000000")},
 		},
 		{
 			name:    "zero plus zero",
@@ -527,7 +534,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "0000",
-			want:    "0000",
+			want:    []qubit.State{qubit.NewState(1, "10000000000")},
 		},
 		{
 			name:    "zero addend",
@@ -535,7 +542,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "0100",
-			want:    "0100",
+			want:    []qubit.State{qubit.NewState(1, "10100000000")},
 		},
 		{
 			name:    "sum below modulus",
@@ -543,7 +550,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "0010",
-			want:    "0011",
+			want:    []qubit.State{qubit.NewState(1, "10011000000")},
 		},
 		{
 			name:    "sum equals modulus",
@@ -551,7 +558,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "0100",
-			want:    "0000",
+			want:    []qubit.State{qubit.NewState(1, "10000000000")},
 		},
 		{
 			name:    "sum above modulus",
@@ -559,7 +566,7 @@ func TestCModAdd(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "0100",
-			want:    "0010",
+			want:    []qubit.State{qubit.NewState(1, "10010000000")},
 		},
 		{
 			name:    "sum uses leading scratch bit",
@@ -567,7 +574,7 @@ func TestCModAdd(t *testing.T) {
 			N:       15,
 			control: "1",
 			target:  "01110",
-			want:    "01101",
+			want:    []qubit.State{qubit.NewState(1, "1011010000000")},
 		},
 		{
 			name:    "power of two modulus",
@@ -575,7 +582,7 @@ func TestCModAdd(t *testing.T) {
 			N:       4,
 			control: "1",
 			target:  "0011",
-			want:    "0010",
+			want:    []qubit.State{qubit.NewState(1, "10010000000")},
 		},
 		{
 			name:    "small modulus",
@@ -583,7 +590,7 @@ func TestCModAdd(t *testing.T) {
 			N:       2,
 			control: "1",
 			target:  "001",
-			want:    "000",
+			want:    []qubit.State{qubit.NewState(1, "100000000")},
 		},
 	}
 
@@ -597,14 +604,10 @@ func TestCModAdd(t *testing.T) {
 		carry := qsim.Zero()
 		underflow := qsim.Zero()
 
-		want := q.New()
-		want.From(c.control + c.want)
-		want.Zeros(len(target) + 2) // work, carry, underflow
-
 		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, underflow)
 
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -679,7 +682,7 @@ func TestCModMulAdd(t *testing.T) {
 		control string
 		source  string
 		target  string
-		want    string
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
@@ -688,7 +691,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "0",
 			source:  "010",
 			target:  "0001",
-			want:    "0001",
+			want:    []qubit.State{qubit.NewState(1, "001000010000000")},
 		},
 		{
 			name:    "zero multiplier",
@@ -697,7 +700,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "010",
 			target:  "0001",
-			want:    "0001",
+			want:    []qubit.State{qubit.NewState(1, "101000010000000")},
 		},
 		{
 			name:    "zero source",
@@ -706,7 +709,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "000",
 			target:  "0001",
-			want:    "0001",
+			want:    []qubit.State{qubit.NewState(1, "100000010000000")},
 		},
 		{
 			name:    "accumulate without wrapping",
@@ -715,7 +718,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "001",
 			target:  "0001",
-			want:    "0011",
+			want:    []qubit.State{qubit.NewState(1, "100100110000000")},
 		},
 		{
 			name:    "sum equals modulus",
@@ -724,7 +727,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "010",
 			target:  "0001",
-			want:    "0000",
+			want:    []qubit.State{qubit.NewState(1, "101000000000000")},
 		},
 		{
 			name:    "sum exceeds modulus",
@@ -733,7 +736,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "011",
 			target:  "0001",
-			want:    "0010",
+			want:    []qubit.State{qubit.NewState(1, "101100100000000")},
 		},
 		{
 			name:    "small modulus",
@@ -742,7 +745,7 @@ func TestCModMulAdd(t *testing.T) {
 			control: "1",
 			source:  "10",
 			target:  "010",
-			want:    "000",
+			want:    []qubit.State{qubit.NewState(1, "110000000000")},
 		},
 	}
 
@@ -758,13 +761,9 @@ func TestCModMulAdd(t *testing.T) {
 		underflow := qsim.Zero()
 		mulControl := qsim.Zero()
 
-		want := q.New()
-		want.From(c.control + c.source + c.want)
-		want.Zeros(len(work) + 3)
-
 		F.CModMulAdd(qsim, c.a, c.N, control[0], source, target, work, carry, underflow, mulControl)
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -775,24 +774,43 @@ func TestInvCModMulAdd_roundTrip(t *testing.T) {
 		control string
 		source  string
 		target  string
+		want    []qubit.State
 	}{
 		{
 			name:    "accumulation with wrapping",
 			control: "1",
 			source:  "011",
 			target:  "0001",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("10110001")
+				qsim.Zeros(7)
+				return qsim.State()
+			}(),
 		},
 		{
 			name:    "control zero",
 			control: "0",
 			source:  "011",
 			target:  "0001",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("00110001")
+				qsim.Zeros(7)
+				return qsim.State()
+			}(),
 		},
 		{
 			name:    "superposition with relative phase",
 			control: "-",
 			source:  "00-",
 			target:  "000+",
+			want: func() []qubit.State {
+				qsim := q.New()
+				qsim.From("-00-000+")
+				qsim.Zeros(7)
+				return qsim.State()
+			}(),
 		},
 	}
 
@@ -808,15 +826,11 @@ func TestInvCModMulAdd_roundTrip(t *testing.T) {
 		underflow := qsim.Zero()
 		mulControl := qsim.Zero()
 
-		want := q.New()
-		want.From(c.control + c.source + c.target)
-		want.Zeros(7)
-
 		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -828,7 +842,7 @@ func TestCModMul(t *testing.T) {
 		N       int
 		control string
 		target  string
-		want    string
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
@@ -836,7 +850,7 @@ func TestCModMul(t *testing.T) {
 			N:       5,
 			control: "0",
 			target:  "100",
-			want:    "100",
+			want:    []qubit.State{qubit.NewState(1, "010000000000000")},
 		},
 		{
 			name:    "zero target",
@@ -844,7 +858,7 @@ func TestCModMul(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "000",
-			want:    "000",
+			want:    []qubit.State{qubit.NewState(1, "100000000000000")},
 		},
 		{
 			name:    "identity multiplier",
@@ -852,7 +866,7 @@ func TestCModMul(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "100",
-			want:    "100",
+			want:    []qubit.State{qubit.NewState(1, "110000000000000")},
 		},
 		{
 			name:    "non self inverse multiplier",
@@ -860,7 +874,7 @@ func TestCModMul(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "100",
-			want:    "011",
+			want:    []qubit.State{qubit.NewState(1, "101100000000000")},
 		},
 		{
 			name:    "another inverse",
@@ -868,7 +882,7 @@ func TestCModMul(t *testing.T) {
 			N:       5,
 			control: "1",
 			target:  "011",
-			want:    "100",
+			want:    []qubit.State{qubit.NewState(1, "110000000000000")},
 		},
 		{
 			name:    "small modulus",
@@ -876,7 +890,7 @@ func TestCModMul(t *testing.T) {
 			N:       3,
 			control: "1",
 			target:  "10",
-			want:    "01",
+			want:    []qubit.State{qubit.NewState(1, "101000000000")},
 		},
 	}
 
@@ -892,17 +906,13 @@ func TestCModMul(t *testing.T) {
 		underflow := qsim.Zero()
 		mulControl := qsim.Zero()
 
-		want := q.New()
-		want.From(c.control + c.want)
-		want.Zeros(len(product) + len(work) + 3)
-
 		if err := F.CModMul(qsim, c.a, c.N, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
 
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -912,37 +922,37 @@ func TestCModExp2(t *testing.T) {
 		name    string
 		j       int
 		control string
-		want    string
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
 			j:       0,
 			control: "0",
-			want:    "010",
+			want:    []qubit.State{qubit.NewState(1, "001000000000000")},
 		},
 		{
 			name:    "first power",
 			j:       0,
 			control: "1",
-			want:    "100",
+			want:    []qubit.State{qubit.NewState(1, "110000000000000")},
 		},
 		{
 			name:    "squared power",
 			j:       1,
 			control: "1",
-			want:    "011",
+			want:    []qubit.State{qubit.NewState(1, "101100000000000")},
 		},
 		{
 			name:    "identity power",
 			j:       2,
 			control: "1",
-			want:    "010",
+			want:    []qubit.State{qubit.NewState(1, "101000000000000")},
 		},
 		{
 			name:    "larger exponent",
 			j:       6,
 			control: "1",
-			want:    "010",
+			want:    []qubit.State{qubit.NewState(1, "101000000000000")},
 		},
 	}
 
@@ -958,17 +968,13 @@ func TestCModExp2(t *testing.T) {
 		underflow := qsim.Zero()
 		mulControl := qsim.Zero()
 
-		want := q.New()
-		want.From(c.control + c.want)
-		want.Zeros(11)
-
 		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
 
-		if got := qsim.State(); !qubit.Equal(got, want.State()) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, want.State())
+		if got := qsim.State(); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
