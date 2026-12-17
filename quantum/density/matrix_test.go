@@ -1120,6 +1120,30 @@ func TestDensityMatrix_Pauli(t *testing.T) {
 	}
 }
 
+func TestDensityMatrix_TraceDistance_nearbyStates(t *testing.T) {
+	cases := []struct {
+		sigma *density.DensityMatrix
+		want  float64
+	}{
+		{
+			sigma: density.New(qubit.Zero().RY(1e-4, 0)),
+			want:  math.Sin(5e-5),
+		},
+		{
+			sigma: density.New(qubit.Zero().RX(1e-4, 0)),
+			want:  math.Sin(5e-5),
+		},
+	}
+
+	for _, c := range cases {
+		rho := density.New(qubit.Zero())
+
+		if got := rho.TraceDistance(c.sigma); !epsilon.IsCloseF64(got, c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+	}
+}
+
 func TestDensityMatrix_TraceDistance(t *testing.T) {
 	cases := []struct {
 		s1   []density.WeightedState

@@ -8,6 +8,10 @@ type ChannelFunc func(n int) *Channel
 // ComposeFunc returns a new quantum channel function that is the composition of multiple quantum channel functions.
 func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 	return func(n int) *Channel {
+		if len(fn) == 0 {
+			return New(gate.I(n))
+		}
+
 		ch := make([]*Channel, len(fn))
 		for i, f := range fn {
 			ch[i] = f(n)

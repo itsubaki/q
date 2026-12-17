@@ -101,11 +101,14 @@ func (m *DensityMatrix) Purity() float64 {
 
 // TraceDistance returns the trace distance between two density matrices.
 func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) float64 {
-	a := m.rho.Sub(sigma.rho)                  // a = rho - sigma
-	b := matrix.MatMul(a.Dagger(), a)          // b = a^dagger * a
-	c := (&DensityMatrix{rho: b}).Sqrt(tol...) // c = sqrt(b)
+	// The singular values of a Hermitian difference are its absolute eigenvalues.
+	_, d := eigen.MustJacobi(m.rho.Sub(sigma.rho), 100, tol...)
+	var sum float64
+	for i := range d.Rows {
+		sum += math.Abs(real(d.At(i, i)))
+	}
 
-	dist := 0.5 * c.Trace()
+	dist := 0.5 * sum
 	if epsilon.IsZeroF64(dist, tol...) {
 		return 0
 	}

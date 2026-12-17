@@ -988,6 +988,46 @@ func TestMeasure(t *testing.T) {
 	}
 }
 
+func TestMeasure_roundoff(t *testing.T) {
+	cases := []struct {
+		in     *qubit.Qubit
+		random float64
+		want   *qubit.Qubit
+		post   *qubit.Qubit
+	}{
+		{
+			in:     qubit.New(vector.New(1, 1, 0, 0)),
+			random: math.Nextafter(1, 0),
+			want:   qubit.Zero(),
+			post:   qubit.From("0+"),
+		},
+		{
+			in:     qubit.New(vector.New(0, 0, 1, 1)),
+			random: 0,
+			want:   qubit.One(),
+			post:   qubit.From("1+"),
+		},
+		{
+			in:     qubit.New(vector.New(1, 0, 1e-7, 0)),
+			random: math.Nextafter(1, 0),
+			want:   qubit.One(),
+			post:   qubit.From("10"),
+		},
+	}
+
+	for _, c := range cases {
+		c.in.SetRand(func() float64 { return c.random })
+
+		if got := c.in.Measure(0); !got.Equal(c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+
+		if !c.in.Equal(c.post) {
+			t.Errorf("post=%v, want=%v", c.in, c.post)
+		}
+	}
+}
+
 func TestClone(t *testing.T) {
 	in := qubit.Pluses(2)
 	got := in.Clone()

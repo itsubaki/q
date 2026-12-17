@@ -654,11 +654,10 @@ func (q *Qubit) Measure(idx int) *Qubit {
 	n := q.NumQubits()
 	mask := 1 << (n - 1 - idx)
 
-	var prob0 float64
-	for i := range q.Dim() {
-		if (i & mask) == 0 {
-			prob0 += math.Pow(cmplx.Abs(q.state.Data[i]), 2)
-		}
+	var prob [2]float64
+	for i, a := range q.state.Data {
+		bit := (i & mask) >> (n - 1 - idx)
+		prob[bit] += real(a)*real(a) + imag(a)*imag(a)
 	}
 
 	collapse := func(q *Qubit, result int) {
@@ -673,7 +672,8 @@ func (q *Qubit) Measure(idx int) *Qubit {
 		q.Normalize()
 	}
 
-	if q.rand() < prob0 {
+	// Account for roundoff in the total probability before sampling.
+	if q.rand() < prob[0]/(prob[0]+prob[1]) {
 		collapse(q, 0)
 		return Zero()
 	}
