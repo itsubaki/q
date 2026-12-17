@@ -654,11 +654,10 @@ func (q *Qubit) Measure(idx int) *Qubit {
 	n := q.NumQubits()
 	mask := 1 << (n - 1 - idx)
 
-	var prob0 float64
-	for i := range q.Dim() {
-		if (i & mask) == 0 {
-			prob0 += math.Pow(cmplx.Abs(q.state.Data[i]), 2)
-		}
+	var prob [2]float64
+	for i, a := range q.state.Data {
+		bit := (i & mask) >> (n - 1 - idx)
+		prob[bit] += real(a)*real(a) + imag(a)*imag(a)
 	}
 
 	collapse := func(q *Qubit, result int) {
@@ -673,7 +672,8 @@ func (q *Qubit) Measure(idx int) *Qubit {
 		q.Normalize()
 	}
 
-	if q.rand() < prob0 {
+	// Account for roundoff in the total probability before sampling.
+	if q.rand() < prob[0]/(prob[0]+prob[1]) {
 		collapse(q, 0)
 		return Zero()
 	}
@@ -684,9 +684,27 @@ func (q *Qubit) Measure(idx int) *Qubit {
 
 // Normalize normalizes q.
 func (q *Qubit) Normalize() *Qubit {
-	sum := number.Sum(q.Probability())
+	// Scale components before squaring. Even the magnitude of a complex
+	// amplitude can overflow when both components are finite.
+	var scale float64
+	for _, a := range q.state.Data {
+		scale = max(scale, math.Abs(real(a)), math.Abs(imag(a)))
+	}
+
+	state := vector.Zero(q.Dim())
+	var sum float64
+	for i, a := range q.state.Data {
+		x, y := real(a)/scale, imag(a)/scale
+		state.Data[i] = complex(x, y)
+		sum += x*x + y*y
+	}
+
 	norm := complex(1/math.Sqrt(sum), 0)
-	q.state = q.state.Mul(norm)
+	for i := range state.Data {
+		state.Data[i] *= norm
+	}
+
+	q.state = state
 	return q
 }
 

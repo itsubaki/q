@@ -944,15 +944,56 @@ func TestNormalize(t *testing.T) {
 		in   *qubit.Qubit
 		want float64
 	}{
-		{qubit.Zero(), 1.0},
-		{qubit.One(), 1.0},
-		{qubit.New(vector.New(4, 5)), 1.0},
-		{qubit.New(vector.New(10, 5)), 1.0},
+		{
+			in:   qubit.Zero(),
+			want: 1,
+		},
+		{
+			in:   qubit.One(),
+			want: 1,
+		},
+		{
+			in:   qubit.New(vector.New(4, 5)),
+			want: 1,
+		},
+		{
+			in:   qubit.New(vector.New(10, 5)),
+			want: 1,
+		},
 	}
 
 	for _, c := range cases {
-		got := number.Sum(c.in.Probability())
-		if !epsilon.IsCloseF64(got, c.want) {
+		if got := number.Sum(c.in.Probability()); !epsilon.IsCloseF64(got, c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+	}
+}
+
+func TestNormalize_extremeAmplitudes(t *testing.T) {
+	cases := []struct {
+		in   *vector.Vector
+		want *qubit.Qubit
+	}{
+		{
+			in:   vector.New(1e200, 1e200),
+			want: qubit.Plus(),
+		},
+		{
+			in:   vector.New(1e-200, -1e-200),
+			want: qubit.Minus(),
+		},
+		{
+			in:   vector.New(complex(math.MaxFloat64, math.MaxFloat64), 0),
+			want: qubit.New(vector.New(1+1i, 0)),
+		},
+		{
+			in:   vector.New(complex(math.SmallestNonzeroFloat64, 0), complex(0, math.SmallestNonzeroFloat64)),
+			want: qubit.New(vector.New(1, 1i)),
+		},
+	}
+
+	for _, c := range cases {
+		if got := qubit.New(c.in); !got.Equal(c.want, 1e-14) {
 			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
@@ -984,6 +1025,46 @@ func TestMeasure(t *testing.T) {
 	for _, p := range q.Probability() {
 		if p != 0 && p != 1 {
 			t.Error(q.Probability())
+		}
+	}
+}
+
+func TestMeasure_roundoff(t *testing.T) {
+	cases := []struct {
+		in     *qubit.Qubit
+		random float64
+		want   *qubit.Qubit
+		post   *qubit.Qubit
+	}{
+		{
+			in:     qubit.New(vector.New(1, 1, 0, 0)),
+			random: math.Nextafter(1, 0),
+			want:   qubit.Zero(),
+			post:   qubit.From("0+"),
+		},
+		{
+			in:     qubit.New(vector.New(0, 0, 1, 1)),
+			random: 0,
+			want:   qubit.One(),
+			post:   qubit.From("1+"),
+		},
+		{
+			in:     qubit.New(vector.New(1, 0, 1e-7, 0)),
+			random: math.Nextafter(1, 0),
+			want:   qubit.One(),
+			post:   qubit.From("10"),
+		},
+	}
+
+	for _, c := range cases {
+		c.in.SetRand(func() float64 { return c.random })
+
+		if got := c.in.Measure(0); !got.Equal(c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+
+		if !c.in.Equal(c.post) {
+			t.Errorf("post=%v, want=%v", c.in, c.post)
 		}
 	}
 }

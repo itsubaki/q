@@ -101,11 +101,14 @@ func (m *DensityMatrix) Purity() float64 {
 
 // TraceDistance returns the trace distance between two density matrices.
 func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) float64 {
-	a := m.rho.Sub(sigma.rho)                  // a = rho - sigma
-	b := matrix.MatMul(a.Dagger(), a)          // b = a^dagger * a
-	c := (&DensityMatrix{rho: b}).Sqrt(tol...) // c = sqrt(b)
+	// The singular values of a Hermitian difference are its absolute eigenvalues.
+	_, d := eigen.MustJacobi(m.rho.Sub(sigma.rho), 100)
+	var sum float64
+	for i := range d.Rows {
+		sum += math.Abs(real(d.At(i, i)))
+	}
 
-	dist := 0.5 * c.Trace()
+	dist := 0.5 * sum
 	if epsilon.IsZeroF64(dist, tol...) {
 		return 0
 	}
@@ -118,9 +121,9 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) floa
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix, tol ...float64) float64 {
 	a := m.Sqrt(tol...)                         // a = sqrt(rho)
 	b := matrix.MatMul(a.rho, sigma.rho, a.rho) // b = a * sigma * a
-	c := (&DensityMatrix{rho: b}).Sqrt(tol...)  // c = sqrt(b)
+	_, d := sqrt(b, tol...)
 
-	fidelity := c.Trace()
+	fidelity := real(d.Trace())
 	if epsilon.IsZeroF64(fidelity, tol...) {
 		return 0
 	}
@@ -136,66 +139,62 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix, tol ...float64) fl
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
-	_, d := eigen.MustJacobi(m.rho, 100, tol...)
+	_, d := spectrum(m.rho)
 
-	var sum float64
+	var entropy float64
 	for i := range d.Rows {
-		lambda := real(d.At(i, i))
-		if epsilon.IsZeroF64(lambda, tol...) {
-			continue
+		if lambda := real(d.At(i, i)); lambda > 0 {
+			entropy -= lambda * math.Log2(lambda)
 		}
-
-		sum += lambda * math.Log2(lambda)
 	}
 
-	if epsilon.IsZeroF64(sum, tol...) {
+	if epsilon.IsZeroF64(entropy, tol...) {
 		return 0
 	}
 
-	return -1 * sum
+	return entropy
 }
 
 // RelativeEntropy returns the quantum relative entropy.
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
-	overlap := func(rho *matrix.Matrix, vectors *matrix.Matrix, idx int) float64 {
-		rows, _ := rho.Dim()
+	// Resolve even tiny rotations: the support of a pure state can
+	// change without a detectable change in its diagonal probabilities.
+	u, p := spectrum(m.rho, 0)
+	v, q := spectrum(sigma.rho, 0)
 
-		// compute v^dagger * rho * v, where v is the idx-th eigenvector of sigma.
-		var w complex128
-		for i := range rows {
-			vi := cmplx.Conj(vectors.At(i, idx))
-			for j := range rows {
-				w += vi * rho.At(i, j) * vectors.At(j, idx)
+	var entropy float64
+	for i := range p.Rows {
+		pi := real(p.At(i, i))
+		if pi == 0 {
+			continue
+		}
+
+		logP := math.Log2(pi)
+		for j := range q.Rows {
+			// Test the amplitude before squaring it to obtain a probability.
+			var dot complex128
+			var scale float64
+			for k := range u.Rows {
+				term := cmplx.Conj(u.At(k, i)) * v.At(k, j)
+				dot += term
+				scale += cmplx.Abs(term)
 			}
-		}
 
-		return real(w)
+			amplitude := cmplx.Abs(dot)
+			if amplitude <= float64(u.Rows)*epsilon.MachineEpsilon*scale {
+				continue
+			}
+
+			qj := real(q.At(j, j))
+			if qj == 0 {
+				return math.Inf(1)
+			}
+
+			entropy += pi * amplitude * amplitude * (logP - math.Log2(qj))
+		}
 	}
 
-	// compute log(sigma) using the eigen decomposition of sigma.
-	v, d := eigen.MustJacobi(sigma.rho, 100, tol...)
-	for i := range d.Rows {
-		lambda := real(d.At(i, i))
-		if !epsilon.IsZeroF64(lambda, tol...) {
-			d.Set(i, i, complex(math.Log2(lambda), 0))
-			continue
-		}
-
-		if epsilon.IsZeroF64(overlap(m.rho, v, i), tol...) {
-			d.Set(i, i, 0)
-			continue
-		}
-
-		return math.Inf(1)
-	}
-	logsig := matrix.MatMul(v, d, v.Dagger())
-
-	// compute entropy.
-	a := -1 * m.VonNeumannEntropy(tol...)
-	b := matrix.MatMul(m.rho, logsig)
-
-	entropy := a - real(b.Trace())
 	if epsilon.IsZeroF64(entropy, tol...) {
 		return 0
 	}
@@ -205,11 +204,7 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) fl
 
 // Sqrt returns the square root of the density matrix.
 func (m *DensityMatrix) Sqrt(tol ...float64) *DensityMatrix {
-	v, d := eigen.MustJacobi(m.rho, 100, tol...)
-	d.Fdiag(func(lambda complex128) complex128 {
-		return cmplx.Pow(lambda, 0.5)
-	})
-
+	v, d := sqrt(m.rho, tol...)
 	return &DensityMatrix{
 		rho: matrix.MatMul(v, d, v.Dagger()),
 	}
@@ -338,24 +333,6 @@ func (m *DensityMatrix) BitPhaseFlip(p float64, qb ...int) *DensityMatrix {
 	}, qb...)
 }
 
-// applyChannelFunc is a helper function that applies a quantum channel to the specified qubits.
-// If no qubits are specified, the channel is applied to all qubits in the density matrix.
-func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...int) *DensityMatrix {
-	if len(qb) == 0 {
-		qb = make([]int, m.NumQubits())
-		for i := range qb {
-			qb[i] = i
-		}
-	}
-
-	fn := make([]channel.ChannelFunc, len(qb))
-	for i, q := range qb {
-		fn[i] = f(q)
-	}
-
-	return m.ApplyChannelFunc(fn...)
-}
-
 // ApplyChannelFunc returns the density matrix after applying a quantum channel.
 func (m *DensityMatrix) ApplyChannelFunc(fn ...channel.ChannelFunc) *DensityMatrix {
 	ch := make([]*channel.Channel, len(fn))
@@ -404,6 +381,69 @@ func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 // Equal returns true if the density matrices are equal.
 func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 	return m.rho.Equal(sigma.rho, tol...)
+}
+
+// spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
+// near the numerical noise floor for cancellation before taking logs or roots.
+func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
+	v, d := eigen.MustJacobi(a, 100, tol...)
+	for i := range d.Rows {
+		if real(d.At(i, i)) <= float64(d.Rows)*epsilon.MachineEpsilon {
+			d.Set(i, i, complex(overlap(a, v, i), 0))
+		}
+	}
+
+	return v, d
+}
+
+// overlap computes v† rho v for column idx. Scale the roundoff threshold
+// by the terms in the sum so a tiny weight without cancellation survives.
+func overlap(rho, vectors *matrix.Matrix, idx int) float64 {
+	var sum, scale float64
+	for i := range rho.Rows {
+		vi := cmplx.Conj(vectors.At(i, idx))
+		for j := range rho.Cols {
+			term := vi * rho.At(i, j) * vectors.At(j, idx)
+			sum += real(term)
+			scale += cmplx.Abs(term)
+		}
+	}
+
+	if sum <= float64(rho.Rows)*epsilon.MachineEpsilon*scale {
+		return 0
+	}
+
+	return sum
+}
+
+// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
+func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
+	// A root of size atol corresponds to an eigenvalue of size atol².
+	atol, rtol := epsilon.Tol(tol...)
+	v, d := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
+	d.Fdiag(func(lambda complex128) complex128 {
+		return complex(math.Sqrt(real(lambda)), 0)
+	})
+
+	return v, d
+}
+
+// applyChannelFunc is a helper function that applies a quantum channel to the specified qubits.
+// If no qubits are specified, the channel is applied to all qubits in the density matrix.
+func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...int) *DensityMatrix {
+	if len(qb) == 0 {
+		qb = make([]int, m.NumQubits())
+		for i := range qb {
+			qb[i] = i
+		}
+	}
+
+	fn := make([]channel.ChannelFunc, len(qb))
+	for i, q := range qb {
+		fn[i] = f(q)
+	}
+
+	return m.ApplyChannelFunc(fn...)
 }
 
 // split separates the bits of x into two integers according to mask.

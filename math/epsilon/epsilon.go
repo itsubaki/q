@@ -8,6 +8,9 @@ import (
 const (
 	AbsTol = 1e-8
 	RelTol = 1e-5
+
+	// MachineEpsilon is the gap between 1 and the next larger float64.
+	MachineEpsilon = 0x1p-52
 )
 
 // Tol returns absolute and relative tolerances from the provided arguments.
@@ -31,6 +34,10 @@ func IsZero(a complex128, tol ...float64) bool {
 
 // IsClose returns true if a and b are close within the given tolerances.
 func IsClose(a, b complex128, tol ...float64) bool {
+	if cmplx.IsInf(a) || cmplx.IsInf(b) {
+		return a == b
+	}
+
 	atol, rtol := Tol(tol...)
 	return cmplx.Abs(a-b) <= atol+rtol*math.Max(cmplx.Abs(a), cmplx.Abs(b))
 }
@@ -47,6 +54,10 @@ func IsOneF64(a float64, tol ...float64) bool {
 
 // IsCloseF64 returns true if a and b are close within the given tolerances.
 func IsCloseF64(a, b float64, tol ...float64) bool {
+	if math.IsInf(a, 0) || math.IsInf(b, 0) {
+		return a == b
+	}
+
 	atol, rtol := Tol(tol...)
 	return math.Abs(a-b) <= atol+rtol*math.Max(math.Abs(a), math.Abs(b))
 }

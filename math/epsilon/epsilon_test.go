@@ -2,6 +2,7 @@ package epsilon_test
 
 import (
 	"fmt"
+	"math"
 	"testing"
 
 	"github.com/itsubaki/q/math/epsilon"
@@ -42,6 +43,50 @@ func TestTol(t *testing.T) {
 		got0, got1 := epsilon.Tol(c.in...)
 		if got0 != c.want[0] || got1 != c.want[1] {
 			t.Errorf("got=%v,%v want=%v,%v", got0, got1, c.want[0], c.want[1])
+		}
+	}
+}
+
+func TestIsClose_nonFinite(t *testing.T) {
+	cases := []struct {
+		a    float64
+		b    float64
+		want bool
+	}{
+		{
+			a:    math.Inf(1),
+			b:    0,
+			want: false,
+		},
+		{
+			a:    1,
+			b:    math.Inf(-1),
+			want: false,
+		},
+		{
+			a:    math.Inf(1),
+			b:    math.Inf(-1),
+			want: false,
+		},
+		{
+			a:    math.Inf(1),
+			b:    math.Inf(1),
+			want: true,
+		},
+		{
+			a:    math.NaN(),
+			b:    math.NaN(),
+			want: false,
+		},
+	}
+
+	for _, c := range cases {
+		if got := epsilon.IsCloseF64(c.a, c.b); got != c.want {
+			t.Errorf("IsCloseF64(%v, %v)=%v, want=%v", c.a, c.b, got, c.want)
+		}
+
+		if got := epsilon.IsClose(complex(0, c.a), complex(0, c.b)); got != c.want {
+			t.Errorf("IsClose(%vi, %vi)=%v, want=%v", c.a, c.b, got, c.want)
 		}
 	}
 }

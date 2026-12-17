@@ -7,6 +7,36 @@ import (
 	"github.com/itsubaki/q/quantum/channel"
 )
 
+func TestPauli_probabilitySumOne(t *testing.T) {
+	cases := []struct {
+		px   float64
+		py   float64
+		pz   float64
+		want bool
+	}{
+		{
+			px:   0.8,
+			py:   0.1,
+			pz:   0.1,
+			want: true,
+		},
+		{
+			px:   0.5,
+			py:   0.4,
+			pz:   0.1,
+			want: true,
+		},
+	}
+
+	for _, c := range cases {
+		ch := channel.Pauli(c.px, c.py, c.pz, 0)(1)
+
+		if got := ch.IsTracePreserving(); got != c.want {
+			t.Errorf("pX=%v pY=%v pZ=%v, got=%v, want=%v", c.px, c.py, c.pz, got, c.want)
+		}
+	}
+}
+
 func FuzzPauli(f *testing.F) {
 	f.Add(0.0, 0.0, 0.0)
 	f.Add(0.1, 0.2, 0.3)
