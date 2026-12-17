@@ -1254,7 +1254,7 @@ func TestSqrt_smallEigenvalues(t *testing.T) {
 	}
 }
 
-func TestFidelity_smallEigenvalues(t *testing.T) {
+func TestDensityMatrix_Fidelity(t *testing.T) {
 	diagonal := density.New(qubit.Zero()).BitFlip(5e-5)
 	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
 	cases := []struct {
@@ -1263,6 +1263,36 @@ func TestFidelity_smallEigenvalues(t *testing.T) {
 		want        float64
 		wantSquared float64
 	}{
+		{
+			rho:         density.New(qubit.Zero()),
+			sigma:       density.New(qubit.Zero()),
+			want:        1,
+			wantSquared: 1,
+		},
+		{
+			rho:         density.New(qubit.Zero()),
+			sigma:       density.New(qubit.One()),
+			want:        0,
+			wantSquared: 0,
+		},
+		{
+			rho:         density.New(qubit.Zero()),
+			sigma:       density.New(qubit.Plus()),
+			want:        math.Sqrt(0.5),
+			wantSquared: 0.5,
+		},
+		{
+			rho:         density.New(qubit.Zero()).BitFlip(0.5),
+			sigma:       density.New(qubit.Zero()),
+			want:        math.Sqrt(0.5),
+			wantSquared: 0.5,
+		},
+		{
+			rho:         density.New(qubit.Plus()),
+			sigma:       density.New(qubit.Zero()).BitFlip(0.5),
+			want:        math.Sqrt(0.5),
+			wantSquared: 0.5,
+		},
 		{
 			rho:         diagonal,
 			sigma:       diagonal,
@@ -1283,93 +1313,25 @@ func TestFidelity_smallEigenvalues(t *testing.T) {
 		},
 	}
 
-	for _, c := range cases {
+	for i, c := range cases {
+		if got := c.rho.Fidelity(c.rho); !epsilon.IsOneF64(got) {
+			t.Errorf("case %d: Fidelity(rho, rho)=%v, want=1", i, got)
+		}
+
+		if got := c.sigma.Fidelity(c.sigma); !epsilon.IsOneF64(got) {
+			t.Errorf("case %d: Fidelity(sigma, sigma)=%v, want=1", i, got)
+		}
+
 		if got := c.rho.Fidelity(c.sigma); !epsilon.IsCloseF64(got, c.want, 1e-10) {
-			t.Errorf("Fidelity got=%v, want=%v", got, c.want)
+			t.Errorf("case %d: Fidelity(rho, sigma)=%v, want=%v", i, got, c.want)
+		}
+
+		if got := c.sigma.Fidelity(c.rho); !epsilon.IsCloseF64(got, c.want, 1e-10) {
+			t.Errorf("case %d: Fidelity(sigma, rho)=%v, want=%v", i, got, c.want)
 		}
 
 		if got := c.rho.FidelitySquared(c.sigma); !epsilon.IsCloseF64(got, c.wantSquared, 1e-10) {
-			t.Errorf("FidelitySquared got=%v, want=%v", got, c.wantSquared)
-		}
-	}
-}
-
-func TestDensityMatrix_Fidelity(t *testing.T) {
-	cases := []struct {
-		s1   []density.WeightedState
-		s2   []density.WeightedState
-		want float64
-	}{
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			want: 1,
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.One()},
-			},
-			want: 0,
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Plus()},
-			},
-			want: math.Sqrt(0.5),
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			want: math.Sqrt(0.5),
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Plus()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
-			},
-			want: math.Sqrt(0.5),
-		},
-	}
-
-	for _, c := range cases {
-		rhoA := density.NewMixed(c.s1)
-		selfA := rhoA.Fidelity(rhoA)
-		if !epsilon.IsOneF64(selfA) {
-			t.Errorf("got=%v, want=%v", selfA, 1)
-		}
-
-		rhoB := density.NewMixed(c.s2)
-		selfB := rhoB.Fidelity(rhoB)
-		if !epsilon.IsOneF64(selfB) {
-			t.Errorf("got=%v, want=%v", selfB, 1)
-		}
-
-		gotAB := rhoA.Fidelity(rhoB)
-		if !epsilon.IsCloseF64(gotAB, c.want) {
-			t.Errorf("got=%v, want=%v", gotAB, c.want)
-		}
-
-		gotBA := rhoB.Fidelity(rhoA)
-		if !epsilon.IsCloseF64(gotBA, c.want) {
-			t.Errorf("got=%v, want=%v", gotBA, c.want)
+			t.Errorf("case %d: FidelitySquared(rho, sigma)=%v, want=%v", i, got, c.wantSquared)
 		}
 	}
 }
