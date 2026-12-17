@@ -1234,9 +1234,6 @@ func TestSqrt_smallEigenvalues(t *testing.T) {
 }
 
 func TestDensityMatrix_Fidelity(t *testing.T) {
-	diagonal := density.New(qubit.Zero()).BitFlip(5e-5)
-	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
-
 	cases := []struct {
 		rho   *density.DensityMatrix
 		sigma *density.DensityMatrix
@@ -1268,13 +1265,13 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			want:  math.Sqrt(0.5),
 		},
 		{
-			rho:   diagonal,
-			sigma: diagonal,
+			rho:   density.New(qubit.Zero()).BitFlip(5e-5),
+			sigma: density.New(qubit.Zero()).BitFlip(5e-5),
 			want:  1,
 		},
 		{
-			rho:   rotated,
-			sigma: rotated,
+			rho:   density.New(qubit.Plus()).PhaseFlip(5e-5),
+			sigma: density.New(qubit.Plus()).PhaseFlip(5e-5),
 			want:  1,
 		},
 		{
@@ -1304,9 +1301,6 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 }
 
 func TestDensityMatrix_FidelitySquared(t *testing.T) {
-	diagonal := density.New(qubit.Zero()).BitFlip(5e-5)
-	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
-
 	cases := []struct {
 		rho   *density.DensityMatrix
 		sigma *density.DensityMatrix
@@ -1338,13 +1332,13 @@ func TestDensityMatrix_FidelitySquared(t *testing.T) {
 			want:  0.5,
 		},
 		{
-			rho:   diagonal,
-			sigma: diagonal,
+			rho:   density.New(qubit.Zero()).BitFlip(5e-5),
+			sigma: density.New(qubit.Zero()).BitFlip(5e-5),
 			want:  1,
 		},
 		{
-			rho:   rotated,
-			sigma: rotated,
+			rho:   density.New(qubit.Plus()).PhaseFlip(5e-5),
+			sigma: density.New(qubit.Plus()).PhaseFlip(5e-5),
 			want:  1,
 		},
 		{
