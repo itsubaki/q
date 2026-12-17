@@ -34,12 +34,12 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
 	}
 
-	off := offDiagNorm(ak, scale)
-	norm := off
+	off := norm(ak, scale)
+	fullNorm := off
 	for i := range n {
-		norm = math.Hypot(norm, real(ak.At(i, i))/scale)
+		fullNorm = math.Hypot(fullNorm, real(ak.At(i, i))/scale)
 	}
-	threshold := atol/scale + rtol*norm
+	threshold := atol/scale + rtol*fullNorm
 
 	for range sweeps {
 		if off <= threshold {
@@ -52,7 +52,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 			}
 		}
 
-		off = offDiagNorm(ak, scale)
+		off = norm(ak, scale)
 	}
 
 	if off > threshold {
@@ -63,7 +63,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	for i := range n {
 		d.Set(i, i, ak.At(i, i))
 	}
-	sortEigenpairs(v, d)
+	sort(v, d)
 
 	return v, d, nil
 }
@@ -77,18 +77,18 @@ func MustJacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.M
 	return vectors, lambdas
 }
 
-// offDiagNorm returns the Frobenius norm of both off-diagonal
+// norm returns the Frobenius norm of both off-diagonal
 // triangles divided by scale.
-func offDiagNorm(a *matrix.Matrix, scale float64) float64 {
-	var norm float64
+func norm(a *matrix.Matrix, scale float64) float64 {
+	var off float64
 	for i := range a.Rows {
 		for j := i + 1; j < a.Cols; j++ {
 			z := a.At(i, j)
-			norm = math.Hypot(norm, math.Hypot(real(z)/scale, imag(z)/scale))
+			off = math.Hypot(off, math.Hypot(real(z)/scale, imag(z)/scale))
 		}
 	}
 
-	return math.Sqrt2 * norm
+	return math.Sqrt2 * off
 }
 
 func rotate(a, v *matrix.Matrix, p, q int) {
@@ -138,7 +138,7 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 }
 
 // Selection sort swaps at most n-1 whole eigenvector columns.
-func sortEigenpairs(v, d *matrix.Matrix) {
+func sort(v, d *matrix.Matrix) {
 	for i := range d.Rows {
 		k := i
 		for j := i + 1; j < d.Rows; j++ {
