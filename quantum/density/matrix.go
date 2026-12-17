@@ -121,9 +121,9 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) floa
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix, tol ...float64) float64 {
 	a := m.Sqrt(tol...)                         // a = sqrt(rho)
 	b := matrix.MatMul(a.rho, sigma.rho, a.rho) // b = a * sigma * a
-	c := (&DensityMatrix{rho: b}).Sqrt(tol...)  // c = sqrt(b)
+	_, d := sqrt(b, tol...)
 
-	fidelity := c.Trace()
+	fidelity := real(d.Trace())
 	if epsilon.IsZeroF64(fidelity, tol...) {
 		return 0
 	}
@@ -208,17 +208,23 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) fl
 
 // Sqrt returns the square root of the density matrix.
 func (m *DensityMatrix) Sqrt(tol ...float64) *DensityMatrix {
+	v, d := sqrt(m.rho, tol...)
+	return &DensityMatrix{
+		rho: matrix.MatMul(v, d, v.Dagger()),
+	}
+}
+
+// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
+func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
 	// A root of size atol corresponds to an eigenvalue of size atol².
 	atol, rtol := epsilon.Tol(tol...)
-	v, d := eigen.MustJacobi(m.rho, 100, atol*atol, rtol)
+	v, d := eigen.MustJacobi(a, 100, atol*atol, rtol)
 	d.Fdiag(func(lambda complex128) complex128 {
 		// Density matrices are positive semidefinite up to roundoff.
 		return complex(math.Sqrt(max(0, real(lambda))), 0)
 	})
 
-	return &DensityMatrix{
-		rho: matrix.MatMul(v, d, v.Dagger()),
-	}
+	return v, d
 }
 
 // TensorProduct returns the tensor product of two density matrices.
