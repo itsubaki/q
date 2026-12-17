@@ -208,9 +208,12 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) fl
 
 // Sqrt returns the square root of the density matrix.
 func (m *DensityMatrix) Sqrt(tol ...float64) *DensityMatrix {
-	v, d := eigen.MustJacobi(m.rho, 100, tol...)
+	// A root of size atol corresponds to an eigenvalue of size atol².
+	atol, rtol := epsilon.Tol(tol...)
+	v, d := eigen.MustJacobi(m.rho, 100, atol*atol, rtol)
 	d.Fdiag(func(lambda complex128) complex128 {
-		return cmplx.Pow(lambda, 0.5)
+		// Density matrices are positive semidefinite up to roundoff.
+		return complex(math.Sqrt(max(0, real(lambda))), 0)
 	})
 
 	return &DensityMatrix{

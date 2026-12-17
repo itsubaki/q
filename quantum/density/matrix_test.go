@@ -1228,6 +1228,72 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 	}
 }
 
+func TestSqrt_smallEigenvalues(t *testing.T) {
+	cases := []struct {
+		rho  *density.DensityMatrix
+		tol  []float64
+		want complex128
+	}{
+		{
+			rho:  density.New(qubit.Zero()).BitFlip(2.5e-9),
+			want: 5e-5,
+		},
+		{
+			rho:  density.New(qubit.Zero()).BitFlip(4e-6),
+			tol:  []float64{1e-4, 1e-5},
+			want: 2e-3,
+		},
+	}
+
+	for _, c := range cases {
+		root := c.rho.Sqrt(c.tol...)
+
+		if got := root.At(1, 1); !epsilon.IsClose(got, c.want, 1e-12) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+	}
+}
+
+func TestFidelity_smallEigenvalues(t *testing.T) {
+	diagonal := density.New(qubit.Zero()).BitFlip(5e-5)
+	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
+	cases := []struct {
+		rho         *density.DensityMatrix
+		sigma       *density.DensityMatrix
+		want        float64
+		wantSquared float64
+	}{
+		{
+			rho:         diagonal,
+			sigma:       diagonal,
+			want:        1,
+			wantSquared: 1,
+		},
+		{
+			rho:         rotated,
+			sigma:       rotated,
+			want:        1,
+			wantSquared: 1,
+		},
+		{
+			rho:         density.New(qubit.Zero()).BitFlip(2.5e-9),
+			sigma:       density.New(qubit.One()),
+			want:        5e-5,
+			wantSquared: 2.5e-9,
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.rho.Fidelity(c.sigma); !epsilon.IsCloseF64(got, c.want, 1e-10) {
+			t.Errorf("Fidelity got=%v, want=%v", got, c.want)
+		}
+
+		if got := c.rho.FidelitySquared(c.sigma); !epsilon.IsCloseF64(got, c.wantSquared, 1e-10) {
+			t.Errorf("FidelitySquared got=%v, want=%v", got, c.wantSquared)
+		}
+	}
+}
+
 func TestDensityMatrix_Fidelity(t *testing.T) {
 	cases := []struct {
 		s1   []density.WeightedState
