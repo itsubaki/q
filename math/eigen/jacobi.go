@@ -34,12 +34,12 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
 	}
 
-	off := norm(ak, scale)
-	fullNorm := off
+	off := frobeniusNorm(ak, scale)
+	norm := off
 	for i := range n {
-		fullNorm = math.Hypot(fullNorm, real(ak.At(i, i))/scale)
+		norm = math.Hypot(norm, real(ak.At(i, i))/scale)
 	}
-	threshold := atol/scale + rtol*fullNorm
+	threshold := atol/scale + rtol*norm
 
 	for range sweeps {
 		if off <= threshold {
@@ -52,7 +52,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 			}
 		}
 
-		off = norm(ak, scale)
+		off = frobeniusNorm(ak, scale)
 	}
 
 	if off > threshold {
@@ -77,18 +77,18 @@ func MustJacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.M
 	return vectors, lambdas
 }
 
-// norm returns the Frobenius norm of both off-diagonal
+// frobeniusNorm returns the Frobenius norm of both off-diagonal
 // triangles divided by scale.
-func norm(a *matrix.Matrix, scale float64) float64 {
-	var off float64
+func frobeniusNorm(a *matrix.Matrix, scale float64) float64 {
+	var norm float64
 	for i := range a.Rows {
 		for j := i + 1; j < a.Cols; j++ {
 			z := a.At(i, j)
-			off = math.Hypot(off, math.Hypot(real(z)/scale, imag(z)/scale))
+			norm = math.Hypot(norm, math.Hypot(real(z)/scale, imag(z)/scale))
 		}
 	}
 
-	return math.Sqrt2 * off
+	return math.Sqrt2 * norm
 }
 
 func rotate(a, v *matrix.Matrix, p, q int) {
