@@ -49,7 +49,8 @@ func TestTol(t *testing.T) {
 
 func TestIsClose_nonFinite(t *testing.T) {
 	cases := []struct {
-		a, b float64
+		a    float64
+		b    float64
 		want bool
 	}{
 		{

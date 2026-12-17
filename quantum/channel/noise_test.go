@@ -9,8 +9,10 @@ import (
 
 func TestPauli_probabilitySumOne(t *testing.T) {
 	cases := []struct {
-		px, py, pz float64
-		want       bool
+		px   float64
+		py   float64
+		pz   float64
+		want bool
 	}{
 		{
 			px:   0.8,
