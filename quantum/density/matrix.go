@@ -356,11 +356,9 @@ func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 
 // A density matrix has spectral norm at most one. Resolve its entries to
 // float64 precision before applying the caller's tolerance to the result.
-const machineEpsilon = 0x1p-52
-
 func jacobi(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
 	atol, rtol := epsilon.Tol(tol...)
-	return eigen.MustJacobi(a, 100, min(atol, machineEpsilon), rtol)
+	return eigen.MustJacobi(a, 100, min(atol, epsilon.MachineEpsilon), rtol)
 }
 
 // entropy keeps small contributions until the final result is known.
@@ -382,7 +380,7 @@ func (m *DensityMatrix) entropy(tol ...float64) float64 {
 func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
 	v, d := jacobi(a, tol...)
 	for i := range d.Rows {
-		if real(d.At(i, i)) <= float64(d.Rows)*machineEpsilon {
+		if real(d.At(i, i)) <= float64(d.Rows)*epsilon.MachineEpsilon {
 			d.Set(i, i, complex(overlap(a, v, i), 0))
 		}
 	}
@@ -403,7 +401,7 @@ func overlap(rho, vectors *matrix.Matrix, idx int) float64 {
 		}
 	}
 
-	if sum <= float64(rho.Rows)*machineEpsilon*scale {
+	if sum <= float64(rho.Rows)*epsilon.MachineEpsilon*scale {
 		return 0
 	}
 

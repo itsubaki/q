@@ -8,6 +8,9 @@ import (
 const (
 	AbsTol = 1e-8
 	RelTol = 1e-5
+
+	// MachineEpsilon is the gap between 1 and the next larger float64.
+	MachineEpsilon = 0x1p-52
 )
 
 // Tol returns absolute and relative tolerances from the provided arguments.
