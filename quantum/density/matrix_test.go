@@ -1179,6 +1179,20 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			sigma: density.New(qubit.Zero().RX(1e-4, 0)),
 			want:  math.Sin(5e-5),
 		},
+		{
+			rho: density.New(qubit.Zeros(2)).BitFlip(0.5, 1),
+			sigma: density.New(qubit.Zeros(2)).
+				BitFlip(0.5, 1).
+				BitFlip(1.6e-8, 0),
+			want: 1.6e-8,
+		},
+		{
+			rho: density.New(qubit.From("+0")).BitFlip(0.5, 1),
+			sigma: density.New(qubit.From("+0")).
+				BitFlip(0.5, 1).
+				PhaseFlip(1.6e-8, 0),
+			want: 1.6e-8,
+		},
 	}
 
 	for i, c := range cases {
@@ -1278,6 +1292,11 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			sigma: density.New(qubit.One()),
 			want:  5e-5,
 		},
+		{
+			rho:   density.New(qubit.Bloch(1.2, 0.7)),
+			sigma: density.New(qubit.Bloch(1.2, 0.7)),
+			want:  1,
+		},
 	}
 
 	for i, c := range cases {
@@ -1345,6 +1364,11 @@ func TestDensityMatrix_FidelitySquared(t *testing.T) {
 			sigma: density.New(qubit.One()),
 			want:  2.5e-9,
 		},
+		{
+			rho:   density.New(qubit.Bloch(1.2, 0.7)),
+			sigma: density.New(qubit.Bloch(1.2, 0.7)),
+			want:  1,
+		},
 	}
 
 	for i, c := range cases {
@@ -1409,13 +1433,25 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 			},
 			want: 2,
 		},
+		{
+			s: []density.WeightedState{
+				{
+					Probability: 1 - 1e-9,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-9,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: -((1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9)),
+		},
 	}
 
 	for _, c := range cases {
 		rho := density.NewMixed(c.s)
-		got := rho.VonNeumannEntropy()
 
-		if !epsilon.IsCloseF64(got, c.want) {
+		if got := rho.VonNeumannEntropy(); !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
@@ -1528,18 +1564,138 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			},
 			want: -math.Log2(1 - 1e-12),
 		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1 - 1e-9,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-9,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: -math.Log2(1e-9),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1 - 1e-9,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-9,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
+			},
+			want: math.Inf(1),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Plus(),
+				},
+			},
+			want: math.Inf(1),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1 - 1e-9,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-9,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1 - 1e-9,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-9,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: 0,
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1 - 1e-18,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e-18,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: -math.Log2(1e-18),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(1.2, 0.7),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(1.2, 0.7),
+				},
+			},
+			want: 0,
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(1.2, 0.7),
+				},
+			},
+			want: math.Inf(1),
+		},
 	}
 
 	for _, c := range cases {
 		rho := density.NewMixed(c.s1)
 		sigma := density.NewMixed(c.s2)
-		got := rho.RelativeEntropy(sigma)
 
-		if math.IsInf(got, 1) && math.IsInf(c.want, 1) {
-			continue
-		}
-
-		if !epsilon.IsCloseF64(got, c.want) {
+		if got := rho.RelativeEntropy(sigma); !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}

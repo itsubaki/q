@@ -12,7 +12,8 @@ import (
 var ErrNotConverged = errors.New("Jacobi method did not converge")
 
 // Jacobi returns the eigenvectors and eigenvalues of a matrix using the Jacobi method.
-// The input matrix a must be hermitian.
+// The input matrix a must be Hermitian.
+// tol controls convergence of off-diagonal entries. Eigenvalues are not rounded to zero.
 // sweeps limits the number of sweeps, each allowing n*(n-1)/2 rotations.
 func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matrix, lambdas *matrix.Matrix, err error) {
 	n := a.Rows
@@ -36,16 +37,18 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 			break
 		}
 
-		// compute the rotation angle.
-		a, b, c := ak.At(p, p), ak.At(q, q), ak.At(p, q)
-		theta := math.Pi / 4
-		if !epsilon.IsZero(b-a, tol...) {
-			theta = 0.5 * math.Atan2(2*cmplx.Abs(c), real(b-a))
+		// Use the smaller rotation, with |tan(theta)| <= 1.
+		a, b := real(ak.At(p, p)), real(ak.At(q, q))
+		delta := b/2 - a/2
+		ratio := math.Abs(delta) / max
+		t := 1 / (ratio + math.Hypot(1, ratio))
+		if delta < 0 {
+			t = -t
 		}
 
-		phase := cmplx.Rect(1, cmplx.Phase(c))
-		cos := complex(math.Cos(theta), 0)
-		sin := complex(math.Sin(theta), 0) * phase
+		phase := ak.At(p, q) / complex(max, 0)
+		cos := complex(1/math.Sqrt(1+t*t), 0)
+		sin := complex(t, 0) * cos * phase
 
 		// construct the Givens rotation matrix.
 		for i := range n {
@@ -61,9 +64,8 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 		}
 
 		// update the diagonal elements.
-		absSin2 := real(sin * cmplx.Conj(sin))
-		ak.Set(p, p, cos*cos*a+complex(absSin2, 0)*b-2*cos*cmplx.Conj(sin)*c)
-		ak.Set(q, q, complex(absSin2, 0)*a+cos*cos*b+2*cos*cmplx.Conj(sin)*c)
+		ak.Set(p, p, complex(a-t*max, 0))
+		ak.Set(q, q, complex(b+t*max, 0))
 		ak.Set(p, q, 0)
 		ak.Set(q, p, 0)
 
@@ -82,12 +84,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	// construct the diagonal matrix of eigenvalues.
 	d := matrix.ZeroLike(ak)
 	for i := range n {
-		val := ak.At(i, i)
-		if epsilon.IsZero(val, tol...) {
-			val = 0
-		}
-
-		d.Set(i, i, val)
+		d.Set(i, i, ak.At(i, i))
 	}
 
 	return v, d, nil

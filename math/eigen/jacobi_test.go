@@ -49,47 +49,48 @@ func ExampleJacobi_notConverged() {
 
 func TestJacobi(t *testing.T) {
 	cases := []struct {
-		in *matrix.Matrix
+		in   *matrix.Matrix
+		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, -1},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1 / math.Sqrt2, 1 / math.Sqrt2},
 				[]complex128{1 / math.Sqrt2, -1 / math.Sqrt2},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{2, 1 + 2i, -1i},
 				[]complex128{1 - 2i, 3, 4 + 1i},
 				[]complex128{1i, 4 - 1i, -1},
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 0, 0, 1},
 				[]complex128{0, 0, 1, 0},
 				[]complex128{0, 1, 0, 0},
@@ -97,7 +98,7 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0, 0, 0},
 				[]complex128{0, 1, 0, 0},
 				[]complex128{0, 0, 0, 1},
@@ -105,7 +106,17 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
-			matrix.New(
+			in: matrix.New(
+				[]complex128{1e-9, 0},
+				[]complex128{0, -1e-12},
+			),
+			want: matrix.New(
+				[]complex128{1e-9, 0},
+				[]complex128{0, -1e-12},
+			),
+		},
+		{
+			in: matrix.New(
 				[]complex128{1e-9, 0},
 				[]complex128{0, 1},
 			),
@@ -128,6 +139,10 @@ func TestJacobi(t *testing.T) {
 
 		if !d.IsDiagonal() {
 			t.Errorf("d is not diagonal")
+		}
+
+		if c.want != nil && !d.Equal(c.want, 0) {
+			t.Errorf("got=%v, want=%v", d, c.want)
 		}
 
 		if !matrix.MatMul(v, d, v.Dagger()).Equal(c.in) {
