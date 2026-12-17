@@ -11,81 +11,59 @@ import (
 
 var ErrNotConverged = errors.New("Jacobi method did not converge")
 
-// Jacobi returns the eigenvectors and eigenvalues of a matrix using the Jacobi method.
-// The input matrix a must be Hermitian.
-// tol controls convergence of off-diagonal entries. Eigenvalues are not rounded to zero.
-// sweeps limits the number of sweeps, each allowing n*(n-1)/2 rotations.
+// Jacobi diagonalizes a Hermitian matrix using cyclic Jacobi rotations.
+// It returns eigenvectors as columns and eigenvalues in ascending order.
+// Each sweep visits every pair of indices once. Convergence requires
+// ||offdiag(A)||_F <= atol + rtol * ||A||_F, using the original norm of A.
+// The defaults are zero absolute tolerance and float64 machine epsilon
+// for relative tolerance. One argument sets both, as in epsilon.Tol.
 func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matrix, lambdas *matrix.Matrix, err error) {
+	var atol float64
+	rtol := epsilon.MachineEpsilon
+	if len(tol) > 0 {
+		atol, rtol = epsilon.Tol(tol...)
+	}
+
 	n := a.Rows
 	v, ak := matrix.Identity(n), a.Clone()
 
-	for range sweeps * (n * (n - 1) / 2) {
-		var max float64
-		var p, q int
+	// Scale only the norm calculation. The Frobenius norm can overflow
+	// even when every eigenvalue is representable.
+	scale := 1.0
+	for _, z := range a.Data {
+		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
+	}
 
-		// find the largest off-diagonal element in ak.
-		for i := range n - 1 {
-			for j := i + 1; j < n; j++ {
-				val := cmplx.Abs(ak.At(i, j))
-				if val > max {
-					max, p, q = val, i, j
-				}
-			}
-		}
+	off := offDiagNorm(ak, scale)
+	norm := off
+	for i := range n {
+		norm = math.Hypot(norm, real(ak.At(i, i))/scale)
+	}
+	threshold := atol/scale + rtol*norm
 
-		if epsilon.IsZeroF64(max, tol...) {
+	for range sweeps {
+		if off <= threshold {
 			break
 		}
 
-		// Use the smaller rotation, with |tan(theta)| <= 1.
-		a, b := real(ak.At(p, p)), real(ak.At(q, q))
-		delta := b/2 - a/2
-		ratio := math.Abs(delta) / max
-		t := 1 / (ratio + math.Hypot(1, ratio))
-		if delta < 0 {
-			t = -t
-		}
-
-		phase := ak.At(p, q) / complex(max, 0)
-		cos := complex(1/math.Sqrt(1+t*t), 0)
-		sin := complex(t, 0) * cos * phase
-
-		// construct the Givens rotation matrix.
-		for i := range n {
-			if i == p || i == q {
-				continue
+		for p := range n - 1 {
+			for q := p + 1; q < n; q++ {
+				rotate(ak, v, p, q)
 			}
-
-			aip, aiq := ak.At(i, p), ak.At(i, q)
-			ak.Set(i, p, cos*aip-cmplx.Conj(sin)*aiq)
-			ak.Set(p, i, cmplx.Conj(ak.At(i, p)))
-			ak.Set(i, q, sin*aip+cos*aiq)
-			ak.Set(q, i, cmplx.Conj(ak.At(i, q)))
 		}
 
-		// update the diagonal elements.
-		ak.Set(p, p, complex(a-t*max, 0))
-		ak.Set(q, q, complex(b+t*max, 0))
-		ak.Set(p, q, 0)
-		ak.Set(q, p, 0)
-
-		// update the eigenvector matrix.
-		for i := range n {
-			vip, viq := v.At(i, p), v.At(i, q)
-			v.Set(i, p, cos*vip-cmplx.Conj(sin)*viq)
-			v.Set(i, q, sin*vip+cos*viq)
-		}
+		off = offDiagNorm(ak, scale)
 	}
 
-	if !ak.IsDiagonal(tol...) {
+	if off > threshold {
 		return nil, nil, ErrNotConverged
 	}
 
-	// construct the diagonal matrix of eigenvalues.
 	d := matrix.ZeroLike(ak)
 	for i := range n {
 		d.Set(i, i, ak.At(i, i))
 	}
+	sortEigenpairs(v, d)
 
 	return v, d, nil
 }
@@ -97,4 +75,88 @@ func MustJacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.M
 	}
 
 	return vectors, lambdas
+}
+
+// offDiagNorm returns the Frobenius norm of both off-diagonal
+// triangles divided by scale.
+func offDiagNorm(a *matrix.Matrix, scale float64) float64 {
+	var norm float64
+	for i := range a.Rows {
+		for j := i + 1; j < a.Cols; j++ {
+			z := a.At(i, j)
+			norm = math.Hypot(norm, math.Hypot(real(z)/scale, imag(z)/scale))
+		}
+	}
+
+	return math.Sqrt2 * norm
+}
+
+func rotate(a, v *matrix.Matrix, p, q int) {
+	mag := cmplx.Abs(a.At(p, q))
+	if mag == 0 {
+		return
+	}
+
+	// Use the smaller rotation, with |tan(theta)| <= 1.
+	x, y := real(a.At(p, p)), real(a.At(q, q))
+	delta := y/2 - x/2
+	ratio := math.Abs(delta) / mag
+	t := 1 / (ratio + math.Hypot(1, ratio))
+	if delta < 0 {
+		t = -t
+	}
+
+	phase := a.At(p, q) / complex(mag, 0)
+	cos := complex(1/math.Sqrt(1+t*t), 0)
+	sin := complex(t, 0) * cos * phase
+
+	// construct the Givens rotation matrix.
+	for i := range a.Rows {
+		if i == p || i == q {
+			continue
+		}
+
+		aip, aiq := a.At(i, p), a.At(i, q)
+		a.Set(i, p, cos*aip-cmplx.Conj(sin)*aiq)
+		a.Set(p, i, cmplx.Conj(a.At(i, p)))
+		a.Set(i, q, sin*aip+cos*aiq)
+		a.Set(q, i, cmplx.Conj(a.At(i, q)))
+	}
+
+	// update the diagonal elements.
+	a.Set(p, p, complex(x-t*mag, 0))
+	a.Set(q, q, complex(y+t*mag, 0))
+	a.Set(p, q, 0)
+	a.Set(q, p, 0)
+
+	// update the eigenvector matrix.
+	for i := range a.Rows {
+		vip, viq := v.At(i, p), v.At(i, q)
+		v.Set(i, p, cos*vip-cmplx.Conj(sin)*viq)
+		v.Set(i, q, sin*vip+cos*viq)
+	}
+}
+
+// Selection sort swaps at most n-1 whole eigenvector columns.
+func sortEigenpairs(v, d *matrix.Matrix) {
+	for i := range d.Rows {
+		k := i
+		for j := i + 1; j < d.Rows; j++ {
+			if real(d.At(j, j)) < real(d.At(k, k)) {
+				k = j
+			}
+		}
+
+		if k == i {
+			continue
+		}
+
+		x := d.At(i, i)
+		d.Set(i, i, d.At(k, k))
+		d.Set(k, k, x)
+		for row := range v.Rows {
+			r := v.Row(row)
+			r[i], r[k] = r[k], r[i]
+		}
+	}
 }

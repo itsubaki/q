@@ -102,7 +102,7 @@ func (m *DensityMatrix) Purity() float64 {
 // TraceDistance returns the trace distance between two density matrices.
 func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) float64 {
 	// The singular values of a Hermitian difference are its absolute eigenvalues.
-	_, d := jacobi(m.rho.Sub(sigma.rho), tol...)
+	_, d := eigen.MustJacobi(m.rho.Sub(sigma.rho), 100)
 	var sum float64
 	for i := range d.Rows {
 		sum += math.Abs(real(d.At(i, i)))
@@ -139,7 +139,7 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix, tol ...float64) fl
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
-	entropy := m.entropy(tol...)
+	entropy := m.entropy()
 	if epsilon.IsZeroF64(entropy, tol...) {
 		return 0
 	}
@@ -150,8 +150,8 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
 // RelativeEntropy returns the quantum relative entropy.
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
-	v, d := spectrum(sigma.rho, tol...)
-	entropy := -m.entropy(tol...)
+	v, d := spectrum(sigma.rho)
+	entropy := -m.entropy()
 	for i := range d.Rows {
 		weight := overlap(m.rho, v, i)
 		if weight == 0 {
@@ -354,16 +354,9 @@ func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 	return m.rho.Equal(sigma.rho, tol...)
 }
 
-// A density matrix has spectral norm at most one. Resolve its entries to
-// float64 precision before applying the caller's tolerance to the result.
-func jacobi(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
-	atol, rtol := epsilon.Tol(tol...)
-	return eigen.MustJacobi(a, 100, min(atol, epsilon.MachineEpsilon), rtol)
-}
-
 // entropy keeps small contributions until the final result is known.
-func (m *DensityMatrix) entropy(tol ...float64) float64 {
-	_, d := spectrum(m.rho, tol...)
+func (m *DensityMatrix) entropy() float64 {
+	_, d := spectrum(m.rho)
 
 	var sum float64
 	for i := range d.Rows {
@@ -378,7 +371,7 @@ func (m *DensityMatrix) entropy(tol ...float64) float64 {
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
 // near the numerical noise floor for cancellation before taking logs or roots.
 func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
-	v, d := jacobi(a, tol...)
+	v, d := eigen.MustJacobi(a, 100, tol...)
 	for i := range d.Rows {
 		if real(d.At(i, i)) <= float64(d.Rows)*epsilon.MachineEpsilon {
 			d.Set(i, i, complex(overlap(a, v, i), 0))
@@ -412,7 +405,7 @@ func overlap(rho, vectors *matrix.Matrix, idx int) float64 {
 func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
 	// A root of size atol corresponds to an eigenvalue of size atol².
 	atol, rtol := epsilon.Tol(tol...)
-	v, d := spectrum(a, atol*atol, rtol)
+	v, d := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
 	d.Fdiag(func(lambda complex128) complex128 {
 		return complex(math.Sqrt(real(lambda)), 0)
 	})
