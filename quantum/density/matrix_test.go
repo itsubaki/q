@@ -307,15 +307,23 @@ func ExampleDensityMatrix_Sqrt() {
 	// 0.8660 0.5000
 }
 
-func ExampleDensityMatrix_FidelitySquared() {
+func ExampleDensityMatrix_Fidelity() {
 	rho := density.New(qubit.Zero())
 	sigma := density.New(qubit.Plus())
 
 	fmt.Printf("%.4f\n", rho.Fidelity(sigma))
-	fmt.Printf("%.4f\n", rho.FidelitySquared(sigma))
 
 	// Output:
 	// 0.7071
+}
+
+func ExampleDensityMatrix_FidelitySquared() {
+	rho := density.New(qubit.Zero())
+	sigma := density.New(qubit.Plus())
+
+	fmt.Printf("%.4f\n", rho.FidelitySquared(sigma))
+
+	// Output:
 	// 0.5000
 }
 
@@ -1230,58 +1238,49 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
 
 	cases := []struct {
-		rho         *density.DensityMatrix
-		sigma       *density.DensityMatrix
-		want        float64
-		wantSquared float64
+		rho   *density.DensityMatrix
+		sigma *density.DensityMatrix
+		want  float64
 	}{
 		{
-			rho:         density.New(qubit.Zero()),
-			sigma:       density.New(qubit.Zero()),
-			want:        1,
-			wantSquared: 1,
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Zero()),
+			want:  1,
 		},
 		{
-			rho:         density.New(qubit.Zero()),
-			sigma:       density.New(qubit.One()),
-			want:        0,
-			wantSquared: 0,
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.One()),
+			want:  0,
 		},
 		{
-			rho:         density.New(qubit.Zero()),
-			sigma:       density.New(qubit.Plus()),
-			want:        math.Sqrt(0.5),
-			wantSquared: 0.5,
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Plus()),
+			want:  math.Sqrt(0.5),
 		},
 		{
-			rho:         density.New(qubit.Zero()).BitFlip(0.5),
-			sigma:       density.New(qubit.Zero()),
-			want:        math.Sqrt(0.5),
-			wantSquared: 0.5,
+			rho:   density.New(qubit.Zero()).BitFlip(0.5),
+			sigma: density.New(qubit.Zero()),
+			want:  math.Sqrt(0.5),
 		},
 		{
-			rho:         density.New(qubit.Plus()),
-			sigma:       density.New(qubit.Zero()).BitFlip(0.5),
-			want:        math.Sqrt(0.5),
-			wantSquared: 0.5,
+			rho:   density.New(qubit.Plus()),
+			sigma: density.New(qubit.Zero()).BitFlip(0.5),
+			want:  math.Sqrt(0.5),
 		},
 		{
-			rho:         diagonal,
-			sigma:       diagonal,
-			want:        1,
-			wantSquared: 1,
+			rho:   diagonal,
+			sigma: diagonal,
+			want:  1,
 		},
 		{
-			rho:         rotated,
-			sigma:       rotated,
-			want:        1,
-			wantSquared: 1,
+			rho:   rotated,
+			sigma: rotated,
+			want:  1,
 		},
 		{
-			rho:         density.New(qubit.Zero()).BitFlip(2.5e-9),
-			sigma:       density.New(qubit.One()),
-			want:        5e-5,
-			wantSquared: 2.5e-9,
+			rho:   density.New(qubit.Zero()).BitFlip(2.5e-9),
+			sigma: density.New(qubit.One()),
+			want:  5e-5,
 		},
 	}
 
@@ -1301,9 +1300,63 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 		if got := c.sigma.Fidelity(c.rho); !epsilon.IsCloseF64(got, c.want, 1e-10) {
 			t.Errorf("case %d: Fidelity(sigma, rho)=%v, want=%v", i, got, c.want)
 		}
+	}
+}
 
-		if got := c.rho.FidelitySquared(c.sigma); !epsilon.IsCloseF64(got, c.wantSquared, 1e-10) {
-			t.Errorf("case %d: FidelitySquared(rho, sigma)=%v, want=%v", i, got, c.wantSquared)
+func TestDensityMatrix_FidelitySquared(t *testing.T) {
+	diagonal := density.New(qubit.Zero()).BitFlip(5e-5)
+	rotated := density.New(qubit.Plus()).PhaseFlip(5e-5)
+
+	cases := []struct {
+		rho   *density.DensityMatrix
+		sigma *density.DensityMatrix
+		want  float64
+	}{
+		{
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Zero()),
+			want:  1,
+		},
+		{
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.One()),
+			want:  0,
+		},
+		{
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Plus()),
+			want:  0.5,
+		},
+		{
+			rho:   density.New(qubit.Zero()).BitFlip(0.5),
+			sigma: density.New(qubit.Zero()),
+			want:  0.5,
+		},
+		{
+			rho:   density.New(qubit.Plus()),
+			sigma: density.New(qubit.Zero()).BitFlip(0.5),
+			want:  0.5,
+		},
+		{
+			rho:   diagonal,
+			sigma: diagonal,
+			want:  1,
+		},
+		{
+			rho:   rotated,
+			sigma: rotated,
+			want:  1,
+		},
+		{
+			rho:   density.New(qubit.Zero()).BitFlip(2.5e-9),
+			sigma: density.New(qubit.One()),
+			want:  2.5e-9,
+		},
+	}
+
+	for i, c := range cases {
+		if got := c.rho.FidelitySquared(c.sigma); !epsilon.IsCloseF64(got, c.want, 1e-10) {
+			t.Errorf("case %d: FidelitySquared(rho, sigma)=%v, want=%v", i, got, c.want)
 		}
 	}
 }
