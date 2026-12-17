@@ -92,21 +92,34 @@ func frobeniusNorm(a *matrix.Matrix, scale float64) float64 {
 }
 
 func rotate(a, v *matrix.Matrix, p, q int) {
-	mag := cmplx.Abs(a.At(p, q))
-	if mag == 0 {
+	z := a.At(p, q)
+	if z == 0 {
 		return
 	}
 
-	// Use the smaller rotation, with |tan(theta)| <= 1.
+	// Scale subnormal pivots before computing their phase and angle.
+	// Multiplication by 2^52 makes even the smallest float64 normal.
 	x, y := real(a.At(p, p)), real(a.At(q, q))
+	mag := cmplx.Abs(z)
+	scale := 1.0
+	if mag < 0x1p-1022 {
+		scale = 0x1p52
+		z *= complex(scale, 0)
+		mag = cmplx.Abs(z)
+	}
+
+	// Use the smaller rotation, with |tan(theta)| <= 1.
 	delta := y/2 - x/2
+	if scale > 1 {
+		delta = (y - x) * (scale / 2)
+	}
 	ratio := math.Abs(delta) / mag
 	t := 1 / (ratio + math.Hypot(1, ratio))
 	if delta < 0 {
 		t = -t
 	}
 
-	phase := a.At(p, q) / complex(mag, 0)
+	phase := z / complex(mag, 0)
 	cos := complex(1/math.Sqrt(1+t*t), 0)
 	sin := complex(t, 0) * cos * phase
 
@@ -124,8 +137,9 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 	}
 
 	// update the diagonal elements.
-	a.Set(p, p, complex(x-t*mag, 0))
-	a.Set(q, q, complex(y+t*mag, 0))
+	shift := t * mag / scale
+	a.Set(p, p, complex(x-shift, 0))
+	a.Set(q, q, complex(y+shift, 0))
 	a.Set(p, q, 0)
 	a.Set(q, p, 0)
 

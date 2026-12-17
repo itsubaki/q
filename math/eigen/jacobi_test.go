@@ -265,6 +265,47 @@ func TestJacobi_scale(t *testing.T) {
 	}
 }
 
+func TestJacobi_subnormal(t *testing.T) {
+	const x = math.SmallestNonzeroFloat64
+	cases := []struct {
+		in   *matrix.Matrix
+		want *matrix.Matrix
+	}{
+		{
+			in: matrix.New(
+				[]complex128{0, complex(x, x)},
+				[]complex128{complex(x, -x), 0},
+			),
+			want: matrix.New(
+				[]complex128{-x, 0},
+				[]complex128{0, x},
+			),
+		},
+		{
+			in: matrix.New(
+				[]complex128{0, complex(3*x, 4*x)},
+				[]complex128{complex(3*x, -4*x), 0},
+			),
+			want: matrix.New(
+				[]complex128{-5 * x, 0},
+				[]complex128{0, 5 * x},
+			),
+		},
+	}
+
+	for _, c := range cases {
+		v, d := eigen.MustJacobi(c.in, 10)
+
+		if !v.IsUnitary(1e-14) {
+			t.Errorf("non-unitary eigenvectors: %v", v)
+		}
+
+		if !d.Equal(c.want, 0) {
+			t.Errorf("got=%v, want=%v", d, c.want)
+		}
+	}
+}
+
 func BenchmarkJacobi(b *testing.B) {
 	for _, n := range []int{8, 16, 32, 64} {
 		b.Run(fmt.Sprintf("n=%d", n), func(b *testing.B) {

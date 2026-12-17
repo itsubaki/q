@@ -684,9 +684,27 @@ func (q *Qubit) Measure(idx int) *Qubit {
 
 // Normalize normalizes q.
 func (q *Qubit) Normalize() *Qubit {
-	sum := number.Sum(q.Probability())
+	// Scale components before squaring. Even the magnitude of a complex
+	// amplitude can overflow when both components are finite.
+	var scale float64
+	for _, a := range q.state.Data {
+		scale = max(scale, math.Abs(real(a)), math.Abs(imag(a)))
+	}
+
+	state := vector.Zero(q.Dim())
+	var sum float64
+	for i, a := range q.state.Data {
+		x, y := real(a)/scale, imag(a)/scale
+		state.Data[i] = complex(x, y)
+		sum += x*x + y*y
+	}
+
 	norm := complex(1/math.Sqrt(sum), 0)
-	q.state = q.state.Mul(norm)
+	for i := range state.Data {
+		state.Data[i] *= norm
+	}
+
+	q.state = state
 	return q
 }
 

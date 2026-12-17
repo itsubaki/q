@@ -1689,6 +1689,81 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			},
 			want: math.Inf(1),
 		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Plus().RY(1e-8, 0),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Plus(),
+				},
+			},
+			want: math.Inf(1),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero().RY(1e-8, 0),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
+			},
+			want: math.Inf(1),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.One(),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(2e-17, 0),
+				},
+			},
+			want: math.Inf(1),
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(2e-17, 0),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(2e-17, 0),
+				},
+			},
+			want: 0,
+		},
+		{
+			s1: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(1.2, 0.7+1e-9),
+				},
+			},
+			s2: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Bloch(1.2, 0.7),
+				},
+			},
+			want: math.Inf(1),
+		},
 	}
 
 	for _, c := range cases {

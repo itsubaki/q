@@ -139,7 +139,15 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix, tol ...float64) fl
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
-	entropy := m.entropy()
+	_, d := spectrum(m.rho)
+
+	var entropy float64
+	for i := range d.Rows {
+		if lambda := real(d.At(i, i)); lambda > 0 {
+			entropy -= lambda * math.Log2(lambda)
+		}
+	}
+
 	if epsilon.IsZeroF64(entropy, tol...) {
 		return 0
 	}
@@ -150,20 +158,41 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
 // RelativeEntropy returns the quantum relative entropy.
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
-	v, d := spectrum(sigma.rho)
-	entropy := -m.entropy()
-	for i := range d.Rows {
-		weight := overlap(m.rho, v, i)
-		if weight == 0 {
+	// Resolve even tiny rotations: the support of a pure state can
+	// change without a detectable change in its diagonal probabilities.
+	u, p := spectrum(m.rho, 0)
+	v, q := spectrum(sigma.rho, 0)
+
+	var entropy float64
+	for i := range p.Rows {
+		pi := real(p.At(i, i))
+		if pi == 0 {
 			continue
 		}
 
-		lambda := real(d.At(i, i))
-		if lambda == 0 {
-			return math.Inf(1)
-		}
+		logP := math.Log2(pi)
+		for j := range q.Rows {
+			// Test the amplitude before squaring it to obtain a probability.
+			var dot complex128
+			var scale float64
+			for k := range u.Rows {
+				term := cmplx.Conj(u.At(k, i)) * v.At(k, j)
+				dot += term
+				scale += cmplx.Abs(term)
+			}
 
-		entropy -= weight * math.Log2(lambda)
+			amplitude := cmplx.Abs(dot)
+			if amplitude <= float64(u.Rows)*epsilon.MachineEpsilon*scale {
+				continue
+			}
+
+			qj := real(q.At(j, j))
+			if qj == 0 {
+				return math.Inf(1)
+			}
+
+			entropy += pi * amplitude * amplitude * (logP - math.Log2(qj))
+		}
 	}
 
 	if epsilon.IsZeroF64(entropy, tol...) {
@@ -352,20 +381,6 @@ func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 // Equal returns true if the density matrices are equal.
 func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 	return m.rho.Equal(sigma.rho, tol...)
-}
-
-// entropy keeps small contributions until the final result is known.
-func (m *DensityMatrix) entropy() float64 {
-	_, d := spectrum(m.rho)
-
-	var sum float64
-	for i := range d.Rows {
-		if lambda := real(d.At(i, i)); lambda > 0 {
-			sum -= lambda * math.Log2(lambda)
-		}
-	}
-
-	return sum
 }
 
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
