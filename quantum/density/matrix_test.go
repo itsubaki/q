@@ -298,7 +298,6 @@ func ExampleDensityMatrix_VonNeumannEntropy() {
 
 func ExampleDensityMatrix_Sqrt() {
 	rho := density.New(qubit.Zero()).BitFlip(0.25)
-
 	root := rho.Sqrt()
 
 	fmt.Printf("%.4f %.4f\n", real(root.At(0, 0)), real(root.At(1, 1)))
