@@ -939,6 +939,39 @@ func TestIsOne(t *testing.T) {
 	}
 }
 
+func TestU_largeAngles(t *testing.T) {
+	cases := []struct {
+		name string
+		got  *qubit.Qubit
+		want *qubit.Qubit
+	}{
+		{
+			name: "U",
+			got:  qubit.Plus().U(math.Pi/2, 1e16, 1, 0),
+			want: qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
+		},
+		{
+			name: "ControlledU",
+			got:  qubit.Pluses(2).ControlledU(math.Pi/2, 1e16, 1, []int{0}, 1),
+			want: qubit.Pluses(2).Apply(
+				gate.CR(1, 2, 0, 1),
+				gate.C(gate.RY(math.Pi/2), 2, 0, 1),
+				gate.CR(1e16, 2, 0, 1),
+			),
+		},
+	}
+
+	for _, c := range cases {
+		if !c.got.Equal(c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, c.got, c.want)
+		}
+
+		if p := number.Sum(c.got.Probability()); !epsilon.IsOneF64(p, 1e-12) {
+			t.Errorf("%s: total probability=%v, want=1", c.name, p)
+		}
+	}
+}
+
 func TestNormalize(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit

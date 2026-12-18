@@ -209,7 +209,7 @@ func (q *Qubit) U(theta, phi, lambda float64, idx int) *Qubit {
 
 	e0 := cmplx.Exp(complex(0, phi))
 	e1 := cmplx.Exp(complex(0, lambda))
-	e2 := cmplx.Exp(complex(0, phi+lambda))
+	e2 := e0 * e1
 
 	stride := 1 << (q.NumQubits() - 1 - idx)
 	for i := 0; i < q.Dim(); i += 2 * stride {
@@ -432,7 +432,7 @@ func (q *Qubit) ControlledU(theta, phi, lambda float64, control []int, target in
 
 	e0 := cmplx.Exp(complex(0, phi))
 	e1 := cmplx.Exp(complex(0, lambda))
-	e2 := cmplx.Exp(complex(0, phi+lambda))
+	e2 := e0 * e1
 
 	for i := range q.Dim() {
 		if (i & cmask) != cmask {

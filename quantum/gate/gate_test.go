@@ -214,6 +214,35 @@ func TestU(t *testing.T) {
 	}
 }
 
+func TestU_largeAngles(t *testing.T) {
+	cases := []struct {
+		name string
+		u    *matrix.Matrix
+		want *matrix.Matrix
+	}{
+		{
+			name: "small phase lost in sum",
+			u:    gate.U(math.Pi/2, 1e16, 1),
+			want: matrix.MatMul(gate.R(1e16), gate.RY(math.Pi/2), gate.R(1)),
+		},
+		{
+			name: "phase sum overflows",
+			u:    gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+			want: matrix.MatMul(gate.R(math.MaxFloat64), gate.RY(math.Pi/2), gate.R(math.MaxFloat64)),
+		},
+	}
+
+	for _, c := range cases {
+		if !c.u.IsUnitary(1e-12) {
+			t.Errorf("%s: U is not unitary", c.name)
+		}
+
+		if !c.u.Equal(c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, c.u, c.want)
+		}
+	}
+}
+
 func TestC(t *testing.T) {
 	cases := []struct {
 		in, want *matrix.Matrix

@@ -21,9 +21,14 @@ func New(v ...[]complex128) *matrix.Matrix {
 func U(theta, phi, lambda float64) *matrix.Matrix {
 	v := complex(theta/2, 0)
 	cos, sin := cmplx.Cos(v), cmplx.Sin(v)
+	// Adding the angles can lose the smaller angle or overflow.
+	e0 := cmplx.Exp(complex(0, phi))
+	e1 := cmplx.Exp(complex(0, lambda))
+	e2 := e0 * e1
+
 	return matrix.New(
-		[]complex128{cos, -1 * sin * cmplx.Exp(complex(0, lambda))},
-		[]complex128{sin * cmplx.Exp(complex(0, phi)), cos * cmplx.Exp(complex(0, (phi+lambda)))},
+		[]complex128{cos, -sin * e1},
+		[]complex128{sin * e0, cos * e2},
 	)
 }
 
