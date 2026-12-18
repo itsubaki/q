@@ -1760,18 +1760,28 @@ func TestDensityMatrix_RelativeEntropy_small(t *testing.T) {
 
 func TestMeasure(t *testing.T) {
 	cases := []struct {
+		name            string
 		rho             *density.DensityMatrix
 		projector       *matrix.Matrix
 		wantProbability float64
 		want            *density.DensityMatrix
 	}{
 		{
+			name:            "orthogonal rotated states",
+			rho:             density.New(qubit.Zero().RY(0.3, 0)),
+			projector:       observable.Projector(qubit.One().RY(0.3, 0)),
+			wantProbability: 0,
+			want:            density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+		},
+		{
+			name:            "subnormal probability",
 			rho:             density.New(qubit.Zero()).BitFlip(1e-310),
 			projector:       observable.Projector(qubit.One()),
 			wantProbability: 1e-310,
 			want:            density.New(qubit.One()),
 		},
 		{
+			name:            "subnormal probability with two qubits",
 			rho:             density.New(qubit.From("0+")).BitFlip(1e-310, 0),
 			projector:       observable.Projector(qubit.One()).TensorProduct(gate.I()),
 			wantProbability: 1e-310,
@@ -1782,11 +1792,11 @@ func TestMeasure(t *testing.T) {
 	for _, c := range cases {
 		p, post := c.rho.Measure(c.projector, 0)
 		if !epsilon.IsCloseF64(p, c.wantProbability, 0, 1e-12) {
-			t.Errorf("p=%v, want=%v", p, c.wantProbability)
+			t.Errorf("%s: p=%v, want=%v", c.name, p, c.wantProbability)
 		}
 
-		if !post.Equal(c.want) {
-			t.Errorf("unexpected post-measurement state for p=%v, trace=%v", p, post.Trace())
+		if !post.Equal(c.want, 0, 1e-12) {
+			t.Errorf("%s: unexpected post-measurement state for p=%v, trace=%v", c.name, p, post.Trace())
 		}
 	}
 }

@@ -213,7 +213,8 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 // Measure returns the probability and post-measurement density matrix.
 func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (float64, *DensityMatrix) {
 	p := real(matrix.MatMul(m.rho, observable).Trace())
-	if epsilon.IsZeroF64(p, tol...) {
+	// Roundoff can make the probability of an impossible outcome negative.
+	if p < 0 || epsilon.IsZeroF64(p, tol...) {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
 		}
