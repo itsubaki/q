@@ -120,8 +120,16 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 		delta = (y - x) * (scale / 2)
 	}
 
-	ratio := math.Abs(delta) / mag
-	t := 1 / (ratio + math.Hypot(1, ratio))
+	// Keep the ratio at most 1 to avoid overflow in the quotient and sum.
+	var t float64
+	if math.Abs(delta) > mag {
+		ratio := mag / math.Abs(delta)
+		t = ratio / (1 + math.Hypot(1, ratio))
+	} else {
+		ratio := math.Abs(delta) / mag
+		t = 1 / (ratio + math.Hypot(1, ratio))
+	}
+
 	if delta < 0 {
 		t = -t
 	}

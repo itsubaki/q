@@ -322,6 +322,36 @@ func TestJacobi_scale(t *testing.T) {
 	}
 }
 
+func TestJacobi_largeRatio(t *testing.T) {
+	cases := []struct {
+		name string
+		want *matrix.Matrix
+	}{
+		{
+			name: "denominator overflow",
+			want: matrix.New(
+				[]complex128{0, 0.3},
+				[]complex128{0.3, 1e308},
+			),
+		},
+		{
+			name: "ratio overflow",
+			want: matrix.New(
+				[]complex128{1e308, 0.1i},
+				[]complex128{-0.1i, 0},
+			),
+		},
+	}
+
+	for _, c := range cases {
+		v, d := eigen.MustJacobi(c.want, 1, 0)
+
+		if got := matrix.MatMul(v, d, v.Dagger()); !got.Equal(c.want, 1e-14) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestJacobi_subnormal(t *testing.T) {
 	const x = math.SmallestNonzeroFloat64
 	cases := []struct {
