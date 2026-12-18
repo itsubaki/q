@@ -61,8 +61,8 @@ func main() {
 		return
 	}
 
-	if number.GCD(N, a) != 1 {
-		fmt.Printf("N=%d, a=%d. a is not coprime. a is non-trivial factor.\n", N, a)
+	if gcd := number.GCD(N, a); gcd != 1 {
+		fmt.Printf("N=%d, a=%d. N and a are not coprime. gcd(N, a)=%d.\n", N, a, gcd)
 		return
 	}
 
