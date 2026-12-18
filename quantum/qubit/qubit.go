@@ -806,7 +806,7 @@ func bits(n, i int, idx []int) string {
 }
 
 func TensorProduct(qb ...*Qubit) *Qubit {
-	q := qb[0]
+	q := qb[0].Clone()
 	for i := 1; i < len(qb); i++ {
 		q = q.TensorProduct(qb[i])
 	}

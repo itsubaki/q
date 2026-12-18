@@ -163,6 +163,36 @@ func FuzzABC(f *testing.F) {
 	})
 }
 
+func TestTheta(t *testing.T) {
+	cases := []struct {
+		k    int
+		want float64
+	}{
+		{
+			k:    2,
+			want: math.Pi / 2,
+		},
+		{
+			k:    1024,
+			want: 2 * math.Pi * 0x1p-1024,
+		},
+		{
+			k:    1076,
+			want: 2 * math.SmallestNonzeroFloat64,
+		},
+		{
+			k:    1078,
+			want: 0,
+		},
+	}
+
+	for _, c := range cases {
+		if got := gate.Theta(c.k); got != c.want {
+			t.Errorf("k=%d, got=%v, want=%v", c.k, got, c.want)
+		}
+	}
+}
+
 func TestU(t *testing.T) {
 	cases := []struct {
 		in, want *matrix.Matrix

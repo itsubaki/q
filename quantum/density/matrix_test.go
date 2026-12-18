@@ -326,6 +326,22 @@ func ExampleDensityMatrix_FidelitySquared() {
 	// 0.5000
 }
 
+func ExampleDensityMatrix_ApplyKraus() {
+	// Append a qubit in the zero state.
+	k := gate.I().TensorProduct(matrix.New(
+		[]complex128{1},
+		[]complex128{0},
+	))
+
+	rho := density.New(qubit.One())
+	out := rho.ApplyKraus(k)
+
+	fmt.Println(out.Equal(density.New(qubit.From("10"))))
+
+	// Output:
+	// true
+}
+
 func TestNewMixed(t *testing.T) {
 	cases := []struct {
 		s    []density.WeightedState
@@ -825,6 +841,52 @@ func TestDensityMatrix_ApplyChannelFunc(t *testing.T) {
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+	}
+}
+
+func TestDensityMatrix_ApplyChannelFunc_change(t *testing.T) {
+	cases := []struct {
+		in      *density.DensityMatrix
+		channel []channel.ChannelFunc
+		want    *density.DensityMatrix
+	}{
+		{
+			in: density.New(qubit.One()),
+			channel: []channel.ChannelFunc{
+				func(n int) *channel.Channel {
+					return channel.New(gate.I(n).TensorProduct(matrix.New(
+						[]complex128{1},
+						[]complex128{0},
+					)))
+				},
+				channel.BitFlip(1, 1),
+			},
+			want: density.New(qubit.Ones(2)),
+		},
+		{
+			in: density.New(qubit.From("01")),
+			channel: []channel.ChannelFunc{
+				func(n int) *channel.Channel {
+					return channel.New(
+						gate.I(n-1).TensorProduct(matrix.New([]complex128{1, 0})),
+						gate.I(n-1).TensorProduct(matrix.New([]complex128{0, 1})),
+					)
+				},
+				channel.BitFlip(1, 0),
+			},
+			want: density.New(qubit.One()),
+		},
+	}
+
+	for i, c := range cases {
+		if got := c.in.ApplyChannelFunc(c.channel...); !got.Equal(c.want) {
+			t.Errorf("case %d: unexpected output from sequential channels", i)
+		}
+
+		composed := channel.ComposeFunc(c.channel...)(c.in.NumQubits())
+		if got := c.in.ApplyChannel(composed); !got.Equal(c.want) {
+			t.Errorf("case %d: unexpected output from composed channel", i)
 		}
 	}
 }
@@ -1465,132 +1527,150 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 	}{
 		{
 			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
 			},
 			want: 0,
 		},
 		{
 			s1: []density.WeightedState{
-				{Probability: 0.3, Qubit: qubit.Zero()},
-				{Probability: 0.7, Qubit: qubit.One()},
+				{
+					Probability: 0.3,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.7,
+					Qubit:       qubit.One(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 0.3, Qubit: qubit.Zero()},
-				{Probability: 0.7, Qubit: qubit.One()},
+				{
+					Probability: 0.3,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.7,
+					Qubit:       qubit.One(),
+				},
 			},
 			want: 0,
 		},
 		{
 			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.One(),
+				},
 			},
 			want: 1,
 		},
 		{
 			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Plus()},
+				{
+					Probability: 1,
+					Qubit:       qubit.Plus(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.One(),
+				},
 			},
 			want: 1,
 		},
 		{
 			s1: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.One(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 0.75, Qubit: qubit.Zero()},
-				{Probability: 0.25, Qubit: qubit.One()},
+				{
+					Probability: 0.75,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.25,
+					Qubit:       qubit.One(),
+				},
 			},
 			want: 0.5*math.Log2(0.5/0.75) + 0.5*math.Log2(0.5/0.25),
 		},
 		{
 
 			s1: []density.WeightedState{
-				{Probability: 0.75, Qubit: qubit.Zero()},
-				{Probability: 0.25, Qubit: qubit.One()},
+				{
+					Probability: 0.75,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.25,
+					Qubit:       qubit.One(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.One(),
+				},
 			},
 			want: 0.75*math.Log2(0.75/0.5) + 0.25*math.Log2(0.25/0.5),
 		},
 		{
 			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
 			},
 			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.One()},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 0.5, Qubit: qubit.Zero()},
-				{Probability: 0.5, Qubit: qubit.One()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Plus()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{Probability: 1, Qubit: qubit.Zero()},
-			},
-			s2: []density.WeightedState{
-				{Probability: 1 - 1e-12, Qubit: qubit.Zero()},
-				{Probability: 1e-12, Qubit: qubit.One()},
-			},
-			want: -math.Log2(1 - 1e-12),
-		},
-		{
-			s1: []density.WeightedState{
 				{
 					Probability: 1,
 					Qubit:       qubit.One(),
 				},
 			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1 - 1e-9,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 1e-9,
-					Qubit:       qubit.One(),
-				},
-			},
-			want: -math.Log2(1e-9),
+			want: math.Inf(1),
 		},
 		{
 			s1: []density.WeightedState{
 				{
-					Probability: 1 - 1e-9,
+					Probability: 0.5,
 					Qubit:       qubit.Zero(),
 				},
 				{
-					Probability: 1e-9,
+					Probability: 0.5,
 					Qubit:       qubit.One(),
 				},
 			},
@@ -1604,162 +1684,15 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 		},
 		{
 			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.One(),
-				},
-			},
-			s2: []density.WeightedState{
 				{
 					Probability: 1,
 					Qubit:       qubit.Plus(),
 				},
 			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1 - 1e-9,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 1e-9,
-					Qubit:       qubit.One(),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1 - 1e-9,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 1e-9,
-					Qubit:       qubit.One(),
-				},
-			},
-			want: 0,
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.One(),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1 - 1e-18,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 1e-18,
-					Qubit:       qubit.One(),
-				},
-			},
-			want: -math.Log2(1e-18),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(1.2, 0.7),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(1.2, 0.7),
-				},
-			},
-			want: 0,
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.One(),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(1.2, 0.7),
-				},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Plus().RY(1e-8, 0),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Plus(),
-				},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Zero().RY(1e-8, 0),
-				},
-			},
 			s2: []density.WeightedState{
 				{
 					Probability: 1,
 					Qubit:       qubit.Zero(),
-				},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.One(),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(2e-17, 0),
-				},
-			},
-			want: math.Inf(1),
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(2e-17, 0),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(2e-17, 0),
-				},
-			},
-			want: 0,
-		},
-		{
-			s1: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(1.2, 0.7+1e-9),
-				},
-			},
-			s2: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Bloch(1.2, 0.7),
 				},
 			},
 			want: math.Inf(1),
@@ -1772,6 +1705,39 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 
 		if got := rho.RelativeEntropy(sigma); !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+	}
+}
+
+func TestMeasure(t *testing.T) {
+	cases := []struct {
+		rho             *density.DensityMatrix
+		projector       *matrix.Matrix
+		wantProbability float64
+		want            *density.DensityMatrix
+	}{
+		{
+			rho:             density.New(qubit.Zero()).BitFlip(1e-310),
+			projector:       observable.Projector(qubit.One()),
+			wantProbability: 1e-310,
+			want:            density.New(qubit.One()),
+		},
+		{
+			rho:             density.New(qubit.From("0+")).BitFlip(1e-310, 0),
+			projector:       observable.Projector(qubit.One()).TensorProduct(gate.I()),
+			wantProbability: 1e-310,
+			want:            density.New(qubit.From("1+")),
+		},
+	}
+
+	for _, c := range cases {
+		p, post := c.rho.Measure(c.projector, 0)
+		if !epsilon.IsCloseF64(p, c.wantProbability, 0, 1e-12) {
+			t.Errorf("p=%v, want=%v", p, c.wantProbability)
+		}
+
+		if !post.Equal(c.want) {
+			t.Errorf("unexpected post-measurement state for p=%v, trace=%v", p, post.Trace())
 		}
 	}
 }

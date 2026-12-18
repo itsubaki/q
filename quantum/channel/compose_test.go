@@ -69,3 +69,47 @@ func TestComposeFunc(t *testing.T) {
 		}
 	}
 }
+
+func TestComposeFunc_change(t *testing.T) {
+	cases := []struct {
+		channel channel.ChannelFunc
+		n       int
+		want    int
+	}{
+		{
+			channel: func(n int) *channel.Channel {
+				return channel.New(gate.I(n).TensorProduct(matrix.New(
+					[]complex128{1},
+					[]complex128{0},
+				)))
+			},
+			n:    1,
+			want: 2,
+		},
+		{
+			channel: func(n int) *channel.Channel {
+				return channel.New(
+					gate.I(n-1).TensorProduct(matrix.New([]complex128{1, 0})),
+					gate.I(n-1).TensorProduct(matrix.New([]complex128{0, 1})),
+				)
+			},
+			n:    2,
+			want: 1,
+		},
+	}
+
+	for _, c := range cases {
+		next := func(n int) *channel.Channel {
+			if n != c.want {
+				t.Fatalf("n=%d, want=%d", n, c.want)
+			}
+
+			return channel.New(gate.I(n))
+		}
+
+		ch := channel.ComposeFunc(c.channel, next)(c.n)
+		if !ch.IsTracePreserving() {
+			t.Errorf("composed channel does not preserve trace for n=%d", c.n)
+		}
+	}
+}

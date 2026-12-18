@@ -3,6 +3,7 @@ package channel_test
 import (
 	"testing"
 
+	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/gate"
 )
@@ -47,6 +48,24 @@ func TestChannel_IsTracePreserving(t *testing.T) {
 		{
 			channel: channel.BitPhaseFlip(0.5, 0)(1),
 			want:    true,
+		},
+		{
+			channel: channel.New(gate.I().TensorProduct(matrix.New(
+				[]complex128{1},
+				[]complex128{0},
+			))),
+			want: true,
+		},
+		{
+			channel: channel.New(
+				gate.I().TensorProduct(matrix.New([]complex128{1, 0})),
+				gate.I().TensorProduct(matrix.New([]complex128{0, 1})),
+			),
+			want: true,
+		},
+		{
+			channel: channel.New(gate.I().TensorProduct(matrix.New([]complex128{1, 0}))),
+			want:    false,
 		},
 	}
 

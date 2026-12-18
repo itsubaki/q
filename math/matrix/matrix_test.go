@@ -434,19 +434,42 @@ func TestMatrix_Trace(t *testing.T) {
 
 func TestMatrix_Dagger(t *testing.T) {
 	cases := []struct {
-		in *matrix.Matrix
+		in   *matrix.Matrix
+		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
+			),
+			want: matrix.New(
+				[]complex128{1 - 1i, 4 - 5i},
+				[]complex128{2 - 3i, 6 - 7i},
+			),
+		},
+		{
+			in: matrix.New(
+				[]complex128{1 + 2i},
+				[]complex128{3 - 4i},
+			),
+			want: matrix.New(
+				[]complex128{1 - 2i, 3 + 4i},
+			),
+		},
+		{
+			in: matrix.New(
+				[]complex128{1 + 2i, 3 - 4i},
+			),
+			want: matrix.New(
+				[]complex128{1 - 2i},
+				[]complex128{3 + 4i},
 			),
 		},
 	}
 
 	for _, c := range cases {
-		if !c.in.Dagger().Equal(c.in.Transpose().Conjugate()) {
-			t.Fail()
+		if got := c.in.Dagger(); !got.Equal(c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
 }

@@ -1,6 +1,9 @@
 package channel
 
-import "github.com/itsubaki/q/quantum/gate"
+import (
+	"github.com/itsubaki/q/math/number"
+	"github.com/itsubaki/q/quantum/gate"
+)
 
 // ChannelFunc is a function type that generates a quantum channel for a given number of qubits.
 type ChannelFunc func(n int) *Channel
@@ -15,6 +18,10 @@ func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 		ch := make([]*Channel, len(fn))
 		for i, f := range fn {
 			ch[i] = f(n)
+
+			if ops := ch[i].Kraus; len(ops) > 0 {
+				n = number.Log2(ops[0].Rows)
+			}
 		}
 
 		return Compose(ch...)

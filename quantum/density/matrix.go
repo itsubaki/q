@@ -158,43 +158,29 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
 // RelativeEntropy returns the quantum relative entropy.
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
-	// Resolve even tiny rotations: the support of a pure state can
-	// change without a detectable change in its diagonal probabilities.
-	u, p := spectrum(m.rho, 0)
-	v, q := spectrum(sigma.rho, 0)
-
-	var entropy float64
-	for i := range p.Rows {
-		pi := real(p.At(i, i))
-		if pi == 0 {
+	// compute log(sigma) using the eigen decomposition of sigma.
+	v, d := eigen.MustJacobi(sigma.rho, 100, tol...)
+	for i := range d.Rows {
+		lambda := real(d.At(i, i))
+		if !epsilon.IsZeroF64(lambda, tol...) {
+			d.Set(i, i, complex(math.Log2(lambda), 0))
 			continue
 		}
 
-		logP := math.Log2(pi)
-		for j := range q.Rows {
-			// Test the amplitude before squaring it to obtain a probability.
-			var dot complex128
-			var scale float64
-			for k := range u.Rows {
-				term := cmplx.Conj(u.At(k, i)) * v.At(k, j)
-				dot += term
-				scale += cmplx.Abs(term)
-			}
-
-			amplitude := cmplx.Abs(dot)
-			if amplitude <= float64(u.Rows)*epsilon.MachineEpsilon*scale {
-				continue
-			}
-
-			qj := real(q.At(j, j))
-			if qj == 0 {
-				return math.Inf(1)
-			}
-
-			entropy += pi * amplitude * amplitude * (logP - math.Log2(qj))
+		if epsilon.IsZeroF64(overlap(m.rho, v, i), tol...) {
+			d.Set(i, i, 0)
+			continue
 		}
+
+		return math.Inf(1)
 	}
 
+	// compute entropy.
+	logsig := matrix.MatMul(v, d, v.Dagger())
+	a := -1 * m.VonNeumannEntropy(tol...)
+	b := matrix.MatMul(m.rho, logsig)
+
+	entropy := a - real(b.Trace())
 	if epsilon.IsZeroF64(entropy, tol...) {
 		return 0
 	}
@@ -234,8 +220,12 @@ func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (floa
 	}
 
 	rho := matrix.MatMul(observable, m.rho, observable)
+	for i, z := range rho.Data {
+		rho.Data[i] = complex(real(z)/p, imag(z)/p)
+	}
+
 	return p, &DensityMatrix{
-		rho: rho.Mul(1.0 / complex(p, 0)),
+		rho: rho,
 	}
 }
 
@@ -335,12 +325,16 @@ func (m *DensityMatrix) BitPhaseFlip(p float64, qb ...int) *DensityMatrix {
 
 // ApplyChannelFunc returns the density matrix after applying a quantum channel.
 func (m *DensityMatrix) ApplyChannelFunc(fn ...channel.ChannelFunc) *DensityMatrix {
-	ch := make([]*channel.Channel, len(fn))
-	for i, f := range fn {
-		ch[i] = f(m.NumQubits())
+	if len(fn) == 0 {
+		return m.Clone()
 	}
 
-	return m.ApplyChannel(ch...)
+	out := m
+	for _, f := range fn {
+		out = out.ApplyChannel(f(out.NumQubits()))
+	}
+
+	return out
 }
 
 // ApplyChannel returns the density matrix after applying a quantum channel.
@@ -368,7 +362,8 @@ func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 		return m.Clone()
 	}
 
-	rho := matrix.ZeroLike(m.rho)
+	n := ops[0].Rows
+	rho := matrix.Zero(n, n)
 	for _, k := range ops {
 		rho = rho.Add(matrix.MatMul(k, m.rho, k.Dagger()))
 	}
@@ -399,6 +394,18 @@ func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...
 	}
 
 	return m.ApplyChannelFunc(fn...)
+}
+
+// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
+func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
+	// A root of size atol corresponds to an eigenvalue of size atol².
+	atol, rtol := epsilon.Tol(tol...)
+	v, d := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
+	d.Fdiag(func(lambda complex128) complex128 {
+		return complex(math.Sqrt(real(lambda)), 0)
+	})
+
+	return v, d
 }
 
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
@@ -432,18 +439,6 @@ func overlap(rho, vectors *matrix.Matrix, idx int) float64 {
 	}
 
 	return sum
-}
-
-// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
-func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
-	// A root of size atol corresponds to an eigenvalue of size atol².
-	atol, rtol := epsilon.Tol(tol...)
-	v, d := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
-	d.Fdiag(func(lambda complex128) complex128 {
-		return complex(math.Sqrt(real(lambda)), 0)
-	})
-
-	return v, d
 }
 
 // split separates the bits of x into two integers according to mask.

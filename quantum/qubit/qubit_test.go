@@ -1109,3 +1109,30 @@ func TestString(t *testing.T) {
 		}
 	}
 }
+
+func TestTensorProduct(t *testing.T) {
+	cases := []struct {
+		in   *qubit.Qubit
+		want *qubit.Qubit
+	}{
+		{
+			in:   qubit.One(),
+			want: qubit.Ones(3),
+		},
+		{
+			in:   qubit.Plus(),
+			want: qubit.Pluses(3),
+		},
+	}
+
+	for _, c := range cases {
+		qb := c.in.Clone()
+		if got := qubit.TensorProduct(c.in, c.in, c.in); !got.Equal(c.want) {
+			t.Errorf("got=%v, want=%v", got, c.want)
+		}
+
+		if !c.in.Equal(qb) {
+			t.Errorf("input changed from %v to %v", qb, c.in)
+		}
+	}
+}

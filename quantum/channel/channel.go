@@ -22,7 +22,8 @@ func (c *Channel) IsTracePreserving(tol ...float64) bool {
 		return false
 	}
 
-	sum := matrix.ZeroLike(c.Kraus[0])
+	n := c.Kraus[0].Cols
+	sum := matrix.Zero(n, n)
 	for _, k := range c.Kraus {
 		sum = sum.Add(matrix.MatMul(k.Dagger(), k))
 	}

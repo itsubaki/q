@@ -9,7 +9,7 @@ import (
 
 // Theta returns 2*pi/2^k.
 func Theta(k int) float64 {
-	return 2 * math.Pi / math.Pow(2, float64(k))
+	return math.Ldexp(2*math.Pi, -k)
 }
 
 // New returns a new gate.
