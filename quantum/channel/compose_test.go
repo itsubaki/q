@@ -8,6 +8,36 @@ import (
 	"github.com/itsubaki/q/quantum/gate"
 )
 
+func TestCompose_empty(t *testing.T) {
+	cases := []struct {
+		name string
+		ch   *channel.Channel
+		want *matrix.Matrix
+	}{
+		{
+			name: "no arguments",
+			ch:   channel.Compose(),
+			want: matrix.Identity(2),
+		},
+		{
+			name: "empty slice",
+			ch:   channel.Compose([]*channel.Channel{}...),
+			want: matrix.Identity(2),
+		},
+	}
+
+	for _, c := range cases {
+		if got := len(c.ch.Kraus); got != 1 {
+			t.Errorf("%s: Kraus count=%d, want=1", c.name, got)
+			continue
+		}
+
+		if got := c.ch.Kraus[0]; !got.Equal(c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestComposeFunc_empty(t *testing.T) {
 	cases := []struct {
 		n    int

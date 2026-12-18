@@ -9,6 +9,7 @@ import (
 type ChannelFunc func(n int) *Channel
 
 // ComposeFunc returns a new quantum channel function that is the composition of multiple quantum channel functions.
+// If no functions are given, the returned function maps n to the n-qubit identity channel.
 func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 	return func(n int) *Channel {
 		if len(fn) == 0 {
@@ -29,6 +30,7 @@ func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 }
 
 // Compose returns a new quantum channel that is the composition of multiple quantum channels.
+// If no channels are given, it returns the single-qubit identity channel.
 func Compose(channels ...*Channel) *Channel {
 	if len(channels) == 0 {
 		return New(gate.I(1))
