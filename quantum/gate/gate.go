@@ -294,8 +294,12 @@ func ControlledR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// Swap returns a swap gate.
+// Swap returns a swap gate, or the identity gate if c and t are equal.
 func Swap(n, c, t int) *matrix.Matrix {
+	if c == t {
+		return I(n)
+	}
+
 	return matrix.Apply(
 		CNOT(n, c, t),
 		CNOT(n, t, c),

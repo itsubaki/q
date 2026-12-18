@@ -322,6 +322,44 @@ func TestABC_largeAngles(t *testing.T) {
 	}
 }
 
+func TestSwap(t *testing.T) {
+	cases := []struct {
+		name string
+		n    int
+		c    int
+		t    int
+		want *matrix.Matrix
+	}{
+		{
+			name: "same index on one qubit",
+			n:    1,
+			c:    0,
+			t:    0,
+			want: matrix.Identity(2),
+		},
+		{
+			name: "same index on multiple qubits",
+			n:    3,
+			c:    1,
+			t:    1,
+			want: matrix.Identity(8),
+		},
+		{
+			name: "distinct indices",
+			n:    2,
+			c:    0,
+			t:    1,
+			want: matrix.Identity(4).Swap(1, 2),
+		},
+	}
+
+	for _, c := range cases {
+		if got := gate.Swap(c.n, c.c, c.t); !got.Equal(c.want, 0) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestC(t *testing.T) {
 	cases := []struct {
 		in, want *matrix.Matrix
