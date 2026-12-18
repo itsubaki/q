@@ -3,6 +3,7 @@ package qubit_test
 import (
 	"fmt"
 	"math"
+	"math/cmplx"
 	"testing"
 
 	"github.com/itsubaki/q/math/epsilon"
@@ -857,6 +858,52 @@ func ExampleQubit_Rand() {
 	// 0.6769530468231688
 	// 0.9850412088603281
 	// 0.98505615011337
+}
+
+func TestState_globalPhase(t *testing.T) {
+	cases := []struct {
+		name string
+		amp  complex128
+		want int
+	}{
+		{
+			name: "both rotated components below tolerance",
+			amp:  1.2e-8,
+			want: 2,
+		},
+		{
+			name: "one component below tolerance",
+			amp:  2e-8 + 5e-9i,
+			want: 2,
+		},
+		{
+			name: "magnitude below tolerance",
+			amp:  9e-9,
+			want: 1,
+		},
+	}
+
+	for _, c := range cases {
+		v := vector.New(1, c.amp)
+		phase := cmplx.Exp(1i * math.Pi / 4)
+
+		before := qubit.New(v).State()
+		after := qubit.New(v.Mul(phase)).State()
+		if len(before) != c.want || len(after) != c.want {
+			t.Errorf("%s: state counts before=%d, after=%d, want=%d", c.name, len(before), len(after), c.want)
+			continue
+		}
+
+		if !qubit.EqualUpToGlobalPhase(before, after) {
+			t.Errorf("%s: states differ beyond global phase", c.name)
+		}
+
+		for i := range before {
+			if !epsilon.IsClose(after[i].Amplitude(), before[i].Amplitude()*phase, 0, 1e-12) {
+				t.Errorf("%s: incorrect phase rotation at index %d", c.name, i)
+			}
+		}
+	}
 }
 
 func TestBloch(t *testing.T) {

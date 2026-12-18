@@ -745,6 +745,7 @@ func (q *Qubit) String() string {
 
 // State returns the state of the qubit at the given index.
 // If no index is provided, it returns the state vector of all qubits.
+// It omits amplitudes whose magnitude is close to zero.
 func (q *Qubit) State(idx ...[]int) []State {
 	n := q.NumQubits()
 	if len(idx) < 1 {
@@ -757,8 +758,7 @@ func (q *Qubit) State(idx ...[]int) []State {
 
 	var state []State
 	for i, a := range q.Amplitude() {
-		amp, isZero := round(a)
-		if isZero {
+		if epsilon.IsZero(a) {
 			continue
 		}
 
@@ -767,28 +767,10 @@ func (q *Qubit) State(idx ...[]int) []State {
 			binary = append(binary, bits(n, i, j))
 		}
 
-		state = append(state, NewState(amp, binary...))
+		state = append(state, NewState(a, binary...))
 	}
 
 	return state
-}
-
-func round(a complex128, tol ...float64) (complex128, bool) {
-	rz := epsilon.IsZeroF64(math.Abs(real(a)), tol...)
-	iz := epsilon.IsZeroF64(math.Abs(imag(a)), tol...)
-	if rz && iz {
-		return complex(0, 0), true
-	}
-
-	if rz {
-		a = complex(0, imag(a))
-	}
-
-	if iz {
-		a = complex(real(a), 0)
-	}
-
-	return a, false
 }
 
 func bits(n, i int, idx []int) string {
