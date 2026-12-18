@@ -27,19 +27,25 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	n := a.Rows
 	v, ak := matrix.Identity(n), a.Clone()
 
-	// Scale only the norm calculation. The Frobenius norm can overflow
-	// even when every eigenvalue is representable.
+	// Scale the full norm to avoid overflow. With absolute tolerance alone,
+	// scaling by a large diagonal entry can erase small off-diagonal entries.
 	scale := 1.0
-	for _, z := range a.Data {
-		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
+	if rtol != 0 {
+		for _, z := range a.Data {
+			scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
+		}
 	}
-	off := frobeniusNorm(ak, scale)
 
-	norm := off
-	for i := range n {
-		norm = math.Hypot(norm, real(ak.At(i, i))/scale)
+	off := offDiagNorm(ak, scale)
+	threshold := atol
+	if rtol != 0 {
+		norm := off
+		for i := range n {
+			norm = math.Hypot(norm, real(ak.At(i, i))/scale)
+		}
+
+		threshold = atol/scale + rtol*norm
 	}
-	threshold := atol/scale + rtol*norm
 
 	for range sweeps {
 		if off <= threshold {
@@ -52,7 +58,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 			}
 		}
 
-		off = frobeniusNorm(ak, scale)
+		off = offDiagNorm(ak, scale)
 	}
 
 	if off > threshold {
@@ -77,9 +83,9 @@ func MustJacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.M
 	return vectors, lambdas
 }
 
-// frobeniusNorm returns the Frobenius norm of both off-diagonal
+// offDiagNorm returns the Frobenius norm of both off-diagonal
 // triangles divided by scale.
-func frobeniusNorm(a *matrix.Matrix, scale float64) float64 {
+func offDiagNorm(a *matrix.Matrix, scale float64) float64 {
 	var norm float64
 	for i := range a.Rows {
 		for j := i + 1; j < a.Cols; j++ {
