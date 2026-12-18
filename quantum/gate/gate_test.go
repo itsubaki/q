@@ -6,6 +6,7 @@ import (
 	"math/cmplx"
 	"testing"
 
+	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/quantum/gate"
 )
@@ -239,6 +240,84 @@ func TestU_largeAngles(t *testing.T) {
 
 		if !c.u.Equal(c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, c.u, c.want)
+		}
+	}
+}
+
+func TestSU_largeAngles(t *testing.T) {
+	cases := []struct {
+		name string
+		su   *matrix.Matrix
+		want complex128
+	}{
+		{
+			name: "small phase lost in sum",
+			su:   gate.SU(math.Pi/2, 1e16, 1),
+			want: 1,
+		},
+		{
+			name: "phase sum overflows",
+			su:   gate.SU(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+			want: 1,
+		},
+	}
+
+	for _, c := range cases {
+		if !c.su.IsUnitary(1e-12) {
+			t.Errorf("%s: SU is not unitary", c.name)
+		}
+
+		m := c.su.Data
+		if det := m[0]*m[3] - m[1]*m[2]; !epsilon.IsClose(det, c.want, 1e-12) {
+			t.Errorf("%s: determinant=%v, want=%v", c.name, det, c.want)
+		}
+	}
+}
+
+func TestABC_largeAngles(t *testing.T) {
+	cases := []struct {
+		name   string
+		phi    float64
+		lambda float64
+		want   *matrix.Matrix
+		wantSU *matrix.Matrix
+	}{
+		{
+			name:   "small phase lost in sum",
+			phi:    1e16,
+			lambda: 1,
+			want:   gate.U(math.Pi/2, 1e16, 1),
+			wantSU: gate.SU(math.Pi/2, 1e16, 1),
+		},
+		{
+			name:   "phase sum overflows",
+			phi:    math.MaxFloat64,
+			lambda: math.MaxFloat64,
+			want:   gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+			wantSU: gate.SU(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+		},
+		{
+			name:   "phase difference overflows",
+			phi:    -math.MaxFloat64,
+			lambda: math.MaxFloat64,
+			want:   gate.U(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
+			wantSU: gate.SU(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
+		},
+	}
+
+	for _, tc := range cases {
+		alpha, a, b, c := gate.ABC(math.Pi/2, tc.phi, tc.lambda)
+		if !matrix.MatMul(a, b, c).IsIdentity(1e-12) {
+			t.Errorf("%s: ABC != I", tc.name)
+		}
+
+		axbxc := matrix.MatMul(a, gate.X(), b, gate.X(), c)
+		if !axbxc.Equal(tc.wantSU, 1e-12) {
+			t.Errorf("%s: AXBXC != SU", tc.name)
+		}
+
+		if got := axbxc.Mul(cmplx.Exp(complex(0, alpha))); !got.Equal(tc.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", tc.name, got, tc.want)
 		}
 	}
 }

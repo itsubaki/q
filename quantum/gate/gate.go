@@ -34,12 +34,22 @@ func U(theta, phi, lambda float64) *matrix.Matrix {
 
 // SU returns a special unitary gate.
 func SU(theta, phi, lambda float64) *matrix.Matrix {
-	phase := cmplx.Exp(complex(0, -1*(phi+lambda)/2))
+	phase := cmplx.Exp(complex(0, -phi/2)) * cmplx.Exp(complex(0, -lambda/2))
 	return U(theta, phi, lambda).Mul(phase)
 }
 
 // ABC returns alpha, A, B, C such that ABC = I, exp(i * alpha) * AXBXC = U(theta, phi, lambda).
+// The phase alpha is defined modulo 2*pi.
 func ABC(theta, phi, lambda float64) (float64, *matrix.Matrix, *matrix.Matrix, *matrix.Matrix) {
+	// Reduce large angles before adding or subtracting them. RZ has period 4*pi.
+	if math.Abs(phi) > 2*math.Pi {
+		phi = 2 * cmplx.Phase(cmplx.Exp(complex(0, phi/2)))
+	}
+
+	if math.Abs(lambda) > 2*math.Pi {
+		lambda = 2 * cmplx.Phase(cmplx.Exp(complex(0, lambda/2)))
+	}
+
 	alpha := (phi + lambda) / 2
 	A := matrix.MatMul(RZ(phi), RY(theta/2))
 	B := matrix.MatMul(RY(-theta/2), RZ(-(lambda+phi)/2))
