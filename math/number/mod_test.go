@@ -35,18 +35,66 @@ func ExampleModInverse() {
 
 func TestModExp(t *testing.T) {
 	cases := []struct {
-		a, r, N int
-		want    int
+		name string
+		a    int
+		r    int
+		N    int
+		want int
 	}{
-		{0, 15, 1, 0},
-		{15, 0, 1, 0},
-		{15, 3, 1, 0},
+		{
+			name: "zero to zero",
+			a:    0,
+			r:    0,
+			N:    7,
+			want: 1,
+		},
+		{
+			name: "zero to zero modulo one",
+			a:    0,
+			r:    0,
+			N:    1,
+			want: 0,
+		},
+		{
+			name: "zero base",
+			a:    0,
+			r:    4,
+			N:    7,
+			want: 0,
+		},
+		{
+			name: "zero exponent",
+			a:    2,
+			r:    0,
+			N:    7,
+			want: 1,
+		},
+		{
+			name: "zero base modulo one",
+			a:    0,
+			r:    15,
+			N:    1,
+			want: 0,
+		},
+		{
+			name: "zero exponent modulo one",
+			a:    15,
+			r:    0,
+			N:    1,
+			want: 0,
+		},
+		{
+			name: "positive exponent modulo one",
+			a:    15,
+			r:    3,
+			N:    1,
+			want: 0,
+		},
 	}
 
 	for _, c := range cases {
-		got := number.ModExp(c.a, c.r, c.N)
-		if got != c.want {
-			t.Errorf("got=%d, want=%v; %d^%d mod %d\n", got, c.want, c.a, c.r, c.N)
+		if got := number.ModExp(c.a, c.r, c.N); got != c.want {
+			t.Errorf("%s: got=%d, want=%d", c.name, got, c.want)
 		}
 	}
 }

@@ -58,18 +58,40 @@ func TestBaseExp(t *testing.T) {
 
 func TestPow(t *testing.T) {
 	cases := []struct {
-		a, r int
+		name string
+		a    int
+		r    int
 		want int
 	}{
-		{0, 4, 0},
-		{2, 0, 1},
-		{2, 3, 8},
+		{
+			name: "zero to zero",
+			a:    0,
+			r:    0,
+			want: 1,
+		},
+		{
+			name: "zero base",
+			a:    0,
+			r:    4,
+			want: 0,
+		},
+		{
+			name: "zero exponent",
+			a:    2,
+			r:    0,
+			want: 1,
+		},
+		{
+			name: "positive exponent",
+			a:    2,
+			r:    3,
+			want: 8,
+		},
 	}
 
 	for _, c := range cases {
-		got := number.Pow(c.a, c.r)
-		if got != c.want {
-			t.Errorf("got=%v, want=%v", got, c.want)
+		if got := number.Pow(c.a, c.r); got != c.want {
+			t.Errorf("%s: got=%d, want=%d", c.name, got, c.want)
 		}
 	}
 }

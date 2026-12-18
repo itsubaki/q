@@ -10,14 +10,14 @@ func Ldexp(a, b int) float64 {
 	return math.Ldexp(float64(a), b)
 }
 
-// Pow returns a^r.
+// Pow returns a^r, with 0^0 defined as 1.
 func Pow(a, r int) int {
-	if a == 0 {
-		return 0
-	}
-
 	if r == 0 {
 		return 1
+	}
+
+	if a == 0 {
+		return 0
 	}
 
 	// exponentiation by squaring
