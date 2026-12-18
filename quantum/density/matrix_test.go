@@ -1758,7 +1758,7 @@ func TestDensityMatrix_RelativeEntropy_small(t *testing.T) {
 	}
 }
 
-func TestRelativeEntropy_support(t *testing.T) {
+func TestDensityMatrix_RelativeEntropy_support(t *testing.T) {
 	cases := []struct {
 		name  string
 		rho   *density.DensityMatrix
