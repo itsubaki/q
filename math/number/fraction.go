@@ -1,27 +1,39 @@
 package number
 
 import (
-	"math"
+	"math/big"
 
 	"github.com/itsubaki/q/math/epsilon"
 )
 
 // ContinuedFraction returns the continued fraction of x.
+// It requires a finite x and coefficients that fit in an int.
+// The tolerances determine when the fractional part is treated as zero.
 func ContinuedFraction(x float64, tol ...float64) []int {
 	if epsilon.IsZeroF64(x, tol...) {
 		return []int{0}
 	}
 
+	// Use exact remainders so their magnitudes strictly decrease.
+	r := new(big.Rat).SetFloat64(x)
+	n, d := r.Num(), r.Denom()
+	rem := new(big.Int)
+
 	var cf []int
-	r := x
+	var q big.Int
+	var part big.Rat
 	for {
-		a, frac := math.Modf(r)
-		cf = append(cf, int(a))
-		if epsilon.IsZeroF64(frac, tol...) {
+		q.QuoRem(n, d, rem)
+		cf = append(cf, int(q.Int64()))
+		if rem.Sign() == 0 {
 			break
 		}
 
-		r = 1.0 / frac
+		if frac, _ := part.SetFrac(rem, d).Float64(); epsilon.IsZeroF64(frac, tol...) {
+			break
+		}
+
+		n, d, rem = d, rem, n
 	}
 
 	return cf
