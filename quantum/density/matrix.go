@@ -383,6 +383,24 @@ func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 	return m.rho.Equal(sigma.rho, tol...)
 }
 
+// applyChannelFunc is a helper function that applies a quantum channel to the specified qubits.
+// If no qubits are specified, the channel is applied to all qubits in the density matrix.
+func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...int) *DensityMatrix {
+	if len(qb) == 0 {
+		qb = make([]int, m.NumQubits())
+		for i := range qb {
+			qb[i] = i
+		}
+	}
+
+	fn := make([]channel.ChannelFunc, len(qb))
+	for i, q := range qb {
+		fn[i] = f(q)
+	}
+
+	return m.ApplyChannelFunc(fn...)
+}
+
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
 // near the numerical noise floor for cancellation before taking logs or roots.
 func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
@@ -426,24 +444,6 @@ func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix) {
 	})
 
 	return v, d
-}
-
-// applyChannelFunc is a helper function that applies a quantum channel to the specified qubits.
-// If no qubits are specified, the channel is applied to all qubits in the density matrix.
-func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...int) *DensityMatrix {
-	if len(qb) == 0 {
-		qb = make([]int, m.NumQubits())
-		for i := range qb {
-			qb[i] = i
-		}
-	}
-
-	fn := make([]channel.ChannelFunc, len(qb))
-	for i, q := range qb {
-		fn[i] = f(q)
-	}
-
-	return m.ApplyChannelFunc(fn...)
 }
 
 // split separates the bits of x into two integers according to mask.
