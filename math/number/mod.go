@@ -35,6 +35,7 @@ func ModInverse(a, N int) (int, bool) {
 }
 
 // ModExp returns a^r mod N.
+// It requires a >= 0, r >= 0, and N > 0.
 func ModExp(a, r, N int) int {
 	if a == 0 || N == 1 {
 		return 0
@@ -55,6 +56,7 @@ func ModExp(a, r, N int) int {
 }
 
 // ModExp2 returns a^(2^j) mod N.
+// It requires a >= 0, j >= 0, and N > 0.
 func ModExp2(a, j, N int) int {
 	if a == 0 {
 		return 0
