@@ -1709,6 +1709,55 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 	}
 }
 
+func TestDensityMatrix_RelativeEntropy_small(t *testing.T) {
+	cases := []struct {
+		name  string
+		rho   *density.DensityMatrix
+		sigma *density.DensityMatrix
+		tol   []float64
+		want  float64
+	}{
+		{
+			name:  "identical mixed states",
+			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
+			sigma: density.New(qubit.Zero()).BitFlip(1e-9),
+			want:  0,
+		},
+		{
+			name:  "small positive eigenvalue",
+			rho:   density.New(qubit.One()),
+			sigma: density.New(qubit.Zero()).BitFlip(1e-9),
+			want:  -math.Log2(1e-9),
+		},
+		{
+			name:  "small weight outside support",
+			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
+			sigma: density.New(qubit.Zero()),
+			want:  math.Inf(1),
+		},
+		{
+			name:  "identical rotated pure states",
+			rho:   density.New(qubit.Zero().RY(0.01, 0)),
+			sigma: density.New(qubit.Zero().RY(0.01, 0)),
+			tol:   []float64{0},
+			want:  0,
+		},
+		{
+			name:  "tolerance applies only to the final result",
+			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
+			sigma: density.New(qubit.Zero()).BitFlip(0.5),
+			tol:   []float64{1e-6},
+			want:  1 + (1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9),
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.rho.RelativeEntropy(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestMeasure(t *testing.T) {
 	cases := []struct {
 		rho             *density.DensityMatrix

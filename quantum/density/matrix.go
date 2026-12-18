@@ -159,15 +159,15 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
 	// compute log(sigma) using the eigen decomposition of sigma.
-	v, d := eigen.MustJacobi(sigma.rho, 100, tol...)
+	v, d := spectrum(sigma.rho)
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
-		if !epsilon.IsZeroF64(lambda, tol...) {
+		if lambda > 0 {
 			d.Set(i, i, complex(math.Log2(lambda), 0))
 			continue
 		}
 
-		if epsilon.IsZeroF64(overlap(m.rho, v, i), tol...) {
+		if overlap(m.rho, v, i) == 0 {
 			d.Set(i, i, 0)
 			continue
 		}
@@ -175,9 +175,9 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) fl
 		return math.Inf(1)
 	}
 
-	// compute entropy.
+	// Apply the tolerance only after subtracting the two terms.
 	logsig := matrix.MatMul(v, d, v.Dagger())
-	a := -1 * m.VonNeumannEntropy(tol...)
+	a := -m.VonNeumannEntropy(0)
 	b := matrix.MatMul(m.rho, logsig)
 
 	entropy := a - real(b.Trace())
