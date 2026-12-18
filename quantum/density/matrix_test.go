@@ -1817,7 +1817,7 @@ func TestRelativeEntropy_support(t *testing.T) {
 	}
 }
 
-func TestMeasure(t *testing.T) {
+func TestDensityMatrix_Measure(t *testing.T) {
 	cases := []struct {
 		name            string
 		rho             *density.DensityMatrix
@@ -1826,11 +1826,25 @@ func TestMeasure(t *testing.T) {
 		want            *density.DensityMatrix
 	}{
 		{
-			name:            "orthogonal rotated states",
+			name:            "negative roundoff for orthogonal states",
 			rho:             density.New(qubit.Zero().RY(0.3, 0)),
 			projector:       observable.Projector(qubit.One().RY(0.3, 0)),
 			wantProbability: 0,
 			want:            density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+		},
+		{
+			name:            "positive roundoff for orthogonal states",
+			rho:             density.New(qubit.Zero().RY(0.6, 0)),
+			projector:       observable.Projector(qubit.One().RY(0.6, 0)),
+			wantProbability: 0,
+			want:            density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+		},
+		{
+			name:            "projector with imaginary off-diagonal entries",
+			rho:             density.New(qubit.Plus().S(0)),
+			projector:       observable.Projector(qubit.Plus().S(0)),
+			wantProbability: 1,
+			want:            density.New(qubit.Plus().S(0)),
 		},
 		{
 			name:            "subnormal probability",

@@ -219,10 +219,21 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 }
 
 // Measure returns the probability and post-measurement density matrix.
+// Even with zero tolerance, probabilities within the estimated roundoff
+// from cancellation are treated as zero and return a zero matrix.
 func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (float64, *DensityMatrix) {
-	p := real(matrix.MatMul(m.rho, observable).Trace())
-	// Roundoff can make the probability of an impossible outcome negative.
-	if p < 0 || epsilon.IsZeroF64(p, tol...) {
+	// Compute tr(rho P) directly and scale the error bound by the terms in the sum.
+	var p, scale float64
+	for i := range m.rho.Rows {
+		for j := range m.rho.Cols {
+			term := m.rho.At(i, j) * observable.At(j, i)
+			p += real(term)
+			scale += cmplx.Abs(term)
+		}
+	}
+
+	eps := float64(m.rho.Rows) * epsilon.MachineEpsilon
+	if p <= eps*scale || epsilon.IsZeroF64(p, tol...) {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
 		}
