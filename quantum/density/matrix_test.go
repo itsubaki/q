@@ -1758,6 +1758,65 @@ func TestDensityMatrix_RelativeEntropy_small(t *testing.T) {
 	}
 }
 
+func TestRelativeEntropy_support(t *testing.T) {
+	cases := []struct {
+		name  string
+		rho   *density.DensityMatrix
+		sigma *density.DensityMatrix
+		want  float64
+	}{
+		{
+			name: "equal mixture of nonorthogonal states",
+			rho:  density.New(qubit.Zeros(2)),
+			sigma: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0.5,
+					Qubit:       qubit.Pluses(2),
+				},
+			}),
+			want: -0.75*math.Log2(0.75) - 0.25*math.Log2(0.25),
+		},
+		{
+			name: "unequal mixture of nonorthogonal states",
+			rho:  density.New(qubit.Zeros(2)),
+			sigma: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 0.02,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0.98,
+					Qubit:       qubit.Pluses(2),
+				},
+			}),
+			// Diagonalize the restriction to |00> and (|01> + |10> + |11>)/sqrt(3).
+			want: 4.508214007356919,
+		},
+		{
+			name:  "weight below the support threshold",
+			rho:   density.New(qubit.Zero()).BitFlip(1e-32),
+			sigma: density.New(qubit.Zero()),
+			want:  0,
+		},
+		{
+			name:  "weight above the support threshold",
+			rho:   density.New(qubit.Zero()).BitFlip(1e-28),
+			sigma: density.New(qubit.Zero()),
+			want:  math.Inf(1),
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.rho.RelativeEntropy(c.sigma); !epsilon.IsCloseF64(got, c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
 func TestMeasure(t *testing.T) {
 	cases := []struct {
 		name            string

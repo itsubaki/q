@@ -157,9 +157,17 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) float64 {
 
 // RelativeEntropy returns the quantum relative entropy.
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
+//
+// Support is estimated numerically. For each computed null eigenvector of
+// sigma, weights in m up to (2*n*epsilon.MachineEpsilon)^2 are treated as
+// zero, where n is the matrix dimension. This heuristic can miss tiny
+// weights or report +Inf for nearly singular states due to roundoff.
+// The optional tolerances apply only to the final comparison with zero.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) float64 {
 	// compute log(sigma) using the eigen decomposition of sigma.
 	v, d := spectrum(sigma.rho)
+	// Allow a factor of two for eigenvector roundoff, then square for probability.
+	eps := 2 * float64(d.Rows) * epsilon.MachineEpsilon
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
 		if lambda > 0 {
@@ -167,7 +175,7 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) fl
 			continue
 		}
 
-		if overlap(m.rho, v, i) == 0 {
+		if overlap(m.rho, v, i) <= eps*eps {
 			d.Set(i, i, 0)
 			continue
 		}
