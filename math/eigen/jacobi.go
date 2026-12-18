@@ -113,6 +113,7 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 	if scale > 1 {
 		delta = (y - x) * (scale / 2)
 	}
+
 	ratio := math.Abs(delta) / mag
 	t := 1 / (ratio + math.Hypot(1, ratio))
 	if delta < 0 {
