@@ -1865,6 +1865,50 @@ func TestDensityMatrix_RelativeEntropy_support(t *testing.T) {
 	}
 }
 
+func TestMeasure_nearlyOrthogonal(t *testing.T) {
+	cases := []struct {
+		name            string
+		rho             *density.DensityMatrix
+		projector       *matrix.Matrix
+		wantProbability float64
+		want            *density.DensityMatrix
+	}{
+		{
+			name:            "real amplitudes",
+			rho:             density.New(qubit.Zero().RY(0.6, 0)),
+			projector:       observable.Projector(qubit.One().RY(0.6000001, 0)),
+			wantProbability: math.Pow(math.Sin(5e-8), 2),
+			want:            density.New(qubit.One().RY(0.6000001, 0)),
+		},
+		{
+			name:            "complex amplitudes",
+			rho:             density.New(qubit.Zero().RX(0.6, 0)),
+			projector:       observable.Projector(qubit.One().RX(0.600001, 0)),
+			wantProbability: math.Pow(math.Sin(5e-7), 2),
+			want:            density.New(qubit.One().RX(0.600001, 0)),
+		},
+	}
+
+	for _, c := range cases {
+		p, post := c.rho.Measure(c.projector, 0)
+		if !epsilon.IsCloseF64(p, c.wantProbability, 0, 1e-8) {
+			t.Errorf("%s: p=%v, want=%v", c.name, p, c.wantProbability)
+		}
+
+		if !post.IsHermitian(1e-14) {
+			t.Errorf("%s: post-measurement state is not Hermitian", c.name)
+		}
+
+		if trace := post.Trace(); !epsilon.IsOneF64(trace, 1e-14) {
+			t.Errorf("%s: trace=%v, want=1", c.name, trace)
+		}
+
+		if !post.Equal(c.want, 1e-8) {
+			t.Errorf("%s: unexpected post-measurement state", c.name)
+		}
+	}
+}
+
 func TestDensityMatrix_Measure(t *testing.T) {
 	cases := []struct {
 		name            string

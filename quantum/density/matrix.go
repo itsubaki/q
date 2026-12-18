@@ -236,13 +236,16 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 // Even with zero tolerance, probabilities within the estimated roundoff
 // from cancellation are treated as zero and return a zero matrix.
 func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (float64, *DensityMatrix) {
-	// Compute tr(rho P) directly and scale the error bound by the terms in the sum.
-	var p, scale float64
+	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
+	a := matrix.MatMul(observable, m.Sqrt(tol...).rho)
+	rho := matrix.MatMul(a, a.Dagger())
+	p := real(rho.Trace())
+
+	// Estimate cancellation in tr(rho P) using the original state.
+	var scale float64
 	for i := range m.rho.Rows {
 		for j := range m.rho.Cols {
-			term := m.rho.At(i, j) * observable.At(j, i)
-			p += real(term)
-			scale += cmplx.Abs(term)
+			scale += cmplx.Abs(m.rho.At(i, j) * observable.At(j, i))
 		}
 	}
 
@@ -253,7 +256,6 @@ func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (floa
 		}
 	}
 
-	rho := matrix.MatMul(observable, m.rho, observable)
 	for i, z := range rho.Data {
 		rho.Data[i] = complex(real(z)/p, imag(z)/p)
 	}
