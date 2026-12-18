@@ -1380,6 +1380,54 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 	}
 }
 
+func TestDensityMatrix_Fidelity_symmetry(t *testing.T) {
+	cases := []struct {
+		name        string
+		rho         *density.DensityMatrix
+		sigma       *density.DensityMatrix
+		tol         []float64
+		want        float64
+		wantSquared float64
+	}{
+		{
+			name:        "nearly orthogonal states above the default tolerance",
+			rho:         density.New(qubit.Zero().RY(0.23, 0)),
+			sigma:       density.New(qubit.One().RY(0.23000002020000002, 0)),
+			want:        math.Sin(1.01e-8),
+			wantSquared: math.Pow(math.Sin(1.01e-8), 2),
+		},
+		{
+			name:        "small overlap with zero tolerance",
+			rho:         density.New(qubit.Zero().RY(0.3, 0)),
+			sigma:       density.New(qubit.One().RY(0.300000003, 0)),
+			tol:         []float64{0},
+			want:        math.Sin(1.5e-9),
+			wantSquared: math.Pow(math.Sin(1.5e-9), 2),
+		},
+		{
+			name:        "noncommuting mixed states with imaginary off-diagonal entries",
+			rho:         density.New(qubit.Zero()).BitFlip(0.1),
+			sigma:       density.New(qubit.Plus().S(0)).PhaseFlip(0.2),
+			want:        math.Sqrt(0.74),
+			wantSquared: 0.74,
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.rho.Fidelity(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-15, 1e-12) {
+			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, got, c.want)
+		}
+
+		if got := c.sigma.Fidelity(c.rho, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-15, 1e-12) {
+			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, got, c.want)
+		}
+
+		if got := c.rho.FidelitySquared(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.wantSquared, 1e-22, 1e-12) {
+			t.Errorf("%s: F²(rho, sigma)=%v, want=%v", c.name, got, c.wantSquared)
+		}
+	}
+}
+
 func TestDensityMatrix_FidelitySquared(t *testing.T) {
 	cases := []struct {
 		rho   *density.DensityMatrix

@@ -101,7 +101,6 @@ func (m *DensityMatrix) Purity() float64 {
 
 // TraceDistance returns the trace distance between two density matrices.
 func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) float64 {
-	// The singular values of a Hermitian difference are its absolute eigenvalues.
 	_, d := eigen.MustJacobi(m.rho.Sub(sigma.rho), 100)
 	var sum float64
 	for i := range d.Rows {
@@ -119,11 +118,26 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) floa
 // Fidelity returns the fidelity between two density matrices.
 // The fidelity is defined as F(rho, sigma) = tr(sqrt(sqrt(rho) * sigma * sqrt(rho))).
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix, tol ...float64) float64 {
-	a := m.Sqrt(tol...)                         // a = sqrt(rho)
-	b := matrix.MatMul(a.rho, sigma.rho, a.rho) // b = a * sigma * a
-	_, d := sqrt(b, tol...)
+	// The eigenvalues of [0 A; A† 0] are the singular values of A in
+	// positive and negative pairs. This avoids squaring small singular values.
+	a := matrix.MatMul(m.Sqrt(tol...).rho, sigma.Sqrt(tol...).rho)
+	n := a.Rows
+	h := matrix.Zero(2*n, 2*n)
+	for i := range n {
+		for j := range n {
+			z := a.At(i, j)
+			h.Set(i, n+j, z)
+			h.Set(n+j, i, cmplx.Conj(z))
+		}
+	}
 
-	fidelity := real(d.Trace())
+	_, d := eigen.MustJacobi(h, 100)
+	var sum float64
+	for i := range d.Rows {
+		sum += math.Abs(real(d.At(i, i)))
+	}
+
+	fidelity := 0.5 * sum
 	if epsilon.IsZeroF64(fidelity, tol...) {
 		return 0
 	}
