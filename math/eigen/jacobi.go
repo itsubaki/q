@@ -33,8 +33,8 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	for _, z := range a.Data {
 		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
 	}
-
 	off := frobeniusNorm(ak, scale)
+
 	norm := off
 	for i := range n {
 		norm = math.Hypot(norm, real(ak.At(i, i))/scale)
@@ -63,8 +63,8 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	for i := range n {
 		d.Set(i, i, ak.At(i, i))
 	}
-	sort(v, d)
 
+	sort(v, d)
 	return v, d, nil
 }
 
