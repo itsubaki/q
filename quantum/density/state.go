@@ -18,17 +18,24 @@ func (s WeightedState) OuterProduct() *matrix.Matrix {
 
 // Normalize normalizes the probabilities of a set of states.
 func Normalize(states []WeightedState) []WeightedState {
-	var sum float64
+	// Scale the weights before summing to avoid overflow.
+	var scale float64
 	for _, s := range states {
-		sum += s.Probability
+		scale = max(scale, s.Probability)
 	}
 
 	out := make([]WeightedState, len(states))
-	for i := range states {
+	var sum float64
+	for i, s := range states {
 		out[i] = WeightedState{
-			Probability: states[i].Probability / sum,
-			Qubit:       states[i].Qubit,
+			Probability: s.Probability / scale,
+			Qubit:       s.Qubit,
 		}
+		sum += out[i].Probability
+	}
+
+	for i := range out {
+		out[i].Probability /= sum
 	}
 
 	return out

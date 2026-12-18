@@ -407,6 +407,19 @@ func TestDensityMatrix_Trace(t *testing.T) {
 	}{
 		{
 			s: []density.WeightedState{
+				{
+					Probability: 1e308,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 1e308,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: 1.0,
+		},
+		{
+			s: []density.WeightedState{
 				{Probability: 1, Qubit: qubit.Zero()},
 			},
 			want: 1.0,
