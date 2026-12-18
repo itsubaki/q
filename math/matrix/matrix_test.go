@@ -372,6 +372,52 @@ func ExampleMatrix_TensorProduct() {
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]
 }
 
+func TestRow_append(t *testing.T) {
+	cases := []struct {
+		name string
+		m    *matrix.Matrix
+		i    int
+		want complex128
+	}{
+		{
+			name: "first row",
+			m:    matrix.Identity(2),
+			i:    0,
+			want: 0,
+		},
+		{
+			name: "middle row of a rectangular matrix",
+			m: matrix.New(
+				[]complex128{1, 2},
+				[]complex128{3, 4},
+				[]complex128{5 + 6i, 7},
+			),
+			i:    1,
+			want: 5 + 6i,
+		},
+	}
+
+	for _, c := range cases {
+		re, im := c.m.Real(), c.m.Imag()
+
+		extended := append(c.m.Row(c.i), 42)
+		re[c.i] = append(re[c.i], 42)
+		im[c.i] = append(im[c.i], 42)
+
+		if got := c.m.At(c.i+1, 0); got != c.want {
+			t.Errorf("%s: after extending Row to %v, next row starts with %v, want=%v", c.name, extended, got, c.want)
+		}
+
+		if got := re[c.i+1][0]; got != real(c.want) {
+			t.Errorf("%s: Real next row starts with %v, want=%v", c.name, got, real(c.want))
+		}
+
+		if got := im[c.i+1][0]; got != imag(c.want) {
+			t.Errorf("%s: Imag next row starts with %v, want=%v", c.name, got, imag(c.want))
+		}
+	}
+}
+
 func TestMatrix_Swap(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix

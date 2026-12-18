@@ -75,7 +75,7 @@ func (m *Matrix) At(i, j int) complex128 {
 	return m.Data[i*m.Cols+j]
 }
 
-// Row returns the row at i.
+// Row returns a view of row i with capacity limited to that row.
 func (m *Matrix) Row(i int) []complex128 {
 	return row(m.Data, m.Cols, i)
 }
@@ -445,7 +445,7 @@ func AntiCommutes(a, b *Matrix, tol ...float64) bool {
 }
 
 func row[T any](arr []T, cols, i int) []T {
-	return arr[i*cols : (i+1)*cols]
+	return arr[i*cols : (i+1)*cols : (i+1)*cols]
 }
 
 func isZero(m *Matrix, tol ...float64) bool {
