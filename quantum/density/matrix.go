@@ -373,7 +373,9 @@ func (m *DensityMatrix) ApplyChannelFunc(fn ...channel.ChannelFunc) *DensityMatr
 	return out
 }
 
-// ApplyChannel returns the density matrix after applying a quantum channel.
+// ApplyChannel returns the density matrix after applying the channels in order.
+// Each channel must have at least one Kraus operator.
+// If no channels are given, it returns a copy of m.
 func (m *DensityMatrix) ApplyChannel(ch ...*channel.Channel) *DensityMatrix {
 	if len(ch) == 0 {
 		return m.Clone()
@@ -393,6 +395,7 @@ func (m *DensityMatrix) Apply(u *matrix.Matrix) *DensityMatrix {
 }
 
 // ApplyKraus returns the density matrix after applying a set of Kraus operators.
+// It requires at least one Kraus operator.
 func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 	if len(ops) == 0 {
 		return m.Clone()

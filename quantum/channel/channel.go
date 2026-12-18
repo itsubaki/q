@@ -5,11 +5,13 @@ import (
 )
 
 // Channel represents a quantum channel defined by Kraus operators.
+// A channel must have at least one Kraus operator to be applied or composed.
 type Channel struct {
 	Kraus []*matrix.Matrix
 }
 
 // New returns a new quantum channel with the given Kraus operators.
+// It requires at least one Kraus operator.
 func New(kraus ...*matrix.Matrix) *Channel {
 	return &Channel{
 		Kraus: kraus,
