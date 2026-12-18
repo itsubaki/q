@@ -2,9 +2,11 @@ package number_test
 
 import (
 	"fmt"
+	"math"
 	"slices"
 	"testing"
 
+	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/number"
 )
 
@@ -51,6 +53,87 @@ func ExampleConvergent_n0() {
 
 	// Output:
 	// 0 1 0
+}
+
+func TestConvergent_overflow(t *testing.T) {
+	cases := []struct {
+		name  string
+		cf    []int
+		wantP int
+		wantQ int
+	}{
+		{
+			name:  "largest representable numerator",
+			cf:    []int{math.MaxInt - 1, 1},
+			wantP: math.MaxInt,
+			wantQ: 1,
+		},
+		{
+			name:  "numerator addition overflows",
+			cf:    []int{math.MaxInt, 1},
+			wantP: math.MaxInt,
+			wantQ: 1,
+		},
+		{
+			name:  "negative numerator overflows",
+			cf:    []int{math.MinInt, 2},
+			wantP: math.MinInt,
+			wantQ: 1,
+		},
+		{
+			name:  "denominator addition overflows",
+			cf:    []int{0, math.MaxInt, 1},
+			wantP: 1,
+			wantQ: math.MaxInt,
+		},
+		{
+			name:  "denominator multiplication overflows",
+			cf:    []int{0, math.MaxInt, 3, 2},
+			wantP: 1,
+			wantQ: math.MaxInt,
+		},
+	}
+
+	for _, c := range cases {
+		if p, q, _ := number.Convergent(c.cf); p != c.wantP || q != c.wantQ {
+			t.Errorf("%s: got=%d/%d, want=%d/%d", c.name, p, q, c.wantP, c.wantQ)
+		}
+	}
+}
+
+func TestConvergent_roundTrip(t *testing.T) {
+	cases := []struct {
+		name string
+		cf   []int
+		want float64
+	}{
+		{
+			name: "denominator previously became negative",
+			cf:   number.ContinuedFraction(0.0002345),
+			want: 0.0002345,
+		},
+		{
+			name: "large power of two denominator",
+			cf:   number.ContinuedFraction(0.0001234567),
+			want: 0.0001234567,
+		},
+		{
+			name: "denominator previously became zero",
+			cf:   number.ContinuedFraction(1.23456789e-6),
+			want: 1.23456789e-6,
+		},
+	}
+
+	for _, c := range cases {
+		p, q, got := number.Convergent(c.cf)
+		if p <= 0 || q <= 0 {
+			t.Errorf("%s: expected a positive fraction, got=%d/%d", c.name, p, q)
+		}
+
+		if !epsilon.IsCloseF64(got, c.want, 0, 1e-13) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
 }
 
 func TestContinuedFraction(t *testing.T) {

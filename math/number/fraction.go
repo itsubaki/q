@@ -1,6 +1,7 @@
 package number
 
 import (
+	"math"
 	"math/big"
 
 	"github.com/itsubaki/q/math/epsilon"
@@ -40,6 +41,8 @@ func ContinuedFraction(x float64, tol ...float64) []int {
 }
 
 // Convergent returns the convergent of a continued fraction.
+// If the next numerator or denominator would overflow int, it returns
+// the previous convergent and its floating-point value.
 func Convergent(cfx []int) (int, int, float64) {
 	n := len(cfx)
 	if n == 0 {
@@ -50,13 +53,22 @@ func Convergent(cfx []int) (int, int, float64) {
 		return cfx[0], 1, float64(cfx[0])
 	}
 
-	p0, p1 := 1, cfx[0]
-	q0, q1 := 0, 1
+	lo, hi := big.NewInt(math.MinInt), big.NewInt(math.MaxInt)
+	p0, p1 := big.NewInt(1), big.NewInt(int64(cfx[0]))
+	q0, q1 := big.NewInt(0), big.NewInt(1)
+	var a, product big.Int
+	for _, c := range cfx[1:] {
+		a.SetInt64(int64(c))
+		p0.Add(p0, product.Mul(&a, p1))
+		q0.Add(q0, product.Mul(&a, q1))
+		if p0.Cmp(lo) < 0 || p0.Cmp(hi) > 0 || q0.Cmp(lo) < 0 || q0.Cmp(hi) > 0 {
+			break
+		}
 
-	for i := 1; i < n; i++ {
-		p0, p1 = p1, cfx[i]*p1+p0
-		q0, q1 = q1, cfx[i]*q1+q0
+		p0, p1 = p1, p0
+		q0, q1 = q1, q0
 	}
 
-	return p1, q1, float64(p1) / float64(q1)
+	p, q := int(p1.Int64()), int(q1.Int64())
+	return p, q, float64(p) / float64(q)
 }
