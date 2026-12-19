@@ -395,7 +395,7 @@ func (m *DensityMatrix) Apply(u *matrix.Matrix) *DensityMatrix {
 }
 
 // ApplyKraus returns the density matrix after applying a set of Kraus operators.
-// It requires at least one Kraus operator.
+// At least one Kraus operator must be provided.
 func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 	if len(ops) == 0 {
 		return m.Clone()

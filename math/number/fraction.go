@@ -8,7 +8,7 @@ import (
 )
 
 // ContinuedFraction returns the continued fraction of x.
-// It requires a finite x and coefficients that fit in an int.
+// x must be finite, and all coefficients must fit in an int.
 // The tolerances determine when the fractional part is treated as zero.
 func ContinuedFraction(x float64, tol ...float64) []int {
 	if epsilon.IsZeroF64(x, tol...) {

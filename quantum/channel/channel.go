@@ -11,7 +11,7 @@ type Channel struct {
 }
 
 // New returns a new quantum channel with the given Kraus operators.
-// It requires at least one Kraus operator.
+// At least one Kraus operator must be provided.
 func New(kraus ...*matrix.Matrix) *Channel {
 	return &Channel{
 		Kraus: kraus,

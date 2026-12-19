@@ -24,7 +24,7 @@ func Const(seed ...uint64) func() float64 {
 }
 
 // Coprime returns a random integer in [2, N) that is coprime to N.
-// It requires N to be greater than 2.
+// N must be greater than 2.
 func Coprime(N int) int {
 	for {
 		a := rand.N(N-2) + 2

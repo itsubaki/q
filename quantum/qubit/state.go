@@ -90,7 +90,7 @@ func Equal(s, v []State, tol ...float64) bool {
 }
 
 // EqualUpToGlobalPhase returns true if s equals v up to global phase.
-// It requires both states to be normalized.
+// Both states must be normalized.
 func EqualUpToGlobalPhase(s, v []State, tol ...float64) bool {
 	if len(s) != len(v) {
 		return false

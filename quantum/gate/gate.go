@@ -8,7 +8,7 @@ import (
 )
 
 // Theta returns 2*pi/2^k.
-// It requires k >= 0.
+// k must be >= 0.
 func Theta(k int) float64 {
 	return math.Ldexp(2*math.Pi, -k)
 }
