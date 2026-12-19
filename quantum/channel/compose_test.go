@@ -24,6 +24,21 @@ func TestCompose_empty(t *testing.T) {
 			ch:   channel.Compose([]*channel.Channel{}...),
 			want: matrix.Identity(2),
 		},
+		{
+			name: "empty composition on 0 qubits",
+			ch:   channel.ComposeFunc()(0),
+			want: matrix.Identity(1),
+		},
+		{
+			name: "empty composition on 1 qubit",
+			ch:   channel.ComposeFunc()(1),
+			want: gate.I(1),
+		},
+		{
+			name: "empty composition on 2 qubits",
+			ch:   channel.ComposeFunc()(2),
+			want: gate.I(2),
+		},
 	}
 
 	for _, c := range cases {
@@ -34,38 +49,6 @@ func TestCompose_empty(t *testing.T) {
 
 		if got := c.ch.Kraus[0]; !got.Equal(c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestComposeFunc_empty(t *testing.T) {
-	cases := []struct {
-		n    int
-		want *matrix.Matrix
-	}{
-		{
-			n:    0,
-			want: matrix.Identity(1),
-		},
-		{
-			n:    1,
-			want: gate.I(1),
-		},
-		{
-			n:    2,
-			want: gate.I(2),
-		},
-	}
-
-	for _, c := range cases {
-		ch := channel.ComposeFunc()(c.n)
-		if len(ch.Kraus) != 1 {
-			t.Errorf("n=%d, Kraus count=%d, want=1", c.n, len(ch.Kraus))
-			continue
-		}
-
-		if got := ch.Kraus[0]; !got.Equal(c.want) {
-			t.Errorf("n=%d, got=%v, want=%v", c.n, got, c.want)
 		}
 	}
 }

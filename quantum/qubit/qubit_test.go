@@ -1056,60 +1056,51 @@ func TestS(t *testing.T) {
 
 func TestNormalize(t *testing.T) {
 	cases := []struct {
-		in   *qubit.Qubit
-		want float64
-	}{
-		{
-			in:   qubit.Zero(),
-			want: 1,
-		},
-		{
-			in:   qubit.One(),
-			want: 1,
-		},
-		{
-			in:   qubit.New(vector.New(4, 5)),
-			want: 1,
-		},
-		{
-			in:   qubit.New(vector.New(10, 5)),
-			want: 1,
-		},
-	}
-
-	for _, c := range cases {
-		if got := number.Sum(c.in.Probability()); !epsilon.IsCloseF64(got, c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
-		}
-	}
-}
-
-func TestNormalize_extremeAmplitudes(t *testing.T) {
-	cases := []struct {
 		in   *vector.Vector
-		want *qubit.Qubit
+		want *vector.Vector
 	}{
+		{
+			in:   vector.New(1, 0),
+			want: vector.New(1, 0),
+		},
+		{
+			in:   vector.New(0, 1),
+			want: vector.New(0, 1),
+		},
+		{
+			in:   vector.New(4, 5),
+			want: vector.New(4, 5).Mul(complex(1/math.Sqrt(41), 0)),
+		},
+		{
+			in:   vector.New(10, 5),
+			want: vector.New(2, 1).Mul(complex(1/math.Sqrt(5), 0)),
+		},
 		{
 			in:   vector.New(1e200, 1e200),
-			want: qubit.Plus(),
+			want: vector.New(1/math.Sqrt2, 1/math.Sqrt2),
 		},
 		{
 			in:   vector.New(1e-200, -1e-200),
-			want: qubit.Minus(),
+			want: vector.New(1/math.Sqrt2, -1/math.Sqrt2),
 		},
 		{
 			in:   vector.New(complex(math.MaxFloat64, math.MaxFloat64), 0),
-			want: qubit.New(vector.New(1+1i, 0)),
+			want: vector.New((1+1i)/math.Sqrt2, 0),
 		},
 		{
 			in:   vector.New(complex(math.SmallestNonzeroFloat64, 0), complex(0, math.SmallestNonzeroFloat64)),
-			want: qubit.New(vector.New(1, 1i)),
+			want: vector.New(1/math.Sqrt2, 1i/math.Sqrt2),
 		},
 	}
 
 	for _, c := range cases {
-		if got := qubit.New(c.in); !got.Equal(c.want, 1e-14) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+		got := qubit.New(c.in)
+		if !c.want.Equal(vector.New(got.Amplitude()...), 1e-14) {
+			t.Errorf("in=%v: got=%v, want=%v", c.in, got, c.want)
+		}
+
+		if sum := number.Sum(got.Probability()); !epsilon.IsOneF64(sum, 1e-14) {
+			t.Errorf("in=%v: probability sum=%v, want=1", c.in, sum)
 		}
 	}
 }

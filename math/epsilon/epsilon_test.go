@@ -72,56 +72,6 @@ func TestTol(t *testing.T) {
 	}
 }
 
-func TestIsClose_nonFinite(t *testing.T) {
-	cases := []struct {
-		name string
-		a    float64
-		b    float64
-		want bool
-	}{
-		{
-			name: "positive infinity and zero",
-			a:    math.Inf(1),
-			b:    0,
-			want: false,
-		},
-		{
-			name: "finite and negative infinity",
-			a:    1,
-			b:    math.Inf(-1),
-			want: false,
-		},
-		{
-			name: "opposite infinities",
-			a:    math.Inf(1),
-			b:    math.Inf(-1),
-			want: false,
-		},
-		{
-			name: "equal infinities",
-			a:    math.Inf(1),
-			b:    math.Inf(1),
-			want: true,
-		},
-		{
-			name: "two NaNs",
-			a:    math.NaN(),
-			b:    math.NaN(),
-			want: false,
-		},
-	}
-
-	for _, c := range cases {
-		if got := epsilon.IsCloseF64(c.a, c.b); got != c.want {
-			t.Errorf("%s: IsCloseF64(%v, %v)=%v, want=%v", c.name, c.a, c.b, got, c.want)
-		}
-
-		if got := epsilon.IsClose(complex(0, c.a), complex(0, c.b)); got != c.want {
-			t.Errorf("%s: IsClose(%vi, %vi)=%v, want=%v", c.name, c.a, c.b, got, c.want)
-		}
-	}
-}
-
 func TestIsClose(t *testing.T) {
 	cases := []struct {
 		name string
@@ -265,11 +215,45 @@ func TestIsCloseF64(t *testing.T) {
 			tol:  []float64{math.MaxFloat64, 1},
 			want: true,
 		},
+		{
+			name: "positive infinity and zero",
+			a:    math.Inf(1),
+			b:    0,
+			want: false,
+		},
+		{
+			name: "finite and negative infinity",
+			a:    1,
+			b:    math.Inf(-1),
+			want: false,
+		},
+		{
+			name: "opposite infinities",
+			a:    math.Inf(1),
+			b:    math.Inf(-1),
+			want: false,
+		},
+		{
+			name: "equal infinities",
+			a:    math.Inf(1),
+			b:    math.Inf(1),
+			want: true,
+		},
+		{
+			name: "two NaNs",
+			a:    math.NaN(),
+			b:    math.NaN(),
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
 		if got := epsilon.IsCloseF64(c.a, c.b, c.tol...); got != c.want {
 			t.Errorf("%s: IsCloseF64(%v, %v, %v)=%v, want=%v", c.name, c.a, c.b, c.tol, got, c.want)
+		}
+
+		if got := epsilon.IsClose(complex(0, c.a), complex(0, c.b), c.tol...); got != c.want {
+			t.Errorf("%s: IsClose(%vi, %vi, %v)=%v, want=%v", c.name, c.a, c.b, c.tol, got, c.want)
 		}
 	}
 }

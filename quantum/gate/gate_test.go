@@ -196,31 +196,50 @@ func TestTheta(t *testing.T) {
 
 func TestU(t *testing.T) {
 	cases := []struct {
-		in, want *matrix.Matrix
-	}{
-		{gate.U(0, 0, 0), gate.I()},
-		{gate.U(math.Pi, 0, math.Pi), gate.X()},
-		{gate.U(math.Pi, math.Pi/2, math.Pi/2), gate.Y()},
-		{gate.U(0, math.Pi, 0), gate.Z()},
-		{gate.U(0, 0, math.Pi), gate.Z()},
-		{gate.U(math.Pi/2, 0, math.Pi), gate.H()},
-		{gate.U(math.Pi/4, -1*math.Pi/2, math.Pi/2), gate.RX(math.Pi / 4)},
-		{gate.U(math.Pi/4, 0, 0), gate.RY(math.Pi / 4)},
-	}
-
-	for _, c := range cases {
-		if !c.in.Equal(c.want) {
-			t.Fail()
-		}
-	}
-}
-
-func TestU_largeAngles(t *testing.T) {
-	cases := []struct {
 		name string
 		u    *matrix.Matrix
 		want *matrix.Matrix
 	}{
+		{
+			name: "identity",
+			u:    gate.U(0, 0, 0),
+			want: gate.I(),
+		},
+		{
+			name: "Pauli X",
+			u:    gate.U(math.Pi, 0, math.Pi),
+			want: gate.X(),
+		},
+		{
+			name: "Pauli Y",
+			u:    gate.U(math.Pi, math.Pi/2, math.Pi/2),
+			want: gate.Y(),
+		},
+		{
+			name: "Pauli Z from phi",
+			u:    gate.U(0, math.Pi, 0),
+			want: gate.Z(),
+		},
+		{
+			name: "Pauli Z from lambda",
+			u:    gate.U(0, 0, math.Pi),
+			want: gate.Z(),
+		},
+		{
+			name: "Hadamard",
+			u:    gate.U(math.Pi/2, 0, math.Pi),
+			want: gate.H(),
+		},
+		{
+			name: "X rotation",
+			u:    gate.U(math.Pi/4, -1*math.Pi/2, math.Pi/2),
+			want: gate.RX(math.Pi / 4),
+		},
+		{
+			name: "Y rotation",
+			u:    gate.U(math.Pi/4, 0, 0),
+			want: gate.RY(math.Pi / 4),
+		},
 		{
 			name: "small phase lost in sum",
 			u:    gate.U(math.Pi/2, 1e16, 1),

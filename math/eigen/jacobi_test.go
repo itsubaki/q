@@ -49,41 +49,57 @@ func ExampleJacobi_notConverged() {
 }
 
 func TestJacobi(t *testing.T) {
+	const x = math.SmallestNonzeroFloat64
 	cases := []struct {
-		in   *matrix.Matrix
-		want *matrix.Matrix
+		name   string
+		sweeps int
+		tol    []float64
+		in     *matrix.Matrix
+		want   *matrix.Matrix
 	}{
 		{
+			name:   "identity",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
 		},
 		{
+			name:   "Pauli X",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
 		},
 		{
+			name:   "Pauli Z",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, -1},
 			),
 		},
 		{
+			name:   "Hadamard",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1 / math.Sqrt2, 1 / math.Sqrt2},
 				[]complex128{1 / math.Sqrt2, -1 / math.Sqrt2},
 			),
 		},
 		{
+			name:   "Pauli Y",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
 		},
 		{
+			name:   "complex Hermitian",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{2, 1 + 2i, -1i},
 				[]complex128{1 - 2i, 3, 4 + 1i},
@@ -91,6 +107,8 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
+			name:   "two swaps",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{0, 0, 0, 1},
 				[]complex128{0, 0, 1, 0},
@@ -99,6 +117,8 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
+			name:   "controlled X",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1, 0, 0, 0},
 				[]complex128{0, 1, 0, 0},
@@ -107,6 +127,8 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
+			name:   "small diagonal entries",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1e-9, 0},
 				[]complex128{0, -1e-12},
@@ -117,43 +139,88 @@ func TestJacobi(t *testing.T) {
 			),
 		},
 		{
+			name:   "diagonal entries of different sizes",
+			sweeps: 10,
 			in: matrix.New(
 				[]complex128{1e-9, 0},
 				[]complex128{0, 1},
+			),
+		},
+		{
+			name:   "subnormal pivot",
+			sweeps: 10,
+			in: matrix.New(
+				[]complex128{0, complex(x, x)},
+				[]complex128{complex(x, -x), 0},
+			),
+			want: matrix.New(
+				[]complex128{-x, 0},
+				[]complex128{0, x},
+			),
+		},
+		{
+			name:   "subnormal complex phase",
+			sweeps: 10,
+			in: matrix.New(
+				[]complex128{0, complex(3*x, 4*x)},
+				[]complex128{complex(3*x, -4*x), 0},
+			),
+			want: matrix.New(
+				[]complex128{-5 * x, 0},
+				[]complex128{0, 5 * x},
+			),
+		},
+		{
+			name:   "denominator overflow",
+			sweeps: 1,
+			tol:    []float64{0},
+			in: matrix.New(
+				[]complex128{0, 0.3},
+				[]complex128{0.3, 1e308},
+			),
+		},
+		{
+			name:   "ratio overflow",
+			sweeps: 1,
+			tol:    []float64{0},
+			in: matrix.New(
+				[]complex128{1e308, 0.1i},
+				[]complex128{-0.1i, 0},
 			),
 		},
 	}
 
 	for _, c := range cases {
 		if !c.in.IsHermitian() {
-			t.Errorf("input is not Hermitian")
+			t.Errorf("%s: input is not Hermitian", c.name)
 		}
 
-		v, d, err := eigen.Jacobi(c.in, 10)
+		v, d, err := eigen.Jacobi(c.in, c.sweeps, c.tol...)
 		if err != nil {
-			t.Fatal(err)
+			t.Errorf("%s: %v", c.name, err)
+			continue
 		}
 
 		for i := 1; i < d.Rows; i++ {
 			if real(d.At(i-1, i-1)) > real(d.At(i, i)) {
-				t.Errorf("unsorted eigenvalues: %v", d)
+				t.Errorf("%s: unsorted eigenvalues: %v", c.name, d)
 			}
 		}
 
-		if !v.IsUnitary(1e-13) {
-			t.Errorf("v * v^dagger does not equal I")
+		if !v.IsUnitary(1e-14) {
+			t.Errorf("%s: v * v^dagger does not equal I", c.name)
 		}
 
 		if !d.IsDiagonal() {
-			t.Errorf("d is not diagonal")
+			t.Errorf("%s: d is not diagonal", c.name)
 		}
 
 		if c.want != nil && !d.Equal(c.want, 0) {
-			t.Errorf("got=%v, want=%v", d, c.want)
+			t.Errorf("%s: got=%v, want=%v", c.name, d, c.want)
 		}
 
-		if !matrix.MatMul(v, d, v.Dagger()).Equal(c.in, 1e-13) {
-			t.Errorf("v * d * v^dagger does not equal a")
+		if !matrix.MatMul(v, d, v.Dagger()).Equal(c.in, 1e-14) {
+			t.Errorf("%s: v * d * v^dagger does not equal a", c.name)
 		}
 	}
 }
@@ -318,77 +385,6 @@ func TestJacobi_scale(t *testing.T) {
 
 		if got := matrix.MatMul(v, scaled, v.Dagger()); !got.Equal(a, 1e-14) {
 			t.Errorf("scale=%v, got=%v, want=%v", c.scale, got, a)
-		}
-	}
-}
-
-func TestJacobi_largeRatio(t *testing.T) {
-	cases := []struct {
-		name string
-		want *matrix.Matrix
-	}{
-		{
-			name: "denominator overflow",
-			want: matrix.New(
-				[]complex128{0, 0.3},
-				[]complex128{0.3, 1e308},
-			),
-		},
-		{
-			name: "ratio overflow",
-			want: matrix.New(
-				[]complex128{1e308, 0.1i},
-				[]complex128{-0.1i, 0},
-			),
-		},
-	}
-
-	for _, c := range cases {
-		v, d := eigen.MustJacobi(c.want, 1, 0)
-
-		if got := matrix.MatMul(v, d, v.Dagger()); !got.Equal(c.want, 1e-14) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestJacobi_subnormal(t *testing.T) {
-	const x = math.SmallestNonzeroFloat64
-	cases := []struct {
-		in   *matrix.Matrix
-		want *matrix.Matrix
-	}{
-		{
-			in: matrix.New(
-				[]complex128{0, complex(x, x)},
-				[]complex128{complex(x, -x), 0},
-			),
-			want: matrix.New(
-				[]complex128{-x, 0},
-				[]complex128{0, x},
-			),
-		},
-		{
-			in: matrix.New(
-				[]complex128{0, complex(3*x, 4*x)},
-				[]complex128{complex(3*x, -4*x), 0},
-			),
-			want: matrix.New(
-				[]complex128{-5 * x, 0},
-				[]complex128{0, 5 * x},
-			),
-		},
-	}
-
-	for _, c := range cases {
-		v, d := eigen.MustJacobi(c.in, 10)
-
-		if !v.IsUnitary(1e-14) {
-			t.Errorf("non-unitary eigenvectors: %v", v)
-		}
-
-		if !d.Equal(c.want, 0) {
-			t.Errorf("got=%v, want=%v", d, c.want)
 		}
 	}
 }
