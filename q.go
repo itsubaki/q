@@ -380,7 +380,7 @@ func (q *Q) MCR(theta float64, control []Qubit, target Qubit) *Q {
 
 // MC applies g jointly to target when all control qubits are one.
 // The first target is the most significant bit of g.
-// MC panics if g is not a 2^k x 2^k matrix, where k is len(target).
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
 func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
 	q.qb.MC(g, Index(control...), Index(target...))
 	return q

@@ -542,13 +542,10 @@ func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
 
 // MC applies g jointly to target when all control qubits are one.
 // The first target is the most significant bit of g.
-// MC panics if g is not a 2^k x 2^k matrix, where k is len(target).
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
 func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
 	n, k := q.NumQubits(), len(target)
 	dim := 1 << k
-	if g == nil || g.Rows != dim || g.Cols != dim || len(g.Data) != dim*dim {
-		panic("qubit: controlled gate must be a 2^k x 2^k matrix for k targets")
-	}
 
 	var cmask int
 	for _, c := range control {

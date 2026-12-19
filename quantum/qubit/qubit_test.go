@@ -1198,62 +1198,6 @@ func TestMC_targetOrder(t *testing.T) {
 	}
 }
 
-func TestMC_invalidMatrix(t *testing.T) {
-	cases := []struct {
-		name   string
-		g      *matrix.Matrix
-		target []int
-		want   *qubit.Qubit
-	}{
-		{
-			name:   "empty target",
-			g:      gate.X(),
-			target: nil,
-			want:   qubit.From("100"),
-		},
-		{
-			name:   "too small",
-			g:      gate.X(),
-			target: []int{1, 2},
-			want:   qubit.From("100"),
-		},
-		{
-			name:   "too large",
-			g:      gate.Swap(2, 0, 1),
-			target: []int{1},
-			want:   qubit.From("100"),
-		},
-		{
-			name: "wrong shape",
-			g: &matrix.Matrix{
-				Rows: 1,
-				Cols: 4,
-				Data: gate.X().Data,
-			},
-			target: []int{1},
-			want:   qubit.From("100"),
-		},
-	}
-
-	for _, c := range cases {
-		qb := qubit.From("100")
-
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Errorf("%s: expected panic for invalid gate size", c.name)
-				}
-			}()
-
-			qb.MC(c.g, []int{0}, c.target)
-		}()
-
-		if !qb.Equal(c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, qb, c.want)
-		}
-	}
-}
-
 func TestClone(t *testing.T) {
 	in := qubit.Pluses(2)
 	got := in.Clone()
