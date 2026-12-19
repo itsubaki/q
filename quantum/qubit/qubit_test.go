@@ -355,6 +355,7 @@ func ExampleQubit_CR() {
 
 func ExampleQubit_MC() {
 	qb := qubit.From("+10")
+
 	qb.MC(
 		gate.Swap(2, 0, 1),
 		[]int{0},
@@ -1174,45 +1175,82 @@ func TestMeasure_roundoff(t *testing.T) {
 	}
 }
 
-func TestMCTargetOrder(t *testing.T) {
-	for _, tc := range []struct {
+func TestMC_targetOrder(t *testing.T) {
+	cases := []struct {
 		target []int
-		want   string
+		want   *qubit.Qubit
 	}{
-		{[]int{1, 2}, "111"},
-		{[]int{2, 1}, "110"},
-	} {
-		got := qubit.From("110").MC(gate.CX(2, 0, 1), []int{0}, tc.target)
-		if !got.Equal(qubit.From(tc.want)) {
-			t.Errorf("target %v: got %v, want %s", tc.target, got.State(), tc.want)
+		{
+			target: []int{1, 2},
+			want:   qubit.From("111"),
+		},
+		{
+			target: []int{2, 1},
+			want:   qubit.From("110"),
+		},
+	}
+
+	for _, c := range cases {
+		got := qubit.From("110").MC(gate.CX(2, 0, 1), []int{0}, c.target)
+		if !got.Equal(c.want) {
+			t.Errorf("target %v: got=%v, want=%v", c.target, got, c.want)
 		}
 	}
 }
 
-func TestMCInvalidSize(t *testing.T) {
-	for _, tc := range []struct {
+func TestMC_invalidMatrix(t *testing.T) {
+	cases := []struct {
 		name   string
 		g      *matrix.Matrix
 		target []int
+		want   *qubit.Qubit
 	}{
-		{"empty target", gate.X(), nil},
-		{"too small", gate.X(), []int{1, 2}},
-		{"too large", gate.Swap(2, 0, 1), []int{1}},
-		{"wrong shape", &matrix.Matrix{Rows: 1, Cols: 4, Data: gate.X().Data}, []int{1}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			qb := qubit.From("100")
-			before := qb.Clone()
+		{
+			name:   "empty target",
+			g:      gate.X(),
+			target: nil,
+			want:   qubit.From("100"),
+		},
+		{
+			name:   "too small",
+			g:      gate.X(),
+			target: []int{1, 2},
+			want:   qubit.From("100"),
+		},
+		{
+			name:   "too large",
+			g:      gate.Swap(2, 0, 1),
+			target: []int{1},
+			want:   qubit.From("100"),
+		},
+		{
+			name: "wrong shape",
+			g: &matrix.Matrix{
+				Rows: 1,
+				Cols: 4,
+				Data: gate.X().Data,
+			},
+			target: []int{1},
+			want:   qubit.From("100"),
+		},
+	}
+
+	for _, c := range cases {
+		qb := qubit.From("100")
+
+		func() {
 			defer func() {
 				if recover() == nil {
-					t.Error("expected panic for invalid gate size")
-				}
-				if !qb.Equal(before) {
-					t.Error("invalid gate changed the state")
+					t.Errorf("%s: expected panic for invalid gate size", c.name)
 				}
 			}()
-			qb.MC(tc.g, []int{0}, tc.target)
-		})
+
+			qb.MC(c.g, []int{0}, c.target)
+		}()
+
+		if !qb.Equal(c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, qb, c.want)
+		}
 	}
 }
 

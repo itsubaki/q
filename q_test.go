@@ -514,37 +514,19 @@ func ExampleQ_CH() {
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
 
-func TestMultiControlledGates(t *testing.T) {
-	const theta, phi, lambda = 0.3, 0.5, 0.7
-	for _, tc := range []struct {
-		name  string
-		g     *matrix.Matrix
-		apply func(*q.Q, []q.Qubit, q.Qubit) *q.Q
-	}{
-		{"MCU", gate.U(theta, phi, lambda), func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
-			return sim.MCU(theta, phi, lambda, c, a)
-		}},
-		{"MCH", gate.H(), (*q.Q).MCH},
-		{"MCX", gate.X(), (*q.Q).MCX},
-		{"MCZ", gate.Z(), (*q.Q).MCZ},
-		{"MCR", gate.R(theta), func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
-			return sim.MCR(theta, c, a)
-		}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			for n := 0; n <= 5; n++ {
-				qsim := q.New()
-				a := qsim.Zero()
-				qsim.U(0.8, 0.2, 0, a)
-				c := qsim.Pluses(n)
-				want := qsim.Clone().MC(tc.g, c, []q.Qubit{a})
-				got := tc.apply(qsim, c, a)
-				if got != qsim || !got.Qubit().Equal(want.Qubit()) {
-					t.Errorf("differs from MC with %d controls", n)
-				}
-			}
-		})
+func ExampleQ_MCX() {
+	qsim := q.New()
+	control := qsim.Ones(3)
+	target := qsim.Zero()
+
+	qsim.MCX(control, target)
+
+	for _, s := range qsim.State() {
+		fmt.Println(s)
 	}
+
+	// Output:
+	// [1111] ( 1.0000 0.0000i): 1.0000
 }
 
 func ExampleQ_CCZ() {
@@ -1040,6 +1022,82 @@ func Example_any() {
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
 	// [11] ( 0.7071 0.0000i): 0.5000
+}
+
+func TestMC_singleTarget(t *testing.T) {
+	const theta, phi, lambda = 0.3, 0.5, 0.7
+
+	qsim := q.New()
+	target := qsim.Zero()
+	qsim.U(0.8, 0.2, 0, target)
+	control := qsim.Pluses(5)
+
+	states := func(g *matrix.Matrix) []*qubit.Qubit {
+		state := func(n int) *qubit.Qubit {
+			return qsim.Clone().
+				MC(g, control[:n], []q.Qubit{target}).
+				Qubit()
+		}
+
+		return []*qubit.Qubit{
+			state(0),
+			state(1),
+			state(2),
+			state(3),
+			state(4),
+			state(5),
+		}
+	}
+
+	cases := []struct {
+		name  string
+		apply func(*q.Q, []q.Qubit, q.Qubit) *q.Q
+		want  []*qubit.Qubit
+	}{
+		{
+			name: "MCU",
+			apply: func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
+				return sim.MCU(theta, phi, lambda, c, a)
+			},
+			want: states(gate.U(theta, phi, lambda)),
+		},
+		{
+			name:  "MCH",
+			apply: (*q.Q).MCH,
+			want:  states(gate.H()),
+		},
+		{
+			name:  "MCX",
+			apply: (*q.Q).MCX,
+			want:  states(gate.X()),
+		},
+		{
+			name:  "MCZ",
+			apply: (*q.Q).MCZ,
+			want:  states(gate.Z()),
+		},
+		{
+			name: "MCR",
+			apply: func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
+				return sim.MCR(theta, c, a)
+			},
+			want: states(gate.R(theta)),
+		},
+	}
+
+	for _, c := range cases {
+		for n, want := range c.want {
+			sim := qsim.Clone()
+
+			if got := c.apply(sim, control[:n], target); got != sim {
+				t.Errorf("%s with %d controls: did not return receiver", c.name, n)
+			}
+
+			if got := sim.Qubit(); !got.Equal(want) {
+				t.Errorf("%s with %d controls: got=%v, want=%v", c.name, n, got, want)
+			}
+		}
+	}
 }
 
 func TestTop(t *testing.T) {
