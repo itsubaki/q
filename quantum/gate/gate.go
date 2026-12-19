@@ -307,9 +307,9 @@ func Swap(n, c, t int) *matrix.Matrix {
 	}
 
 	return matrix.Apply(
-		CX(n, c, t),
-		CX(n, t, c),
-		CX(n, c, t),
+		CNOT(n, c, t),
+		CNOT(n, t, c),
+		CNOT(n, c, t),
 	)
 }
 

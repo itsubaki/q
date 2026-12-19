@@ -59,8 +59,8 @@ func ExampleH_h2() {
 	// [(0.5+0i) (-0.5+0i) (-0.5+0i) (0.5-0i)]
 }
 
-func ExampleCX() {
-	g := gate.CX(2, 0, 1)
+func ExampleCNOT() {
+	g := gate.CNOT(2, 0, 1)
 	for _, r := range g.Seq2() {
 		fmt.Println(r)
 	}
@@ -384,15 +384,15 @@ func TestC(t *testing.T) {
 		in, want *matrix.Matrix
 	}{
 		{gate.C(gate.I(), 2, 0, 1), gate.I(2)},
-		{gate.C(gate.X(), 2, 0, 1), gate.CX(2, 0, 1)},
+		{gate.C(gate.X(), 2, 0, 1), gate.CNOT(2, 0, 1)},
 		{gate.CNOT(3, 2, 0), gate.CX(3, 2, 0)},
 		{gate.C(gate.Z(), 2, 0, 1), gate.CZ(2, 0, 1)},
 		{gate.C(gate.S(), 2, 0, 1), gate.CS(2, 0, 1)},
 		{gate.C(gate.R(gate.Theta(4)), 2, 0, 1), gate.CR(gate.Theta(4), 2, 0, 1)},
-		{gate.C(gate.X(), 3, 0, 2), gate.CX(3, 0, 2)},
-		{gate.C(gate.X(), 3, 0, 1), gate.CX(3, 0, 1)},
-		{gate.C(gate.X(), 3, 1, 0), gate.CX(3, 1, 0)},
-		{gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0), gate.CX(3, 1, 0)},
+		{gate.C(gate.X(), 3, 0, 2), gate.CNOT(3, 0, 2)},
+		{gate.C(gate.X(), 3, 0, 1), gate.CNOT(3, 0, 1)},
+		{gate.C(gate.X(), 3, 1, 0), gate.CNOT(3, 1, 0)},
+		{gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0), gate.CNOT(3, 1, 0)},
 	}
 
 	for _, c := range cases {
@@ -520,7 +520,7 @@ func TestMultiQubitGate(t *testing.T) {
 			),
 		},
 		{
-			in: gate.CX(3, 0, 2),
+			in: gate.CNOT(3, 0, 2),
 			want: gate.New(
 				[]complex128{1, 0, 0, 0, 0, 0, 0, 0},
 				[]complex128{0, 1, 0, 0, 0, 0, 0, 0},
@@ -537,17 +537,17 @@ func TestMultiQubitGate(t *testing.T) {
 			want: func() *matrix.Matrix {
 				g := make([]*matrix.Matrix, 13)
 				g[0] = matrix.TensorProduct(gate.I(2), gate.H(1))
-				g[1] = matrix.TensorProduct(gate.I(1), gate.CX(2, 0, 1))
+				g[1] = matrix.TensorProduct(gate.I(1), gate.CNOT(2, 0, 1))
 				g[2] = matrix.TensorProduct(gate.I(2), gate.T(1).Dagger())
-				g[3] = gate.CX(3, 0, 2)
+				g[3] = gate.CNOT(3, 0, 2)
 				g[4] = matrix.TensorProduct(gate.I(2), gate.T(1))
-				g[5] = matrix.TensorProduct(gate.I(1), gate.CX(2, 0, 1))
+				g[5] = matrix.TensorProduct(gate.I(1), gate.CNOT(2, 0, 1))
 				g[6] = matrix.TensorProduct(gate.I(2), gate.T(1).Dagger())
-				g[7] = gate.CX(3, 0, 2)
+				g[7] = gate.CNOT(3, 0, 2)
 				g[8] = matrix.TensorProduct(gate.I(1), gate.T(1).Dagger(), gate.T(1))
-				g[9] = matrix.TensorProduct(gate.CX(2, 0, 1), gate.H(1))
+				g[9] = matrix.TensorProduct(gate.CNOT(2, 0, 1), gate.H(1))
 				g[10] = matrix.TensorProduct(gate.I(1), gate.T(1).Dagger(), gate.I(1))
-				g[11] = matrix.TensorProduct(gate.CX(2, 0, 1), gate.I(1))
+				g[11] = matrix.TensorProduct(gate.CNOT(2, 0, 1), gate.I(1))
 				g[12] = matrix.TensorProduct(gate.T(1), gate.S(1), gate.I(1))
 
 				w := gate.I(3)

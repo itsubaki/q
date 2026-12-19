@@ -84,7 +84,7 @@ func ExampleQubit_G() {
 	qb := qubit.Zeros(2)
 
 	h := gate.H()
-	cx := gate.CX(2, 0, 1)
+	cx := gate.CNOT(2, 0, 1)
 
 	qb.G(h, 0).Apply(cx)
 
@@ -535,7 +535,7 @@ func ExampleQubit_State_grouping() {
 func Example_bell() {
 	q := qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CX(2, 0, 1),
+		gate.CNOT(2, 0, 1),
 	)
 
 	for _, s := range q.State() {
@@ -619,8 +619,8 @@ func Example_bitFlip() {
 	// encoding
 	psi.TensorProduct(qubit.Zeros(2))
 	psi.Apply(
-		gate.CX(3, 0, 1),
-		gate.CX(3, 0, 2),
+		gate.CNOT(3, 0, 1),
+		gate.CNOT(3, 0, 2),
 	)
 
 	// error: first qubit is flipped
@@ -631,14 +631,14 @@ func Example_bitFlip() {
 
 	// z1z2
 	psi.Apply(
-		gate.CX(5, 0, 3),
-		gate.CX(5, 1, 3),
+		gate.CNOT(5, 0, 3),
+		gate.CNOT(5, 1, 3),
 	)
 
 	// z2z3
 	psi.Apply(
-		gate.CX(5, 1, 4),
-		gate.CX(5, 2, 4),
+		gate.CNOT(5, 1, 4),
+		gate.CNOT(5, 2, 4),
 	)
 
 	// measure
@@ -660,8 +660,8 @@ func Example_bitFlip() {
 
 	// decoding
 	psi.Apply(
-		gate.CX(5, 0, 2),
-		gate.CX(5, 0, 1),
+		gate.CNOT(5, 0, 2),
+		gate.CNOT(5, 0, 1),
 	)
 
 	for _, s := range psi.State() {
@@ -679,8 +679,8 @@ func Example_phaseFlip() {
 	// encoding
 	psi.TensorProduct(qubit.Zeros(2))
 	psi.Apply(
-		gate.CX(3, 0, 1),
-		gate.CX(3, 0, 2),
+		gate.CNOT(3, 0, 1),
+		gate.CNOT(3, 0, 2),
 		gate.H(3),
 	)
 
@@ -695,14 +695,14 @@ func Example_phaseFlip() {
 
 	// x1x2
 	psi.Apply(
-		gate.CX(5, 0, 3),
-		gate.CX(5, 1, 3),
+		gate.CNOT(5, 0, 3),
+		gate.CNOT(5, 1, 3),
 	)
 
 	// x2x3
 	psi.Apply(
-		gate.CX(5, 1, 4),
-		gate.CX(5, 2, 4),
+		gate.CNOT(5, 1, 4),
+		gate.CNOT(5, 2, 4),
 	)
 
 	// H
@@ -728,8 +728,8 @@ func Example_phaseFlip() {
 	// decoding
 	psi.Apply(
 		matrix.TensorProduct(gate.H(3), gate.I(2)),
-		gate.CX(5, 0, 2),
-		gate.CX(5, 0, 1),
+		gate.CNOT(5, 0, 2),
+		gate.CNOT(5, 0, 1),
 	)
 
 	for _, s := range psi.State() {
@@ -751,14 +751,14 @@ func Example_quantumTeleportation() {
 
 	bell := qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CX(2, 0, 1),
+		gate.CNOT(2, 0, 1),
 	)
 	psi.TensorProduct(bell)
 
 	psi.Apply(
-		gate.CX(3, 0, 1),
+		gate.CNOT(3, 0, 1),
 		matrix.TensorProduct(gate.H(), gate.I(2)),
-		gate.CX(3, 1, 2),
+		gate.CNOT(3, 1, 2),
 		gate.CZ(3, 0, 2),
 	)
 

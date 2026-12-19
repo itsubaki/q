@@ -224,7 +224,7 @@ func ExampleQ_Apply() {
 
 	n := qsim.NumQubits()
 	h := gate.H()
-	cnot := gate.CX(n, q0.Index(), q1.Index())
+	cnot := gate.CNOT(n, q0.Index(), q1.Index())
 
 	qsim.G(h, q0)
 	qsim.Apply(cnot)

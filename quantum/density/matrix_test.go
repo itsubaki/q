@@ -112,7 +112,7 @@ func ExampleDensityMatrix_Expect() {
 func ExampleDensityMatrix_Measure() {
 	rho := density.New(qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CX(2, 0, 1),
+		gate.CNOT(2, 0, 1),
 	))
 
 	for _, qb := range []*qubit.Qubit{
@@ -190,7 +190,7 @@ func ExampleDensityMatrix_TraceOut() {
 func ExampleDensityMatrix_TraceOut_x8() {
 	rho := density.New(qubit.Zeros(3).Apply(
 		matrix.TensorProduct(gate.H(), gate.I(), gate.I()),
-		gate.CX(3, 0, 1),
+		gate.CNOT(3, 0, 1),
 	))
 
 	s12 := rho.TraceOut(0)
@@ -280,7 +280,7 @@ func ExampleDensityMatrix_PhaseFlip() {
 func ExampleDensityMatrix_VonNeumannEntropy() {
 	rho := density.New(qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CX(2, 0, 1),
+		gate.CNOT(2, 0, 1),
 	))
 
 	s0 := rho.TraceOut(1)

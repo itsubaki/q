@@ -198,14 +198,14 @@ func ExampleControlledModExp2g() {
 
 func TestControlledModExp2g(t *testing.T) {
 	g1 := matrix.Apply(
-		gate.CX(7, 3, 5),
+		gate.CNOT(7, 3, 5),
 		gate.CCNOT(7, 1, 5, 3),
-		gate.CX(7, 3, 5),
+		gate.CNOT(7, 3, 5),
 	)
 	g2 := matrix.Apply(
-		gate.CX(7, 4, 6),
+		gate.CNOT(7, 4, 6),
 		gate.CCNOT(7, 1, 6, 4),
-		gate.CX(7, 4, 6),
+		gate.CNOT(7, 4, 6),
 	)
 	g3 := gate.I(7)
 
