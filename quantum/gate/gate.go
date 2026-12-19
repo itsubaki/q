@@ -336,7 +336,12 @@ func QFT(n int) *matrix.Matrix {
 }
 
 // TensorProduct returns the tensor product of u at the specified indices over n qubits.
+// For zero qubits, it returns the 1x1 identity matrix.
 func TensorProduct(u *matrix.Matrix, n int, idx []int) *matrix.Matrix {
+	if n == 0 {
+		return matrix.Identity(1)
+	}
+
 	target := make(map[int]bool)
 	for _, i := range idx {
 		target[i] = true

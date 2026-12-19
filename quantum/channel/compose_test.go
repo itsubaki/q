@@ -44,6 +44,10 @@ func TestComposeFunc_empty(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
+			n:    0,
+			want: matrix.Identity(1),
+		},
+		{
 			n:    1,
 			want: gate.I(1),
 		},

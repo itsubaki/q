@@ -399,7 +399,12 @@ func ApplyN(m *Matrix, n int) *Matrix {
 }
 
 // TensorProduct returns a tensor product of m1, m2, ..., mn.
+// With no matrices, it returns the 1x1 identity matrix.
 func TensorProduct(m ...*Matrix) *Matrix {
+	if len(m) == 0 {
+		return Identity(1)
+	}
+
 	out := m[0]
 	for i := 1; i < len(m); i++ {
 		out = out.TensorProduct(m[i])
@@ -409,6 +414,7 @@ func TensorProduct(m ...*Matrix) *Matrix {
 }
 
 // TensorProductN returns the n-fold tensor product of m with itself.
+// If n is omitted, it returns m. If n is zero, it returns the 1x1 identity matrix.
 func TensorProductN(m *Matrix, n ...int) *Matrix {
 	if len(n) < 1 {
 		return m

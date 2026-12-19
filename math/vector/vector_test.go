@@ -182,14 +182,24 @@ func TestClone(t *testing.T) {
 
 func TestTensorProductN(t *testing.T) {
 	cases := []struct {
-		in *vector.Vector
+		in   *vector.Vector
+		n    []int
+		want *vector.Vector
 	}{
-		{vector.New(1, 2, 3, 4, 5, 6)},
+		{
+			in:   vector.New(1, 2, 3, 4, 5, 6),
+			want: vector.New(1, 2, 3, 4, 5, 6),
+		},
+		{
+			in:   vector.New(2, 3),
+			n:    []int{0},
+			want: vector.New(1),
+		},
 	}
 
 	for _, c := range cases {
-		if !vector.TensorProductN(c.in).Equal(c.in) {
-			t.Fail()
+		if got := vector.TensorProductN(c.in, c.n...); !got.Equal(c.want) {
+			t.Errorf("n=%v, got=%v, want=%v", c.n, got, c.want)
 		}
 	}
 }

@@ -483,6 +483,10 @@ func TestMultiQubitGate(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
+			in:   gate.TensorProduct(gate.X(), 0, nil),
+			want: matrix.Identity(1),
+		},
+		{
 			in: gate.CZ(3, 0, 2),
 			want: gate.New(
 				[]complex128{1, 0, 0, 0, 0, 0, 0, 0},

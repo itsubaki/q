@@ -166,9 +166,14 @@ func (v *Vector) String() string {
 }
 
 // TensorProductN returns the n-fold tensor product of v with itself.
+// If n is omitted, it returns v. If n is zero, it returns the vector [1].
 func TensorProductN(v *Vector, n ...int) *Vector {
 	if len(n) < 1 {
 		return v
+	}
+
+	if n[0] == 0 {
+		return New(1)
 	}
 
 	list := make([]*Vector, n[0])

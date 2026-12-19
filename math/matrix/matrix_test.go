@@ -775,19 +775,30 @@ func TestMatrix_IsDiagonal(t *testing.T) {
 
 func TestTensorProductN(t *testing.T) {
 	cases := []struct {
-		in *matrix.Matrix
+		in   *matrix.Matrix
+		n    []int
+		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
+				[]complex128{0, 1},
+				[]complex128{1, 0},
+			),
+			want: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
 		},
+		{
+			in:   matrix.Identity(2),
+			n:    []int{0},
+			want: matrix.Identity(1),
+		},
 	}
 
 	for _, c := range cases {
-		if !matrix.TensorProductN(c.in).Equal(c.in) {
-			t.Fail()
+		if got := matrix.TensorProductN(c.in, c.n...); !got.Equal(c.want) {
+			t.Errorf("n=%v, got=%v, want=%v", c.n, got, c.want)
 		}
 	}
 }
