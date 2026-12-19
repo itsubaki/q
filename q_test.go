@@ -3,6 +3,8 @@ package q_test
 import (
 	"fmt"
 	"math"
+	"slices"
+	"testing"
 
 	"github.com/itsubaki/q"
 	"github.com/itsubaki/q/math/matrix"
@@ -1023,4 +1025,49 @@ func Example_any() {
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
 	// [11] ( 0.7071 0.0000i): 0.5000
+}
+
+func TestTop(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []qubit.State
+		n    int
+		want []qubit.State
+	}{
+		{
+			name: "most probable state",
+			in: []qubit.State{
+				qubit.NewState(0.6, "0"),
+				qubit.NewState(0.8, "1"),
+			},
+			n: 1,
+			want: []qubit.State{
+				qubit.NewState(0.8, "1"),
+			},
+		},
+		{
+			name: "more than available",
+			in: []qubit.State{
+				qubit.NewState(0.6, "0"),
+				qubit.NewState(0.8, "1"),
+			},
+			n: 3,
+			want: []qubit.State{
+				qubit.NewState(0.8, "1"),
+				qubit.NewState(0.6, "0"),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		before := slices.Clone(c.in)
+
+		if got := q.Top(c.in, c.n); !qubit.Equal(got, c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+
+		if !qubit.Equal(c.in, before) {
+			t.Errorf("%s: input changed from %v to %v", c.name, before, c.in)
+		}
+	}
 }

@@ -1,6 +1,7 @@
 package q
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/itsubaki/q/math/matrix"
@@ -489,13 +490,14 @@ func (q *Q) State(reg ...any) []qubit.State {
 	return q.qb.State(idx...)
 }
 
-// Top returns the top n states by probability.
+// Top returns the top n states by probability without modifying s.
 // If n < 0, it returns s.
 func Top(s []qubit.State, n int) []qubit.State {
 	if n < 0 {
 		return s
 	}
 
+	s = slices.Clone(s)
 	sort.Slice(s, func(i, j int) bool {
 		return s[i].Probability() > s[j].Probability()
 	})
