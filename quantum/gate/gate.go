@@ -163,6 +163,11 @@ func CX(n, c, t int) *matrix.Matrix {
 	return MCX(n, []int{c}, t)
 }
 
+// CNOT is an alias for CX.
+func CNOT(n, c, t int) *matrix.Matrix {
+	return CX(n, c, t)
+}
+
 // CCNOT returns a controlled-controlled-NOT gate.
 func CCNOT(n, c0, c1, t int) *matrix.Matrix {
 	return MCX(n, []int{c0, c1}, t)

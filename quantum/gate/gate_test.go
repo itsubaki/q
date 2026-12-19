@@ -385,6 +385,7 @@ func TestC(t *testing.T) {
 	}{
 		{gate.C(gate.I(), 2, 0, 1), gate.I(2)},
 		{gate.C(gate.X(), 2, 0, 1), gate.CX(2, 0, 1)},
+		{gate.CNOT(3, 2, 0), gate.CX(3, 2, 0)},
 		{gate.C(gate.Z(), 2, 0, 1), gate.CZ(2, 0, 1)},
 		{gate.C(gate.S(), 2, 0, 1), gate.CS(2, 0, 1)},
 		{gate.C(gate.R(gate.Theta(4)), 2, 0, 1), gate.CR(gate.Theta(4), 2, 0, 1)},
