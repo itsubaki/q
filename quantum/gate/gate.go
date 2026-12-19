@@ -155,37 +155,32 @@ func RZ(theta float64) *matrix.Matrix {
 
 // C returns a controlled-U gate.
 func C(u *matrix.Matrix, n int, c int, t int) *matrix.Matrix {
-	return Controlled(u, n, []int{c}, t)
+	return MC(u, n, []int{c}, t)
 }
 
-// CNOT returns a controlled-NOT gate.
-func CNOT(n, c, t int) *matrix.Matrix {
-	return ControlledNot(n, []int{c}, t)
-}
-
-// CCNOT returns a controlled-controlled-NOT gate.
-func CCNOT(n, c0, c1, t int) *matrix.Matrix {
-	return ControlledNot(n, []int{c0, c1}, t)
+// CX returns a controlled-NOT gate.
+func CX(n, c, t int) *matrix.Matrix {
+	return MCX(n, []int{c}, t)
 }
 
 // CZ returns a controlled-Z gate.
 func CZ(n, c, t int) *matrix.Matrix {
-	return ControlledZ(n, []int{c}, t)
+	return MCZ(n, []int{c}, t)
 }
 
 // CS returns a controlled-S gate.
 func CS(n, c, t int) *matrix.Matrix {
-	return ControlledS(n, []int{c}, t)
+	return MCS(n, []int{c}, t)
 }
 
 // CR returns a controlled-R gate.
 func CR(theta float64, n, c, t int) *matrix.Matrix {
-	return ControlledR(theta, n, []int{c}, t)
+	return MCR(theta, n, []int{c}, t)
 }
 
-// Controlled returns a controlled-U gate.
-// u must be a 2x2 unitary matrix, and Controlled returns a 2^n x 2^n matrix.
-func Controlled(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
+// MC returns a controlled-U gate.
+// u must be a 2x2 unitary matrix, and MC returns a 2^n x 2^n matrix.
+func MC(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
 	var mask int
 	for _, b := range c {
 		mask |= (1 << (n - 1 - b))
@@ -217,8 +212,8 @@ func Controlled(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// ControlledNot returns a controlled-NOT gate.
-func ControlledNot(n int, c []int, t int) *matrix.Matrix {
+// MCX returns a controlled-NOT gate.
+func MCX(n int, c []int, t int) *matrix.Matrix {
 	var mask int
 	for _, b := range c {
 		mask |= (1 << (n - 1 - b))
@@ -241,8 +236,8 @@ func ControlledNot(n int, c []int, t int) *matrix.Matrix {
 	return matrix.New(data...)
 }
 
-// ControlledZ returns a controlled-Z gate.
-func ControlledZ(n int, c []int, t int) *matrix.Matrix {
+// MCZ returns a controlled-Z gate.
+func MCZ(n int, c []int, t int) *matrix.Matrix {
 	var mask int
 	for _, b := range c {
 		mask |= (1 << (n - 1 - b))
@@ -258,8 +253,8 @@ func ControlledZ(n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// ControlledS returns a controlled-S gate.
-func ControlledS(n int, c []int, t int) *matrix.Matrix {
+// MCS returns a controlled-S gate.
+func MCS(n int, c []int, t int) *matrix.Matrix {
 	var mask int
 	for _, b := range c {
 		mask |= (1 << (n - 1 - b))
@@ -275,8 +270,8 @@ func ControlledS(n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// ControlledR returns a controlled-R gate.
-func ControlledR(theta float64, n int, c []int, t int) *matrix.Matrix {
+// MCR returns a controlled-R gate.
+func MCR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	// exp(i * theta)
 	e := cmplx.Exp(complex(0, theta))
 
@@ -293,6 +288,16 @@ func ControlledR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	}
 
 	return g
+}
+
+// CNOT is an alias for CX.
+func CNOT(n, c, t int) *matrix.Matrix {
+	return MCX(n, []int{c}, t)
+}
+
+// CCNOT returns a controlled-controlled-NOT gate.
+func CCNOT(n, c0, c1, t int) *matrix.Matrix {
+	return MCX(n, []int{c0, c1}, t)
 }
 
 // Swap returns a swap gate, or the identity gate if c and t are equal.

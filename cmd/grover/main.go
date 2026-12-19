@@ -49,7 +49,7 @@ func oracle(qsim *q.Q, r, s []q.Qubit, a q.Qubit) {
 	F.XOR(qsim, r[1], r[3], s[3]) // b != d
 
 	// apply X if all s are 1
-	qsim.ControlledX(s, []q.Qubit{a})
+	qsim.MCX(s, a)
 
 	// uncompute
 	F.XOR(qsim, r[1], r[3], s[3])
@@ -61,7 +61,7 @@ func oracle(qsim *q.Q, r, s []q.Qubit, a q.Qubit) {
 func diffuser(qsim *q.Q, r []q.Qubit) {
 	qsim.H(r...)
 	qsim.X(r...)
-	qsim.ControlledZ(r[:len(r)-1], []q.Qubit{r[len(r)-1]})
+	qsim.MCZ(r[:len(r)-1], r[len(r)-1])
 	qsim.X(r...)
 	qsim.H(r...)
 }

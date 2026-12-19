@@ -74,15 +74,6 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	return v, d, nil
 }
 
-func MustJacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matrix, lambdas *matrix.Matrix) {
-	vectors, lambdas, err := Jacobi(a, sweeps, tol...)
-	if err != nil {
-		panic(err)
-	}
-
-	return vectors, lambdas
-}
-
 // offDiagNorm returns the Frobenius norm of both off-diagonal
 // triangles divided by scale.
 func offDiagNorm(a *matrix.Matrix, scale float64) float64 {

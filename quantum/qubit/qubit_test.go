@@ -86,8 +86,7 @@ func ExampleQubit_G() {
 	h := gate.H()
 	cx := gate.CNOT(2, 0, 1)
 
-	qb.G(h, 0)
-	qb.Apply(cx)
+	qb.G(h, 0).Apply(cx)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -354,9 +353,10 @@ func ExampleQubit_CR() {
 	// [11] ( 0.0000 0.5000i): 0.2500
 }
 
-func ExampleQubit_ControlledApply() {
+func ExampleQubit_MC() {
 	qb := qubit.From("+10")
-	qb.ControlledApply(
+
+	qb.MC(
 		gate.Swap(2, 0, 1),
 		[]int{0},
 		[]int{1, 2},
@@ -371,10 +371,10 @@ func ExampleQubit_ControlledApply() {
 	// [101] ( 0.7071 0.0000i): 0.5000
 }
 
-func ExampleQubit_ControlledH() {
+func ExampleQubit_MCH() {
 	qb := qubit.Zeros(2)
 	qb.H(0)
-	qb.ControlledH([]int{0}, 1)
+	qb.MCH([]int{0}, 1)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -386,11 +386,11 @@ func ExampleQubit_ControlledH() {
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
 
-func ExampleQubit_ControlledX() {
+func ExampleQubit_MCX() {
 	qb := qubit.Zeros(3)
 	qb.X(0)
 	qb.X(1)
-	qb.ControlledX([]int{0, 1}, 2)
+	qb.MCX([]int{0, 1}, 2)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -400,11 +400,11 @@ func ExampleQubit_ControlledX() {
 	// [111] ( 1.0000 0.0000i): 1.0000
 }
 
-func ExampleQubit_ControlledZ() {
+func ExampleQubit_MCZ() {
 	qb := qubit.Zeros(2)
 	qb.H(0)
 	qb.H(1)
-	qb.ControlledZ([]int{0}, 1)
+	qb.MCZ([]int{0}, 1)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -578,14 +578,14 @@ func Example_grover2() {
 func Example_grover3() {
 	oracle := matrix.Apply(
 		matrix.TensorProduct(gate.X(), gate.I(3)),
-		gate.ControlledNot(4, []int{0, 1, 2}, 3),
+		gate.MCX(4, []int{0, 1, 2}, 3),
 		matrix.TensorProduct(gate.X(), gate.I(3)),
 	)
 
 	diffuser := matrix.Apply(
 		matrix.TensorProduct(gate.H(4)),
 		matrix.TensorProduct(gate.X(3), gate.I()),
-		matrix.TensorProduct(gate.ControlledZ(3, []int{0, 1}, 2), gate.I()),
+		matrix.TensorProduct(gate.MCZ(3, []int{0, 1}, 2), gate.I()),
 		matrix.TensorProduct(gate.X(3), gate.I()),
 		matrix.TensorProduct(gate.H(3), gate.I()),
 	)
@@ -998,8 +998,8 @@ func TestU_largeAngles(t *testing.T) {
 			want: qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
 		},
 		{
-			name: "ControlledU",
-			got:  qubit.Pluses(2).ControlledU(math.Pi/2, 1e16, 1, []int{0}, 1),
+			name: "MCU",
+			got:  qubit.Pluses(2).MCU(math.Pi/2, 1e16, 1, []int{0}, 1),
 			want: qubit.Pluses(2).Apply(
 				gate.CR(1, 2, 0, 1),
 				gate.C(gate.RY(math.Pi/2), 2, 0, 1),
@@ -1171,6 +1171,29 @@ func TestMeasure_roundoff(t *testing.T) {
 
 		if !c.in.Equal(c.post) {
 			t.Errorf("post=%v, want=%v", c.in, c.post)
+		}
+	}
+}
+
+func TestMC_targetOrder(t *testing.T) {
+	cases := []struct {
+		target []int
+		want   *qubit.Qubit
+	}{
+		{
+			target: []int{1, 2},
+			want:   qubit.From("111"),
+		},
+		{
+			target: []int{2, 1},
+			want:   qubit.From("110"),
+		},
+	}
+
+	for _, c := range cases {
+		got := qubit.From("110").MC(gate.CX(2, 0, 1), []int{0}, c.target)
+		if !got.Equal(c.want) {
+			t.Errorf("target %v: got=%v, want=%v", c.target, got, c.want)
 		}
 	}
 }
