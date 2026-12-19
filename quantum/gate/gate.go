@@ -158,6 +158,11 @@ func C(u *matrix.Matrix, n int, c int, t int) *matrix.Matrix {
 	return MC(u, n, []int{c}, t)
 }
 
+// CX returns a controlled-NOT gate.
+func CX(n, c, t int) *matrix.Matrix {
+	return MCX(n, []int{c}, t)
+}
+
 // CZ returns a controlled-Z gate.
 func CZ(n, c, t int) *matrix.Matrix {
 	return MCZ(n, []int{c}, t)
@@ -285,14 +290,9 @@ func MCR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// CX returns a controlled-NOT gate.
-func CX(n, c, t int) *matrix.Matrix {
-	return MCX(n, []int{c}, t)
-}
-
 // CNOT is an alias for CX.
 func CNOT(n, c, t int) *matrix.Matrix {
-	return CX(n, c, t)
+	return MCX(n, []int{c}, t)
 }
 
 // CCNOT returns a controlled-controlled-NOT gate.
