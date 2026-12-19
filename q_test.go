@@ -224,7 +224,7 @@ func ExampleQ_Apply() {
 
 	n := qsim.NumQubits()
 	h := gate.H()
-	cnot := gate.CNOT(n, q0.Index(), q1.Index())
+	cnot := gate.CX(n, q0.Index(), q1.Index())
 
 	qsim.G(h, q0)
 	qsim.Apply(cnot)
@@ -476,13 +476,13 @@ func ExampleQ_CZ() {
 	// [11] (-0.5000 0.0000i): 0.2500
 }
 
-func ExampleQ_ControlledApply() {
+func ExampleQ_MC() {
 	qsim := q.New()
 	control := qsim.Plus()
 	a := qsim.One()
 	b := qsim.Zero()
 
-	qsim.ControlledApply(
+	qsim.MC(
 		gate.Swap(2, 0, 1), // 4x4
 		[]q.Qubit{control},
 		[]q.Qubit{a, b},
@@ -497,13 +497,12 @@ func ExampleQ_ControlledApply() {
 	// [101] ( 0.7071 0.0000i): 0.5000
 }
 
-func ExampleQ_ControlledH() {
+func ExampleQ_CH() {
 	qsim := q.New()
 	q0 := qsim.Zero()
 	q1 := qsim.Zero()
 
-	qsim.H(q0)
-	qsim.ControlledH([]q.Qubit{q0}, []q.Qubit{q1})
+	qsim.H(q0).CH(q0, q1)
 
 	for _, s := range qsim.State() {
 		fmt.Println(s)
@@ -515,21 +514,37 @@ func ExampleQ_ControlledH() {
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
 
-func ExampleQ_ControlledX() {
-	qsim := q.New()
-	q0 := qsim.Zero()
-	q1 := qsim.Zero()
-
-	qsim.H(q0)
-	qsim.ControlledX([]q.Qubit{q0}, []q.Qubit{q1})
-
-	for _, s := range qsim.State() {
-		fmt.Println(s)
+func TestMultiControlledGates(t *testing.T) {
+	const theta, phi, lambda = 0.3, 0.5, 0.7
+	for _, tc := range []struct {
+		name  string
+		g     *matrix.Matrix
+		apply func(*q.Q, []q.Qubit, q.Qubit) *q.Q
+	}{
+		{"MCU", gate.U(theta, phi, lambda), func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
+			return sim.MCU(theta, phi, lambda, c, a)
+		}},
+		{"MCH", gate.H(), (*q.Q).MCH},
+		{"MCX", gate.X(), (*q.Q).MCX},
+		{"MCZ", gate.Z(), (*q.Q).MCZ},
+		{"MCR", gate.R(theta), func(sim *q.Q, c []q.Qubit, a q.Qubit) *q.Q {
+			return sim.MCR(theta, c, a)
+		}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			for n := 0; n <= 5; n++ {
+				qsim := q.New()
+				a := qsim.Zero()
+				qsim.U(0.8, 0.2, 0, a)
+				c := qsim.Pluses(n)
+				want := qsim.Clone().MC(tc.g, c, []q.Qubit{a})
+				got := tc.apply(qsim, c, a)
+				if got != qsim || !got.Qubit().Equal(want.Qubit()) {
+					t.Errorf("differs from MC with %d controls", n)
+				}
+			}
+		})
 	}
-
-	// Output:
-	// [00] ( 0.7071 0.0000i): 0.5000
-	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
 func ExampleQ_CCZ() {

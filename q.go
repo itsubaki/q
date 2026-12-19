@@ -294,112 +294,95 @@ func (q *Q) RZ(theta float64, qb ...Qubit) *Q {
 
 // C applies a controlled operation with g.
 func (q *Q) C(g *matrix.Matrix, control, target Qubit) *Q {
-	return q.Controlled(g, []Qubit{control}, []Qubit{target})
+	q.qb.C(g, control.Index(), target.Index())
+	return q
 }
 
 // CU applies a controlled unitary operation.
 func (q *Q) CU(theta, phi, lambda float64, control, target Qubit) *Q {
-	return q.ControlledU(theta, phi, lambda, []Qubit{control}, []Qubit{target})
+	q.qb.CU(theta, phi, lambda, control.Index(), target.Index())
+	return q
+}
+
+// MCU applies U to target when all control qubits are one.
+func (q *Q) MCU(theta, phi, lambda float64, control []Qubit, target Qubit) *Q {
+	q.qb.MCU(theta, phi, lambda, Index(control...), target.Index())
+	return q
+}
+
+// CH applies the controlled-Hadamard gate.
+func (q *Q) CH(control, target Qubit) *Q {
+	q.qb.CH(control.Index(), target.Index())
+	return q
+}
+
+// MCH applies H to target when all control qubits are one.
+func (q *Q) MCH(control []Qubit, target Qubit) *Q {
+	q.qb.MCH(Index(control...), target.Index())
+	return q
 }
 
 // CX applies the CNOT gate.
 func (q *Q) CX(control, target Qubit) *Q {
-	return q.ControlledNot([]Qubit{control}, []Qubit{target})
+	q.qb.CX(control.Index(), target.Index())
+	return q
 }
 
 // CNOT applies the CNOT gate.
 func (q *Q) CNOT(control, target Qubit) *Q {
-	return q.ControlledNot([]Qubit{control}, []Qubit{target})
+	return q.CX(control, target)
 }
 
 // CCNOT applies the CCNOT gate.
 func (q *Q) CCNOT(control0, control1, target Qubit) *Q {
-	return q.ControlledNot([]Qubit{control0, control1}, []Qubit{target})
+	return q.MCX([]Qubit{control0, control1}, target)
 }
 
-// CCCNOT applies the CCCNOT gate.
+// CCCNOT flips target when all three controls are one.
 func (q *Q) CCCNOT(control0, control1, control2, target Qubit) *Q {
-	return q.ControlledNot([]Qubit{control0, control1, control2}, []Qubit{target})
+	return q.MCX([]Qubit{control0, control1, control2}, target)
+}
+
+// MCX flips target when all control qubits are one.
+func (q *Q) MCX(control []Qubit, target Qubit) *Q {
+	q.qb.MCX(Index(control...), target.Index())
+	return q
 }
 
 // CZ applies the controlled-Z gate.
 func (q *Q) CZ(control, target Qubit) *Q {
-	return q.ControlledZ([]Qubit{control}, []Qubit{target})
+	q.qb.CZ(control.Index(), target.Index())
+	return q
 }
 
 // CCZ applies the CCZ gate with two controls.
 func (q *Q) CCZ(control0, control1, target Qubit) *Q {
-	return q.ControlledZ([]Qubit{control0, control1}, []Qubit{target})
+	return q.MCZ([]Qubit{control0, control1}, target)
+}
+
+// MCZ applies Z to target when all control qubits are one.
+func (q *Q) MCZ(control []Qubit, target Qubit) *Q {
+	q.qb.MCZ(Index(control...), target.Index())
+	return q
 }
 
 // CR applies the controlled-R gate.
 func (q *Q) CR(theta float64, control, target Qubit) *Q {
-	return q.ControlledR(theta, []Qubit{control}, []Qubit{target})
-}
-
-// Controlled applies a controlled operation with g.
-func (q *Q) Controlled(g *matrix.Matrix, control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.Controlled(g, Index(control...), target[i].Index())
-	}
-
+	q.qb.CR(theta, control.Index(), target.Index())
 	return q
 }
 
-// ControlledU applies a controlled unitary operation.
-func (q *Q) ControlledU(theta, phi, lambda float64, control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.ControlledU(theta, phi, lambda, Index(control...), target[i].Index())
-	}
-
+// MCR applies R to target when all control qubits are one.
+func (q *Q) MCR(theta float64, control []Qubit, target Qubit) *Q {
+	q.qb.MCR(theta, Index(control...), target.Index())
 	return q
 }
 
-// ControlledH applies the controlled-Hadamard gate.
-func (q *Q) ControlledH(control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.ControlledH(Index(control...), target[i].Index())
-	}
-
-	return q
-}
-
-// ControlledX applies the CNOT gate.
-func (q *Q) ControlledX(control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.ControlledX(Index(control...), target[i].Index())
-	}
-
-	return q
-}
-
-// ControlledZ applies the controlled-Z gate.
-func (q *Q) ControlledZ(control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.ControlledZ(Index(control...), target[i].Index())
-	}
-
-	return q
-}
-
-// ControlledR applies the controlled-R gate.
-func (q *Q) ControlledR(theta float64, control, target []Qubit) *Q {
-	for i := range target {
-		q.qb.ControlledR(theta, Index(control...), target[i].Index())
-	}
-
-	return q
-}
-
-// ControlledNot applies the CNOT gate.
-func (q *Q) ControlledNot(control, target []Qubit) *Q {
-	return q.ControlledX(control, target)
-}
-
-// ControlledApply applies g jointly to target when all control qubits are one.
-// g must be a 2^k x 2^k matrix, where k is len(target).
-func (q *Q) ControlledApply(g *matrix.Matrix, control, target []Qubit) *Q {
-	q.qb.ControlledApply(g, Index(control...), Index(target...))
+// MC applies g jointly to target when all control qubits are one.
+// The first target is the most significant bit of g.
+// MC panics if g is not a 2^k x 2^k matrix, where k is len(target).
+func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
+	q.qb.MC(g, Index(control...), Index(target...))
 	return q
 }
 

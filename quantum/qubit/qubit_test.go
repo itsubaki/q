@@ -84,10 +84,9 @@ func ExampleQubit_G() {
 	qb := qubit.Zeros(2)
 
 	h := gate.H()
-	cx := gate.CNOT(2, 0, 1)
+	cx := gate.CX(2, 0, 1)
 
-	qb.G(h, 0)
-	qb.Apply(cx)
+	qb.G(h, 0).Apply(cx)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -354,9 +353,9 @@ func ExampleQubit_CR() {
 	// [11] ( 0.0000 0.5000i): 0.2500
 }
 
-func ExampleQubit_ControlledApply() {
+func ExampleQubit_MC() {
 	qb := qubit.From("+10")
-	qb.ControlledApply(
+	qb.MC(
 		gate.Swap(2, 0, 1),
 		[]int{0},
 		[]int{1, 2},
@@ -371,10 +370,10 @@ func ExampleQubit_ControlledApply() {
 	// [101] ( 0.7071 0.0000i): 0.5000
 }
 
-func ExampleQubit_ControlledH() {
+func ExampleQubit_MCH() {
 	qb := qubit.Zeros(2)
 	qb.H(0)
-	qb.ControlledH([]int{0}, 1)
+	qb.MCH([]int{0}, 1)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -386,11 +385,11 @@ func ExampleQubit_ControlledH() {
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
 
-func ExampleQubit_ControlledX() {
+func ExampleQubit_MCX() {
 	qb := qubit.Zeros(3)
 	qb.X(0)
 	qb.X(1)
-	qb.ControlledX([]int{0, 1}, 2)
+	qb.MCX([]int{0, 1}, 2)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -400,11 +399,11 @@ func ExampleQubit_ControlledX() {
 	// [111] ( 1.0000 0.0000i): 1.0000
 }
 
-func ExampleQubit_ControlledZ() {
+func ExampleQubit_MCZ() {
 	qb := qubit.Zeros(2)
 	qb.H(0)
 	qb.H(1)
-	qb.ControlledZ([]int{0}, 1)
+	qb.MCZ([]int{0}, 1)
 
 	for _, s := range qb.State() {
 		fmt.Println(s)
@@ -536,7 +535,7 @@ func ExampleQubit_State_grouping() {
 func Example_bell() {
 	q := qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CNOT(2, 0, 1),
+		gate.CX(2, 0, 1),
 	)
 
 	for _, s := range q.State() {
@@ -578,14 +577,14 @@ func Example_grover2() {
 func Example_grover3() {
 	oracle := matrix.Apply(
 		matrix.TensorProduct(gate.X(), gate.I(3)),
-		gate.ControlledNot(4, []int{0, 1, 2}, 3),
+		gate.MCX(4, []int{0, 1, 2}, 3),
 		matrix.TensorProduct(gate.X(), gate.I(3)),
 	)
 
 	diffuser := matrix.Apply(
 		matrix.TensorProduct(gate.H(4)),
 		matrix.TensorProduct(gate.X(3), gate.I()),
-		matrix.TensorProduct(gate.ControlledZ(3, []int{0, 1}, 2), gate.I()),
+		matrix.TensorProduct(gate.MCZ(3, []int{0, 1}, 2), gate.I()),
 		matrix.TensorProduct(gate.X(3), gate.I()),
 		matrix.TensorProduct(gate.H(3), gate.I()),
 	)
@@ -620,8 +619,8 @@ func Example_bitFlip() {
 	// encoding
 	psi.TensorProduct(qubit.Zeros(2))
 	psi.Apply(
-		gate.CNOT(3, 0, 1),
-		gate.CNOT(3, 0, 2),
+		gate.CX(3, 0, 1),
+		gate.CX(3, 0, 2),
 	)
 
 	// error: first qubit is flipped
@@ -632,14 +631,14 @@ func Example_bitFlip() {
 
 	// z1z2
 	psi.Apply(
-		gate.CNOT(5, 0, 3),
-		gate.CNOT(5, 1, 3),
+		gate.CX(5, 0, 3),
+		gate.CX(5, 1, 3),
 	)
 
 	// z2z3
 	psi.Apply(
-		gate.CNOT(5, 1, 4),
-		gate.CNOT(5, 2, 4),
+		gate.CX(5, 1, 4),
+		gate.CX(5, 2, 4),
 	)
 
 	// measure
@@ -661,8 +660,8 @@ func Example_bitFlip() {
 
 	// decoding
 	psi.Apply(
-		gate.CNOT(5, 0, 2),
-		gate.CNOT(5, 0, 1),
+		gate.CX(5, 0, 2),
+		gate.CX(5, 0, 1),
 	)
 
 	for _, s := range psi.State() {
@@ -680,8 +679,8 @@ func Example_phaseFlip() {
 	// encoding
 	psi.TensorProduct(qubit.Zeros(2))
 	psi.Apply(
-		gate.CNOT(3, 0, 1),
-		gate.CNOT(3, 0, 2),
+		gate.CX(3, 0, 1),
+		gate.CX(3, 0, 2),
 		gate.H(3),
 	)
 
@@ -696,14 +695,14 @@ func Example_phaseFlip() {
 
 	// x1x2
 	psi.Apply(
-		gate.CNOT(5, 0, 3),
-		gate.CNOT(5, 1, 3),
+		gate.CX(5, 0, 3),
+		gate.CX(5, 1, 3),
 	)
 
 	// x2x3
 	psi.Apply(
-		gate.CNOT(5, 1, 4),
-		gate.CNOT(5, 2, 4),
+		gate.CX(5, 1, 4),
+		gate.CX(5, 2, 4),
 	)
 
 	// H
@@ -729,8 +728,8 @@ func Example_phaseFlip() {
 	// decoding
 	psi.Apply(
 		matrix.TensorProduct(gate.H(3), gate.I(2)),
-		gate.CNOT(5, 0, 2),
-		gate.CNOT(5, 0, 1),
+		gate.CX(5, 0, 2),
+		gate.CX(5, 0, 1),
 	)
 
 	for _, s := range psi.State() {
@@ -752,14 +751,14 @@ func Example_quantumTeleportation() {
 
 	bell := qubit.Zeros(2).Apply(
 		matrix.TensorProduct(gate.H(), gate.I()),
-		gate.CNOT(2, 0, 1),
+		gate.CX(2, 0, 1),
 	)
 	psi.TensorProduct(bell)
 
 	psi.Apply(
-		gate.CNOT(3, 0, 1),
+		gate.CX(3, 0, 1),
 		matrix.TensorProduct(gate.H(), gate.I(2)),
-		gate.CNOT(3, 1, 2),
+		gate.CX(3, 1, 2),
 		gate.CZ(3, 0, 2),
 	)
 
@@ -998,8 +997,8 @@ func TestU_largeAngles(t *testing.T) {
 			want: qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
 		},
 		{
-			name: "ControlledU",
-			got:  qubit.Pluses(2).ControlledU(math.Pi/2, 1e16, 1, []int{0}, 1),
+			name: "MCU",
+			got:  qubit.Pluses(2).MCU(math.Pi/2, 1e16, 1, []int{0}, 1),
 			want: qubit.Pluses(2).Apply(
 				gate.CR(1, 2, 0, 1),
 				gate.C(gate.RY(math.Pi/2), 2, 0, 1),
@@ -1172,6 +1171,48 @@ func TestMeasure_roundoff(t *testing.T) {
 		if !c.in.Equal(c.post) {
 			t.Errorf("post=%v, want=%v", c.in, c.post)
 		}
+	}
+}
+
+func TestMCTargetOrder(t *testing.T) {
+	for _, tc := range []struct {
+		target []int
+		want   string
+	}{
+		{[]int{1, 2}, "111"},
+		{[]int{2, 1}, "110"},
+	} {
+		got := qubit.From("110").MC(gate.CX(2, 0, 1), []int{0}, tc.target)
+		if !got.Equal(qubit.From(tc.want)) {
+			t.Errorf("target %v: got %v, want %s", tc.target, got.State(), tc.want)
+		}
+	}
+}
+
+func TestMCInvalidSize(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		g      *matrix.Matrix
+		target []int
+	}{
+		{"empty target", gate.X(), nil},
+		{"too small", gate.X(), []int{1, 2}},
+		{"too large", gate.Swap(2, 0, 1), []int{1}},
+		{"wrong shape", &matrix.Matrix{Rows: 1, Cols: 4, Data: gate.X().Data}, []int{1}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			qb := qubit.From("100")
+			before := qb.Clone()
+			defer func() {
+				if recover() == nil {
+					t.Error("expected panic for invalid gate size")
+				}
+				if !qb.Equal(before) {
+					t.Error("invalid gate changed the state")
+				}
+			}()
+			qb.MC(tc.g, []int{0}, tc.target)
+		})
 	}
 }
 
