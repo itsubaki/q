@@ -541,11 +541,9 @@ func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
 }
 
 // MC applies g jointly to target when all control qubits are one.
-// The first target is the most significant bit of g.
 // g must be a 2^k x 2^k unitary matrix, where k is len(target).
 func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
 	n, k := q.NumQubits(), len(target)
-	dim := 1 << k
 
 	var cmask int
 	for _, c := range control {
@@ -560,6 +558,7 @@ func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
 	}
 
 	// Map local basis indices to state-vector offsets in the given target order.
+	dim := 1 << k
 	offsets := make([]int, dim)
 	for j, t := range target {
 		bit := 1 << (n - 1 - t)
