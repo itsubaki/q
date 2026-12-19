@@ -304,21 +304,9 @@ func (q *Q) CU(theta, phi, lambda float64, control, target Qubit) *Q {
 	return q
 }
 
-// MCU applies U to target when all control qubits are one.
-func (q *Q) MCU(theta, phi, lambda float64, control []Qubit, target Qubit) *Q {
-	q.qb.MCU(theta, phi, lambda, Index(control...), target.Index())
-	return q
-}
-
 // CH applies the controlled-Hadamard gate.
 func (q *Q) CH(control, target Qubit) *Q {
 	q.qb.CH(control.Index(), target.Index())
-	return q
-}
-
-// MCH applies H to target when all control qubits are one.
-func (q *Q) MCH(control []Qubit, target Qubit) *Q {
-	q.qb.MCH(Index(control...), target.Index())
 	return q
 }
 
@@ -328,9 +316,59 @@ func (q *Q) CX(control, target Qubit) *Q {
 	return q
 }
 
+// CZ applies the controlled-Z gate.
+func (q *Q) CZ(control, target Qubit) *Q {
+	q.qb.CZ(control.Index(), target.Index())
+	return q
+}
+
+// CR applies the controlled-R gate.
+func (q *Q) CR(theta float64, control, target Qubit) *Q {
+	q.qb.CR(theta, control.Index(), target.Index())
+	return q
+}
+
+// MC applies g jointly to target when all control qubits are one.
+// The first target is the most significant bit of g.
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
+func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
+	q.qb.MC(g, Index(control...), Index(target...))
+	return q
+}
+
+// MCU applies U to target when all control qubits are one.
+func (q *Q) MCU(theta, phi, lambda float64, control []Qubit, target Qubit) *Q {
+	q.qb.MCU(theta, phi, lambda, Index(control...), target.Index())
+	return q
+}
+
+// MCX flips target when all control qubits are one.
+func (q *Q) MCX(control []Qubit, target Qubit) *Q {
+	q.qb.MCX(Index(control...), target.Index())
+	return q
+}
+
+// MCH applies H to target when all control qubits are one.
+func (q *Q) MCH(control []Qubit, target Qubit) *Q {
+	q.qb.MCH(Index(control...), target.Index())
+	return q
+}
+
+// MCZ applies Z to target when all control qubits are one.
+func (q *Q) MCZ(control []Qubit, target Qubit) *Q {
+	q.qb.MCZ(Index(control...), target.Index())
+	return q
+}
+
+// MCR applies R to target when all control qubits are one.
+func (q *Q) MCR(theta float64, control []Qubit, target Qubit) *Q {
+	q.qb.MCR(theta, Index(control...), target.Index())
+	return q
+}
+
 // CNOT applies the CNOT gate.
 func (q *Q) CNOT(control, target Qubit) *Q {
-	return q.CX(control, target)
+	return q.MCX([]Qubit{control}, target)
 }
 
 // CCNOT applies the CCNOT gate.
@@ -343,47 +381,14 @@ func (q *Q) CCCNOT(control0, control1, control2, target Qubit) *Q {
 	return q.MCX([]Qubit{control0, control1, control2}, target)
 }
 
-// MCX flips target when all control qubits are one.
-func (q *Q) MCX(control []Qubit, target Qubit) *Q {
-	q.qb.MCX(Index(control...), target.Index())
-	return q
-}
-
-// CZ applies the controlled-Z gate.
-func (q *Q) CZ(control, target Qubit) *Q {
-	q.qb.CZ(control.Index(), target.Index())
-	return q
-}
-
 // CCZ applies the CCZ gate with two controls.
 func (q *Q) CCZ(control0, control1, target Qubit) *Q {
 	return q.MCZ([]Qubit{control0, control1}, target)
 }
 
-// MCZ applies Z to target when all control qubits are one.
-func (q *Q) MCZ(control []Qubit, target Qubit) *Q {
-	q.qb.MCZ(Index(control...), target.Index())
-	return q
-}
-
-// CR applies the controlled-R gate.
-func (q *Q) CR(theta float64, control, target Qubit) *Q {
-	q.qb.CR(theta, control.Index(), target.Index())
-	return q
-}
-
-// MCR applies R to target when all control qubits are one.
-func (q *Q) MCR(theta float64, control []Qubit, target Qubit) *Q {
-	q.qb.MCR(theta, Index(control...), target.Index())
-	return q
-}
-
-// MC applies g jointly to target when all control qubits are one.
-// The first target is the most significant bit of g.
-// g must be a 2^k x 2^k unitary matrix, where k is len(target).
-func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
-	q.qb.MC(g, Index(control...), Index(target...))
-	return q
+// CCCZ applies the CCCZ gate with three controls.
+func (q *Q) CCCZ(control0, control1, control2, target Qubit) *Q {
+	return q.MCZ([]Qubit{control0, control1, control2}, target)
 }
 
 // Swap applies the swap gate.

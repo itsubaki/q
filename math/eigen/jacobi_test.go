@@ -17,8 +17,14 @@ func Example_sqrt() {
 		[]complex128{1, 0},
 	)
 
-	v, d := eigen.MustJacobi(x, 10)
-	d.Fdiag(func(v complex128) complex128 { return cmplx.Pow(v, 0.5) })
+	v, d, err := eigen.Jacobi(x, 10)
+	if err != nil {
+		panic(err)
+	}
+
+	d.Fdiag(func(v complex128) complex128 {
+		return cmplx.Pow(v, 0.5)
+	})
 
 	sqrtx := matrix.MatMul(v, d, v.Dagger())
 	for _, row := range sqrtx.Seq2() {
@@ -376,9 +382,12 @@ func TestJacobi_scale(t *testing.T) {
 			[]complex128{-2i, -1},
 		)
 
-		v, d := eigen.MustJacobi(a.Mul(complex(c.scale, 0)), 10)
-		scaled := d.Mul(complex(1/c.scale, 0))
+		v, d, err := eigen.Jacobi(a.Mul(complex(c.scale, 0)), 10)
+		if err != nil {
+			t.Fatal(err)
+		}
 
+		scaled := d.Mul(complex(1/c.scale, 0))
 		if !scaled.Equal(c.want, 1e-14) {
 			t.Errorf("scale=%v, got=%v, want=%v", c.scale, scaled, c.want)
 		}

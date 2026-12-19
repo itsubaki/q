@@ -15,12 +15,15 @@ import (
 )
 
 func Example_channel() {
-	p, post := density.New(qubit.One()).
+	p, post, err := density.New(qubit.One()).
 		AmplitudeDamping(0.9).
 		BitFlip(0.5).
 		Measure(observable.Projector(
 			qubit.Zero(),
 		))
+	if err != nil {
+		panic(err)
+	}
 
 	fmt.Printf("%.4f\n", p)
 	for _, r := range post.Seq2() {
@@ -42,9 +45,13 @@ func Example_composeFunc() {
 	rho := density.New(qubit.Ones(2)).
 		ApplyChannelFunc(composed)
 
-	p, _ := rho.Measure(observable.Projector(
+	p, _, err := rho.Measure(observable.Projector(
 		qubit.Zeros(2),
 	))
+	if err != nil {
+		panic(err)
+	}
+
 	fmt.Printf("%.4f\n", p)
 
 	// Output:
@@ -121,7 +128,10 @@ func ExampleDensityMatrix_Measure() {
 		qubit.From("10"),
 		qubit.From("11"),
 	} {
-		p, post := rho.Measure(observable.Projector(qb))
+		p, post, err := rho.Measure(observable.Projector(qb))
+		if err != nil {
+			panic(err)
+		}
 
 		fmt.Printf("%v: %.2f\n", qb.BinaryString(), p)
 		for _, r := range post.Seq2() {
@@ -217,7 +227,11 @@ func ExampleDensityMatrix_Depolarizing() {
 		qubit.Zero(),
 		qubit.One(),
 	} {
-		p, _ := s.Measure(observable.Projector(qb))
+		p, _, err := s.Measure(observable.Projector(qb))
+		if err != nil {
+			panic(err)
+		}
+
 		fmt.Printf("%.2f\n", p)
 	}
 
@@ -234,7 +248,11 @@ func ExampleDensityMatrix_BitFlip() {
 		qubit.Zero(),
 		qubit.One(),
 	} {
-		p, _ := s.Measure(observable.Projector(qb))
+		p, _, err := s.Measure(observable.Projector(qb))
+		if err != nil {
+			panic(err)
+		}
+
 		fmt.Printf("%.2f\n", p)
 	}
 
@@ -251,7 +269,11 @@ func ExampleDensityMatrix_BitPhaseFlip() {
 		qubit.Plus(),
 		qubit.Minus(),
 	} {
-		p, _ := s.Measure(observable.Projector(qb))
+		p, _, err := s.Measure(observable.Projector(qb))
+		if err != nil {
+			panic(err)
+		}
+
 		fmt.Printf("%.2f\n", p)
 	}
 
@@ -268,7 +290,11 @@ func ExampleDensityMatrix_PhaseFlip() {
 		qubit.Plus(),
 		qubit.Minus(),
 	} {
-		p, _ := s.Measure(observable.Projector(qb))
+		p, _, err := s.Measure(observable.Projector(qb))
+		if err != nil {
+			panic(err)
+		}
+
 		fmt.Printf("%.2f\n", p)
 	}
 
@@ -286,9 +312,24 @@ func ExampleDensityMatrix_VonNeumannEntropy() {
 	s0 := rho.TraceOut(1)
 	s1 := rho.TraceOut(0)
 
-	fmt.Println(epsilon.IsZeroF64(rho.VonNeumannEntropy()))
-	fmt.Println(epsilon.IsOneF64(s0.VonNeumannEntropy()))
-	fmt.Println(epsilon.IsOneF64(s1.VonNeumannEntropy()))
+	h0, err := rho.VonNeumannEntropy()
+	if err != nil {
+		panic(err)
+	}
+
+	h1, err := s0.VonNeumannEntropy()
+	if err != nil {
+		panic(err)
+	}
+
+	h2, err := s1.VonNeumannEntropy()
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Println(epsilon.IsZeroF64(h0))
+	fmt.Println(epsilon.IsOneF64(h1))
+	fmt.Println(epsilon.IsOneF64(h2))
 
 	// Output:
 	// true
@@ -298,7 +339,10 @@ func ExampleDensityMatrix_VonNeumannEntropy() {
 
 func ExampleDensityMatrix_Sqrt() {
 	rho := density.New(qubit.Zero()).BitFlip(0.25)
-	root := rho.Sqrt()
+	root, err := rho.Sqrt()
+	if err != nil {
+		panic(err)
+	}
 
 	fmt.Printf("%.4f %.4f\n", real(root.At(0, 0)), real(root.At(1, 1)))
 
@@ -310,7 +354,12 @@ func ExampleDensityMatrix_Fidelity() {
 	rho := density.New(qubit.Zero())
 	sigma := density.New(qubit.Plus())
 
-	fmt.Printf("%.4f\n", rho.Fidelity(sigma))
+	fidelity, err := rho.Fidelity(sigma)
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Printf("%.4f\n", fidelity)
 
 	// Output:
 	// 0.7071
@@ -320,7 +369,12 @@ func ExampleDensityMatrix_FidelitySquared() {
 	rho := density.New(qubit.Zero())
 	sigma := density.New(qubit.Plus())
 
-	fmt.Printf("%.4f\n", rho.FidelitySquared(sigma))
+	fidelity, err := rho.FidelitySquared(sigma)
+	if err != nil {
+		panic(err)
+	}
+
+	fmt.Printf("%.4f\n", fidelity)
 
 	// Output:
 	// 0.5000
@@ -360,10 +414,12 @@ func TestNewMixed(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		p, _ := density.NewMixed(c.s).
-			Measure(observable.Projector(
-				qubit.Zero(),
-			))
+		p, _, err := density.NewMixed(c.s).Measure(observable.Projector(
+			qubit.Zero(),
+		))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(p, c.want) {
 			t.Errorf("got=%v, want=%v", p, c.want)
@@ -555,9 +611,12 @@ func TestDensityMatrix_Apply(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, _ := density.NewMixed(c.s).
+		got, _, err := density.NewMixed(c.s).
 			Apply(c.u).
 			Measure(observable.Projector(c.m))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Fail()
@@ -846,11 +905,12 @@ func TestDensityMatrix_ApplyChannelFunc(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, _ := density.New(qubit.Zero()).
+		got, _, err := density.New(qubit.Zero()).
 			ApplyChannelFunc(c.channelFunc...).
-			Measure(observable.Projector(
-				qubit.Zero(),
-			))
+			Measure(observable.Projector(qubit.Zero()))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got=%v, want=%v", got, c.want)
@@ -920,11 +980,12 @@ func TestDensityMatrix_ApplyKraus(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, _ := density.New(qubit.Zero()).
+		got, _, err := density.New(qubit.Zero()).
 			ApplyKraus(c.kraus...).
-			Measure(observable.Projector(
-				qubit.Zero(),
-			))
+			Measure(observable.Projector(qubit.Zero()))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got=%v, want=%v", got, c.want)
@@ -987,9 +1048,10 @@ func TestDensityMatrix_Flip(t *testing.T) {
 		s := density.New(c.s).Flip(c.p, c.g, c.qb)
 
 		for _, m := range c.m {
-			p, _ := s.Measure(observable.Projector(
-				m.q,
-			))
+			p, _, err := s.Measure(observable.Projector(m.q))
+			if err != nil {
+				t.Fatal(err)
+			}
 
 			if !epsilon.IsCloseF64(p, m.p) {
 				t.Errorf("got=%v, want=%v", p, m.p)
@@ -1037,9 +1099,12 @@ func TestDensityMatrix_AmplitudeDamping(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		p, _ := density.New(c.q).
+		p, _, err := density.New(c.q).
 			AmplitudeDamping(c.gamma, c.qb).
 			Measure(observable.Projector(c.m))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(p, c.p) {
 			t.Errorf("got=%v, want=%v", p, c.p)
@@ -1105,11 +1170,12 @@ func TestDensityMatrix_PhaseDamping(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, _ := density.New(c.qubit).
+		got, _, err := density.New(c.qubit).
 			PhaseDamping(c.g, 0).
-			Measure(observable.Projector(
-				c.m,
-			))
+			Measure(observable.Projector(c.m))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got %v, want %v", got, c.want)
@@ -1201,11 +1267,12 @@ func TestDensityMatrix_Pauli(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, _ := density.New(c.qubit).
+		got, _, err := density.New(c.qubit).
 			Pauli(c.pX, c.pY, c.pZ, 0).
-			Measure(observable.Projector(
-				c.m,
-			))
+			Measure(observable.Projector(c.m))
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("got %v, want %v", got, c.want)
@@ -1271,26 +1338,42 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		if got := c.rho.TraceDistance(c.rho); !epsilon.IsZeroF64(got) {
-			t.Errorf("case %d: TraceDistance(rho, rho)=%v, want=0", i, got)
+		d0, err := c.rho.TraceDistance(c.rho)
+		if err != nil {
+			t.Fatal(err)
 		}
 
-		if got := c.sigma.TraceDistance(c.sigma); !epsilon.IsZeroF64(got) {
-			t.Errorf("case %d: TraceDistance(sigma, sigma)=%v, want=0", i, got)
+		if !epsilon.IsZeroF64(d0) {
+			t.Errorf("case %d: TraceDistance(rho, rho)=%v, want=0", i, d0)
 		}
 
-		gotAB := c.rho.TraceDistance(c.sigma)
-		if !epsilon.IsCloseF64(gotAB, c.want) {
-			t.Errorf("case %d: TraceDistance(rho, sigma)=%v, want=%v", i, gotAB, c.want)
+		d1, err := c.sigma.TraceDistance(c.sigma)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsZeroF64(d1) {
+			t.Errorf("case %d: TraceDistance(sigma, sigma)=%v, want=0", i, d1)
 		}
 
-		gotBA := c.sigma.TraceDistance(c.rho)
-		if !epsilon.IsCloseF64(gotBA, c.want) {
-			t.Errorf("case %d: TraceDistance(sigma, rho)=%v, want=%v", i, gotBA, c.want)
+		dAB, err := c.rho.TraceDistance(c.sigma)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsCloseF64(dAB, c.want) {
+			t.Errorf("case %d: TraceDistance(rho, sigma)=%v, want=%v", i, dAB, c.want)
 		}
 
-		if !epsilon.IsCloseF64(gotAB, gotBA) {
-			t.Errorf("case %d: gotAB=%v, gotBA=%v", i, gotAB, gotBA)
+		dBA, err := c.sigma.TraceDistance(c.rho)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !epsilon.IsCloseF64(dBA, c.want) {
+			t.Errorf("case %d: TraceDistance(sigma, rho)=%v, want=%v", i, dBA, c.want)
+		}
+
+		if !epsilon.IsCloseF64(dAB, dBA) {
+			t.Errorf("case %d: gotAB=%v, gotBA=%v", i, dAB, dBA)
 		}
 	}
 }
@@ -1313,7 +1396,10 @@ func TestSqrt_smallEigenvalues(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		root := c.rho.Sqrt(c.tol...)
+		root, err := c.rho.Sqrt(c.tol...)
+		if err != nil {
+			t.Fatal(err)
+		}
 
 		if got := root.At(1, 1); !epsilon.IsClose(got, c.want, 1e-12) {
 			t.Errorf("got=%v, want=%v", got, c.want)
@@ -1418,24 +1504,44 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := c.rho.Fidelity(c.rho); !epsilon.IsOneF64(got) {
-			t.Errorf("%s: Fidelity(rho, rho)=%v, want=1", c.name, got)
+		f0, err := c.rho.Fidelity(c.rho)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsOneF64(f0) {
+			t.Errorf("%s: Fidelity(rho, rho)=%v, want=1", c.name, f0)
 		}
 
-		if got := c.sigma.Fidelity(c.sigma); !epsilon.IsOneF64(got) {
-			t.Errorf("%s: Fidelity(sigma, sigma)=%v, want=1", c.name, got)
+		f1, err := c.sigma.Fidelity(c.sigma)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsOneF64(f1) {
+			t.Errorf("%s: Fidelity(sigma, sigma)=%v, want=1", c.name, f1)
 		}
 
-		if got := c.rho.Fidelity(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-15, 1e-12) {
-			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, got, c.want)
+		f2, err := c.rho.Fidelity(c.sigma, c.tol...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsCloseF64(f2, c.want, 1e-15, 1e-12) {
+			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, f2, c.want)
 		}
 
-		if got := c.sigma.Fidelity(c.rho, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-15, 1e-12) {
-			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, got, c.want)
+		f3, err := c.sigma.Fidelity(c.rho, c.tol...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsCloseF64(f3, c.want, 1e-15, 1e-12) {
+			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, f3, c.want)
 		}
 
-		if got := c.rho.FidelitySquared(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.wantSquared, 1e-22, 1e-12) {
-			t.Errorf("%s: F²(rho, sigma)=%v, want=%v", c.name, got, c.wantSquared)
+		f4, err := c.rho.FidelitySquared(c.sigma, c.tol...)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !epsilon.IsCloseF64(f4, c.wantSquared, 1e-22, 1e-12) {
+			t.Errorf("%s: F²(rho, sigma)=%v, want=%v", c.name, f4, c.wantSquared)
 		}
 	}
 }
@@ -1511,9 +1617,12 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		rho := density.NewMixed(c.s)
+		got, err := density.NewMixed(c.s).VonNeumannEntropy()
+		if err != nil {
+			t.Fatal(err)
+		}
 
-		if got := rho.VonNeumannEntropy(); !epsilon.IsCloseF64(got, c.want, 1e-12) {
+		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("got=%v, want=%v", got, c.want)
 		}
 	}
@@ -1740,7 +1849,12 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if got := c.rho.RelativeEntropy(c.sigma, c.tol...); !epsilon.IsCloseF64(got, c.want, 1e-12) {
+		got, err := c.rho.RelativeEntropy(c.sigma, c.tol...)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -1824,7 +1938,11 @@ func TestDensityMatrix_Measure(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		p, post := c.rho.Measure(c.projector, 0)
+		p, post, err := c.rho.Measure(c.projector, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+
 		if !epsilon.IsCloseF64(p, c.wantProbability, 0, c.rtol) {
 			t.Errorf("%s: p=%v, want=%v", c.name, p, c.wantProbability)
 		}

@@ -397,6 +397,59 @@ func (q *Qubit) CR(theta float64, control, target int) *Qubit {
 	return q.MCR(theta, []int{control}, target)
 }
 
+// MC applies g jointly to target when all control qubits are one.
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
+func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
+	n, k := q.NumQubits(), len(target)
+
+	var cmask int
+	for _, c := range control {
+		bit := 1 << (n - 1 - c)
+		cmask |= bit
+	}
+
+	var tmask int
+	for _, t := range target {
+		bit := 1 << (n - 1 - t)
+		tmask |= bit
+	}
+
+	// Map local basis indices to state-vector offsets in the given target order.
+	dim := 1 << k
+	offsets := make([]int, dim)
+	for j, t := range target {
+		bit := 1 << (n - 1 - t)
+		for i := range dim {
+			if i&(1<<(k-1-j)) != 0 {
+				offsets[i] |= bit
+			}
+		}
+	}
+
+	input := make([]complex128, dim)
+	for base := range q.Dim() {
+		if base&tmask != 0 || base&cmask != cmask {
+			continue
+		}
+
+		// Save the entire block before writing any output amplitudes.
+		for i, offset := range offsets {
+			input[i] = q.state.Data[base|offset]
+		}
+
+		for row, offset := range offsets {
+			var sum complex128
+			for col := range dim {
+				sum += g.Data[row*dim+col] * input[col]
+			}
+
+			q.state.Data[base|offset] = sum
+		}
+	}
+
+	return q
+}
+
 // MCU applies U to target when all control qubits are one.
 func (q *Qubit) MCU(theta, phi, lambda float64, control []int, target int) *Qubit {
 	n := q.NumQubits()
@@ -534,59 +587,6 @@ func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
 
 		if (i & tmask) == tmask {
 			q.state.Data[i] *= phase
-		}
-	}
-
-	return q
-}
-
-// MC applies g jointly to target when all control qubits are one.
-// g must be a 2^k x 2^k unitary matrix, where k is len(target).
-func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
-	n, k := q.NumQubits(), len(target)
-
-	var cmask int
-	for _, c := range control {
-		bit := 1 << (n - 1 - c)
-		cmask |= bit
-	}
-
-	var tmask int
-	for _, t := range target {
-		bit := 1 << (n - 1 - t)
-		tmask |= bit
-	}
-
-	// Map local basis indices to state-vector offsets in the given target order.
-	dim := 1 << k
-	offsets := make([]int, dim)
-	for j, t := range target {
-		bit := 1 << (n - 1 - t)
-		for i := range dim {
-			if i&(1<<(k-1-j)) != 0 {
-				offsets[i] |= bit
-			}
-		}
-	}
-
-	input := make([]complex128, dim)
-	for base := range q.Dim() {
-		if base&tmask != 0 || base&cmask != cmask {
-			continue
-		}
-
-		// Save the entire block before writing any output amplitudes.
-		for i, offset := range offsets {
-			input[i] = q.state.Data[base|offset]
-		}
-
-		for row, offset := range offsets {
-			var sum complex128
-			for col := range dim {
-				sum += g.Data[row*dim+col] * input[col]
-			}
-
-			q.state.Data[base|offset] = sum
 		}
 	}
 
