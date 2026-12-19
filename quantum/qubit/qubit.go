@@ -300,7 +300,14 @@ func (q *Qubit) R(theta float64, idx int) *Qubit {
 
 // S applies the S gate.
 func (q *Qubit) S(idx int) *Qubit {
-	return q.R(math.Pi/2, idx)
+	stride := 1 << (q.NumQubits() - 1 - idx)
+	for i := 0; i < q.Dim(); i += 2 * stride {
+		for j := range stride {
+			q.state.Data[i+j+stride] *= 1i
+		}
+	}
+
+	return q
 }
 
 // T applies the T gate.

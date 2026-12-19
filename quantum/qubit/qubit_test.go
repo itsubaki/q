@@ -1019,6 +1019,41 @@ func TestU_largeAngles(t *testing.T) {
 	}
 }
 
+func TestS(t *testing.T) {
+	cases := []struct {
+		name        string
+		in          *qubit.Qubit
+		idx         int
+		want        *qubit.Qubit
+		wantSquared *qubit.Qubit
+	}{
+		{
+			name:        "plus state",
+			in:          qubit.Plus(),
+			idx:         0,
+			want:        qubit.Plus().Apply(gate.S()),
+			wantSquared: qubit.Plus().Z(0),
+		},
+		{
+			name:        "second qubit",
+			in:          qubit.Pluses(2),
+			idx:         1,
+			want:        qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
+			wantSquared: qubit.Pluses(2).Z(1),
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.in.S(c.idx); !got.Equal(c.want, 0) {
+			t.Errorf("%s: S got=%v, want=%v", c.name, got, c.want)
+		}
+
+		if got := c.in.S(c.idx); !got.Equal(c.wantSquared, 0) {
+			t.Errorf("%s: S² got=%v, want=%v", c.name, got, c.wantSquared)
+		}
+	}
+}
+
 func TestNormalize(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
