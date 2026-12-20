@@ -381,42 +381,96 @@ func TestSwap(t *testing.T) {
 
 func TestC(t *testing.T) {
 	cases := []struct {
-		in, want *matrix.Matrix
+		in   *matrix.Matrix
+		want *matrix.Matrix
 	}{
-		{gate.C(gate.I(), 2, 0, 1), gate.I(2)},
-		{gate.C(gate.X(), 2, 0, 1), gate.CNOT(2, 0, 1)},
-		{gate.C(gate.Z(), 2, 0, 1), gate.CZ(2, 0, 1)},
-		{gate.C(gate.S(), 2, 0, 1), gate.CS(2, 0, 1)},
-		{gate.C(gate.R(gate.Theta(4)), 2, 0, 1), gate.CR(gate.Theta(4), 2, 0, 1)},
-		{gate.C(gate.X(), 3, 0, 2), gate.CNOT(3, 0, 2)},
-		{gate.C(gate.X(), 3, 0, 1), gate.CNOT(3, 0, 1)},
-		{gate.C(gate.X(), 3, 1, 0), gate.CNOT(3, 1, 0)},
-		{gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0), gate.CNOT(3, 1, 0)},
+		{
+			in:   gate.C(gate.I(), 2, 0, 1),
+			want: gate.I(2),
+		},
+		{
+			in:   gate.C(gate.X(), 2, 0, 1),
+			want: gate.CNOT(2, 0, 1),
+		},
+		{
+			in:   gate.CNOT(3, 2, 0),
+			want: gate.CX(3, 2, 0),
+		},
+		{
+			in:   gate.C(gate.Z(), 2, 0, 1),
+			want: gate.CZ(2, 0, 1),
+		},
+		{
+			in:   gate.C(gate.S(), 2, 0, 1),
+			want: gate.CS(2, 0, 1),
+		},
+		{
+			in:   gate.C(gate.R(gate.Theta(4)), 2, 0, 1),
+			want: gate.CR(gate.Theta(4), 2, 0, 1),
+		},
+		{
+			in:   gate.C(gate.X(), 3, 0, 2),
+			want: gate.CNOT(3, 0, 2),
+		},
+		{
+			in:   gate.C(gate.X(), 3, 0, 1),
+			want: gate.CNOT(3, 0, 1),
+		},
+		{
+			in:   gate.C(gate.X(), 3, 1, 0),
+			want: gate.CNOT(3, 1, 0),
+		},
+		{
+			in:   gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0),
+			want: gate.CNOT(3, 1, 0),
+		},
 	}
 
 	for _, c := range cases {
 		if !c.in.Equal(c.want) {
-			t.Fail()
+			t.Errorf("got=%v, want=%v", c.in, c.want)
 		}
 	}
 }
 
-func TestControlled(t *testing.T) {
+func TestMC(t *testing.T) {
 	cases := []struct {
-		in, want *matrix.Matrix
+		in   *matrix.Matrix
+		want *matrix.Matrix
 	}{
-		{gate.Controlled(gate.I(), 2, []int{0}, 1), gate.I(2)},
-		{gate.Controlled(gate.X(), 3, []int{1, 2}, 0), gate.CCNOT(3, 1, 2, 0)},
-		{gate.Controlled(gate.X(), 3, []int{2, 1}, 0), gate.CCNOT(3, 2, 1, 0)},
-		{gate.Controlled(gate.X(), 3, []int{0, 2}, 1), gate.CCNOT(3, 0, 2, 1)},
-		{gate.Controlled(gate.X(), 3, []int{2, 0}, 1), gate.CCNOT(3, 2, 0, 1)},
-		{gate.Controlled(gate.X(), 3, []int{0, 1}, 2), gate.CCNOT(3, 0, 1, 2)},
-		{gate.Controlled(gate.X(), 3, []int{1, 0}, 2), gate.CCNOT(3, 1, 0, 2)},
+		{
+			in:   gate.MC(gate.I(), 2, []int{0}, 1),
+			want: gate.I(2),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{1, 2}, 0),
+			want: gate.CCNOT(3, 1, 2, 0),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{2, 1}, 0),
+			want: gate.CCNOT(3, 2, 1, 0),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{0, 2}, 1),
+			want: gate.CCNOT(3, 0, 2, 1),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{2, 0}, 1),
+			want: gate.CCNOT(3, 2, 0, 1),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{0, 1}, 2),
+			want: gate.CCNOT(3, 0, 1, 2),
+		},
+		{
+			in:   gate.MC(gate.X(), 3, []int{1, 0}, 2),
+			want: gate.CCNOT(3, 1, 0, 2),
+		},
 	}
 
 	for _, c := range cases {
 		if !c.in.Equal(c.want) {
-			t.Fail()
+			t.Errorf("got=%v, want=%v", c.in, c.want)
 		}
 	}
 }
@@ -448,30 +502,78 @@ func TestIsUnitary(t *testing.T) {
 		in   *matrix.Matrix
 		want bool
 	}{
-		{gate.I(), true},
-		{gate.H(), true},
-		{gate.X(), true},
-		{gate.Y(), true},
-		{gate.Z(), true},
-		{gate.U(1, 2, 3), true},
-		{gate.R(gate.Theta(4)), true},
-		{gate.RX(1.23), true},
-		{gate.RY(1.23), true},
-		{gate.RZ(1.23), true},
-		{gate.ControlledS(2, []int{0}, 1), true},
-		{gate.ControlledR(gate.Theta(4), 2, []int{0}, 1), true},
-		{gate.CS(2, 0, 1), true},
-		{gate.CR(gate.Theta(4), 2, 0, 1), true},
-		{gate.QFT(2), true},
-		{gate.New(
-			[]complex128{1, 2},
-			[]complex128{3, 4},
-		), false},
+		{
+			in:   gate.I(),
+			want: true,
+		},
+		{
+			in:   gate.H(),
+			want: true,
+		},
+		{
+			in:   gate.X(),
+			want: true,
+		},
+		{
+			in:   gate.Y(),
+			want: true,
+		},
+		{
+			in:   gate.Z(),
+			want: true,
+		},
+		{
+			in:   gate.U(1, 2, 3),
+			want: true,
+		},
+		{
+			in:   gate.R(gate.Theta(4)),
+			want: true,
+		},
+		{
+			in:   gate.RX(1.23),
+			want: true,
+		},
+		{
+			in:   gate.RY(1.23),
+			want: true,
+		},
+		{
+			in:   gate.RZ(1.23),
+			want: true,
+		},
+		{
+			in:   gate.MCS(2, []int{0}, 1),
+			want: true,
+		},
+		{
+			in:   gate.MCR(gate.Theta(4), 2, []int{0}, 1),
+			want: true,
+		},
+		{
+			in:   gate.CS(2, 0, 1),
+			want: true,
+		},
+		{
+			in:   gate.CR(gate.Theta(4), 2, 0, 1),
+			want: true,
+		},
+		{
+			in:   gate.QFT(2),
+			want: true,
+		},
+		{
+			in: gate.New(
+				[]complex128{1, 2},
+				[]complex128{3, 4},
+			),
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsUnitary() != c.want {
-			t.Fail()
+		if got := c.in.IsUnitary(); got != c.want {
+			t.Errorf("IsUnitary(%v): got=%v, want=%v", c.in, got, c.want)
 		}
 	}
 }
@@ -558,7 +660,7 @@ func TestMultiQubitGate(t *testing.T) {
 			}(),
 		},
 		{
-			in: gate.ControlledNot(2, []int{0}, 1),
+			in: gate.MCX(2, []int{0}, 1),
 			want: func() *matrix.Matrix {
 				g0 := matrix.TensorProduct(gate.I().Add(gate.Z()), gate.I())
 				g1 := matrix.TensorProduct(gate.I().Sub(gate.Z()), gate.X())
