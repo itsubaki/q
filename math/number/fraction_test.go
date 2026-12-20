@@ -10,6 +10,15 @@ import (
 	"github.com/itsubaki/q/math/number"
 )
 
+func ExampleContinuedFraction() {
+	cf := number.ContinuedFraction(0.8125)
+	s, r, d := number.Convergent(cf)
+	fmt.Printf("%v %v/%v=%v\n", cf, s, r, d)
+
+	// Output:
+	// [0 1 4 3] 13/16=0.8125
+}
+
 func ExampleContinuedFraction_tol() {
 	m := 0.39031982421875
 	cf := number.ContinuedFraction(m, 1e-5)
@@ -21,15 +30,6 @@ func ExampleContinuedFraction_tol() {
 	// Output:
 	// [0 2 1 1 3 1 1 7 3 1 1 1 4]
 	// 6395/16384=0.39031982421875
-}
-
-func ExampleContinuedFraction() {
-	cf := number.ContinuedFraction(0.8125)
-	s, r, d := number.Convergent(cf)
-	fmt.Printf("%v %v/%v=%v\n", cf, s, r, d)
-
-	// Output:
-	// [0 1 4 3] 13/16=0.8125
 }
 
 func ExampleConvergent() {

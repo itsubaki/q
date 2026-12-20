@@ -215,8 +215,9 @@ func TestTensorProductN(t *testing.T) {
 
 func TestVector_Equal(t *testing.T) {
 	cases := []struct {
-		v0, v1 *vector.Vector
-		want   bool
+		v0   *vector.Vector
+		v1   *vector.Vector
+		want bool
 	}{
 		{
 			v0:   vector.New(1, 2),

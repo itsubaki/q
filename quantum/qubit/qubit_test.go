@@ -82,10 +82,8 @@ func ExampleQubit_OuterProduct() {
 
 func ExampleQubit_G() {
 	qb := qubit.Zeros(2)
-
 	h := gate.H()
 	cx := gate.CNOT(2, 0, 1)
-
 	qb.G(h, 0).Apply(cx)
 
 	for _, s := range qb.State() {
@@ -355,7 +353,6 @@ func ExampleQubit_CR() {
 
 func ExampleQubit_MC() {
 	qb := qubit.From("+10")
-
 	qb.MC(
 		gate.Swap(2, 0, 1),
 		[]int{0},
@@ -1207,7 +1204,11 @@ func TestQubit_Measure(t *testing.T) {
 			in:     qubit.Pluses(3),
 			random: []float64{0.25, 0.75, 0.25},
 			want: want{
-				Outcomes: []*qubit.Qubit{qubit.Zero(), qubit.One(), qubit.Zero()},
+				Outcomes: []*qubit.Qubit{
+					qubit.Zero(),
+					qubit.One(),
+					qubit.Zero(),
+				},
 				States: []*qubit.Qubit{
 					qubit.From("0++"),
 					qubit.From("01+"),
@@ -1247,7 +1248,6 @@ func TestQubit_Measure(t *testing.T) {
 	for _, c := range cases {
 		for i, r := range c.random {
 			c.in.SetRand(func() float64 { return r })
-
 			if got := c.in.Measure(i); !got.Equal(c.want.Outcomes[i]) {
 				t.Errorf("%s: measure(%d)=%v, want=%v", c.name, i, got, c.want.Outcomes[i])
 			}

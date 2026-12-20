@@ -9,44 +9,22 @@ import (
 )
 
 func TestPauli(t *testing.T) {
-	cases := []struct {
-		s string
-	}{
-		{
-			s: "I",
-		},
-		{
-			s: "X",
-		},
-		{
-			s: "Y",
-		},
-		{
-			s: "Z",
-		},
-		{
-			s: "IX",
-		},
-		{
-			s: "IY",
-		},
-		{
-			s: "IZ",
-		},
-		{
-			s: "XIZ",
-		},
-		{
-			s: "YIZ",
-		},
-		{
-			s: "ZIZ",
-		},
+	cases := []string{
+		"I",
+		"X",
+		"Y",
+		"Z",
+		"IX",
+		"IY",
+		"IZ",
+		"XIZ",
+		"YIZ",
+		"ZIZ",
 	}
 
-	for _, c := range cases {
-		if !observable.Pauli(c.s).IsHermitian() {
-			t.Errorf("observable.Pauli(%s) is not Hermitian", c.s)
+	for _, s := range cases {
+		if !observable.Pauli(s).IsHermitian() {
+			t.Errorf("observable.Pauli(%s) is not Hermitian", s)
 		}
 	}
 }

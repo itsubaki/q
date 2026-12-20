@@ -196,9 +196,11 @@ func TestTheta(t *testing.T) {
 
 func TestU(t *testing.T) {
 	cases := []struct {
-		name               string
-		theta, phi, lambda float64
-		want               *matrix.Matrix
+		name   string
+		theta  float64
+		phi    float64
+		lambda float64
+		want   *matrix.Matrix
 	}{
 		{
 			name:   "identity",
@@ -655,7 +657,7 @@ func TestMC(t *testing.T) {
 	}
 }
 
-func TestMatrix_IsHermitian_gates(t *testing.T) {
+func TestMatrix_IsHermitian(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want bool
@@ -692,7 +694,7 @@ func TestMatrix_IsHermitian_gates(t *testing.T) {
 	}
 }
 
-func TestMatrix_IsUnitary_gates(t *testing.T) {
+func TestMatrix_IsUnitary(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want bool

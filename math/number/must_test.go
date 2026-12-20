@@ -15,6 +15,7 @@ func TestMust(t *testing.T) {
 
 func TestMust_panic(t *testing.T) {
 	want := errors.New("something went wrong")
+
 	defer func() {
 		got := recover()
 		if err, ok := got.(error); !ok || !errors.Is(err, want) {

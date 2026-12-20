@@ -10,7 +10,6 @@ import (
 
 func ExampleCoprime() {
 	p := rand.Coprime(15)
-
 	if slices.Contains([]int{2, 4, 7, 8, 11, 13, 14}, p) {
 		fmt.Println("found")
 	}

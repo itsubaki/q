@@ -372,7 +372,7 @@ func ExampleMatrix_TensorProduct() {
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]
 }
 
-func TestMatrix_Row_append(t *testing.T) {
+func TestMatrix_Row(t *testing.T) {
 	cases := []struct {
 		name string
 		m    *matrix.Matrix
