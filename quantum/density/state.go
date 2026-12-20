@@ -31,6 +31,7 @@ func Normalize(states []WeightedState) []WeightedState {
 			Probability: s.Probability / scale,
 			Qubit:       s.Qubit,
 		}
+
 		sum += out[i].Probability
 	}
 
