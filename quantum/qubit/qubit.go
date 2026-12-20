@@ -230,22 +230,6 @@ func (q *Qubit) I(idx int) *Qubit {
 	return q
 }
 
-// H applies H gate.
-func (q *Qubit) H(idx int) *Qubit {
-	sqrt2 := complex(1/math.Sqrt2, 0) // avoid runtime.complex128div
-
-	stride := 1 << (q.NumQubits() - 1 - idx)
-	for i := 0; i < q.Dim(); i += 2 * stride {
-		for j := range stride {
-			a, b := q.state.Data[i+j], q.state.Data[i+j+stride]
-			q.state.Data[i+j] = (a + b) * sqrt2
-			q.state.Data[i+j+stride] = (a - b) * sqrt2
-		}
-	}
-
-	return q
-}
-
 // X applies X gate.
 func (q *Qubit) X(idx int) *Qubit {
 	stride := 1 << (q.NumQubits() - 1 - idx)
@@ -278,6 +262,22 @@ func (q *Qubit) Z(idx int) *Qubit {
 	for i := 0; i < q.Dim(); i += 2 * stride {
 		for j := range stride {
 			q.state.Data[i+j+stride] *= -1
+		}
+	}
+
+	return q
+}
+
+// H applies H gate.
+func (q *Qubit) H(idx int) *Qubit {
+	sqrt2 := complex(1/math.Sqrt2, 0) // avoid runtime.complex128div
+
+	stride := 1 << (q.NumQubits() - 1 - idx)
+	for i := 0; i < q.Dim(); i += 2 * stride {
+		for j := range stride {
+			a, b := q.state.Data[i+j], q.state.Data[i+j+stride]
+			q.state.Data[i+j] = (a + b) * sqrt2
+			q.state.Data[i+j+stride] = (a - b) * sqrt2
 		}
 	}
 
@@ -377,11 +377,6 @@ func (q *Qubit) CU(theta, phi, lambda float64, control, target int) *Qubit {
 	return q.MCU(theta, phi, lambda, []int{control}, target)
 }
 
-// CH applies the controlled-H gate.
-func (q *Qubit) CH(control, target int) *Qubit {
-	return q.MCH([]int{control}, target)
-}
-
 // CX applies the controlled-X gate.
 func (q *Qubit) CX(control, target int) *Qubit {
 	return q.MCX([]int{control}, target)
@@ -392,62 +387,14 @@ func (q *Qubit) CZ(control, target int) *Qubit {
 	return q.MCZ([]int{control}, target)
 }
 
+// CH applies the controlled-H gate.
+func (q *Qubit) CH(control, target int) *Qubit {
+	return q.MCH([]int{control}, target)
+}
+
 // CR applies a controlled rotation gate.
 func (q *Qubit) CR(theta float64, control, target int) *Qubit {
 	return q.MCR(theta, []int{control}, target)
-}
-
-// MC applies g jointly to target when all control qubits are one.
-// g must be a 2^k x 2^k unitary matrix, where k is len(target).
-func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
-	n, k := q.NumQubits(), len(target)
-
-	var cmask int
-	for _, c := range control {
-		bit := 1 << (n - 1 - c)
-		cmask |= bit
-	}
-
-	var tmask int
-	for _, t := range target {
-		bit := 1 << (n - 1 - t)
-		tmask |= bit
-	}
-
-	// Map local basis indices to state-vector offsets in the given target order.
-	dim := 1 << k
-	offsets := make([]int, dim)
-	for j, t := range target {
-		bit := 1 << (n - 1 - t)
-		for i := range dim {
-			if i&(1<<(k-1-j)) != 0 {
-				offsets[i] |= bit
-			}
-		}
-	}
-
-	input := make([]complex128, dim)
-	for base := range q.Dim() {
-		if base&tmask != 0 || base&cmask != cmask {
-			continue
-		}
-
-		// Save the entire block before writing any output amplitudes.
-		for i, offset := range offsets {
-			input[i] = q.state.Data[base|offset]
-		}
-
-		for row, offset := range offsets {
-			var sum complex128
-			for col := range dim {
-				sum += g.Data[row*dim+col] * input[col]
-			}
-
-			q.state.Data[base|offset] = sum
-		}
-	}
-
-	return q
 }
 
 // MCU applies U to target when all control qubits are one.
@@ -480,36 +427,6 @@ func (q *Qubit) MCU(theta, phi, lambda float64, control []int, target int) *Qubi
 		a, b := q.state.Data[i], q.state.Data[j]
 		q.state.Data[i] = cos*a - e1*sin*b
 		q.state.Data[j] = e0*sin*a + e2*cos*b
-	}
-
-	return q
-}
-
-// MCH applies H to target when all control qubits are one.
-func (q *Qubit) MCH(control []int, target int) *Qubit {
-	n := q.NumQubits()
-
-	var cmask int
-	for _, c := range control {
-		cmask |= 1 << (n - 1 - c)
-	}
-	tmask := 1 << (n - 1 - target)
-
-	// iterate over all states
-	sqrt2 := complex(1/math.Sqrt2, 0)
-	for i := range q.Dim() {
-		if (i & cmask) != cmask {
-			continue
-		}
-
-		j := i ^ tmask
-		if i > j {
-			continue
-		}
-
-		a, b := q.state.Data[i], q.state.Data[j]
-		q.state.Data[i] = (a + b) * sqrt2
-		q.state.Data[j] = (a - b) * sqrt2
 	}
 
 	return q
@@ -568,6 +485,36 @@ func (q *Qubit) MCZ(control []int, target int) *Qubit {
 	return q
 }
 
+// MCH applies H to target when all control qubits are one.
+func (q *Qubit) MCH(control []int, target int) *Qubit {
+	n := q.NumQubits()
+
+	var cmask int
+	for _, c := range control {
+		cmask |= 1 << (n - 1 - c)
+	}
+	tmask := 1 << (n - 1 - target)
+
+	// iterate over all states
+	sqrt2 := complex(1/math.Sqrt2, 0)
+	for i := range q.Dim() {
+		if (i & cmask) != cmask {
+			continue
+		}
+
+		j := i ^ tmask
+		if i > j {
+			continue
+		}
+
+		a, b := q.state.Data[i], q.state.Data[j]
+		q.state.Data[i] = (a + b) * sqrt2
+		q.state.Data[j] = (a - b) * sqrt2
+	}
+
+	return q
+}
+
 // MCR applies R to target when all control qubits are one.
 func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
 	n := q.NumQubits()
@@ -587,6 +534,59 @@ func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
 
 		if (i & tmask) == tmask {
 			q.state.Data[i] *= phase
+		}
+	}
+
+	return q
+}
+
+// MC applies g jointly to target when all control qubits are one.
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
+func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
+	n, k := q.NumQubits(), len(target)
+
+	var cmask int
+	for _, c := range control {
+		bit := 1 << (n - 1 - c)
+		cmask |= bit
+	}
+
+	var tmask int
+	for _, t := range target {
+		bit := 1 << (n - 1 - t)
+		tmask |= bit
+	}
+
+	// Map local basis indices to state-vector offsets in the given target order.
+	dim := 1 << k
+	offsets := make([]int, dim)
+	for j, t := range target {
+		bit := 1 << (n - 1 - t)
+		for i := range dim {
+			if i&(1<<(k-1-j)) != 0 {
+				offsets[i] |= bit
+			}
+		}
+	}
+
+	input := make([]complex128, dim)
+	for base := range q.Dim() {
+		if base&tmask != 0 || base&cmask != cmask {
+			continue
+		}
+
+		// Save the entire block before writing any output amplitudes.
+		for i, offset := range offsets {
+			input[i] = q.state.Data[base|offset]
+		}
+
+		for row, offset := range offsets {
+			var sum complex128
+			for col := range dim {
+				sum += g.Data[row*dim+col] * input[col]
+			}
+
+			q.state.Data[base|offset] = sum
 		}
 	}
 

@@ -304,12 +304,6 @@ func (q *Q) CU(theta, phi, lambda float64, control, target Qubit) *Q {
 	return q
 }
 
-// CH applies the controlled-Hadamard gate.
-func (q *Q) CH(control, target Qubit) *Q {
-	q.qb.CH(control.Index(), target.Index())
-	return q
-}
-
 // CX applies the CNOT gate.
 func (q *Q) CX(control, target Qubit) *Q {
 	q.qb.CX(control.Index(), target.Index())
@@ -322,17 +316,15 @@ func (q *Q) CZ(control, target Qubit) *Q {
 	return q
 }
 
-// CR applies the controlled-R gate.
-func (q *Q) CR(theta float64, control, target Qubit) *Q {
-	q.qb.CR(theta, control.Index(), target.Index())
+// CH applies the controlled-Hadamard gate.
+func (q *Q) CH(control, target Qubit) *Q {
+	q.qb.CH(control.Index(), target.Index())
 	return q
 }
 
-// MC applies g jointly to target when all control qubits are one.
-// The first target is the most significant bit of g.
-// g must be a 2^k x 2^k unitary matrix, where k is len(target).
-func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
-	q.qb.MC(g, Index(control...), Index(target...))
+// CR applies the controlled-R gate.
+func (q *Q) CR(theta float64, control, target Qubit) *Q {
+	q.qb.CR(theta, control.Index(), target.Index())
 	return q
 }
 
@@ -363,6 +355,14 @@ func (q *Q) MCZ(control []Qubit, target Qubit) *Q {
 // MCR applies R to target when all control qubits are one.
 func (q *Q) MCR(theta float64, control []Qubit, target Qubit) *Q {
 	q.qb.MCR(theta, Index(control...), target.Index())
+	return q
+}
+
+// MC applies g jointly to target when all control qubits are one.
+// The first target is the most significant bit of g.
+// g must be a 2^k x 2^k unitary matrix, where k is len(target).
+func (q *Q) MC(g *matrix.Matrix, control, target []Qubit) *Q {
+	q.qb.MC(g, Index(control...), Index(target...))
 	return q
 }
 
