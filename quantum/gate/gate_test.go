@@ -713,7 +713,7 @@ func TestTrace(t *testing.T) {
 	}
 }
 
-func TestMultiQubitGate(t *testing.T) {
+func Test_multiQubitGate(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want *matrix.Matrix
