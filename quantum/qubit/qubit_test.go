@@ -1226,9 +1226,15 @@ func TestMC_targetOrder(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got := qubit.From("110").MC(gate.CX(2, 0, 1), []int{0}, c.target)
-		if !got.Equal(c.want) {
-			t.Errorf("target %v: got=%v, want=%v", c.target, got, c.want)
+		u := gate.CX(2, 0, 1)
+		control := []int{0}
+
+		if got := qubit.From("110").MC(u, control, c.target); !got.Equal(c.want) {
+			t.Errorf("qubit.MC target %v: got=%v, want=%v", c.target, got, c.want)
+		}
+
+		if got := qubit.From("110").Apply(gate.MC(u, 3, control, c.target)); !got.Equal(c.want) {
+			t.Errorf("gate.MC target %v: got=%v, want=%v", c.target, got, c.want)
 		}
 	}
 }

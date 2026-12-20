@@ -155,7 +155,7 @@ func RZ(theta float64) *matrix.Matrix {
 
 // C returns a controlled-U gate.
 func C(u *matrix.Matrix, n int, c int, t int) *matrix.Matrix {
-	return MC(u, n, []int{c}, t)
+	return MC(u, n, []int{c}, []int{t})
 }
 
 // CU returns a controlled-U gate.
@@ -190,7 +190,7 @@ func CR(theta float64, n, c, t int) *matrix.Matrix {
 
 // MCU returns a gate that applies U to t when all controls are one.
 func MCU(theta, phi, lambda float64, n int, c []int, t int) *matrix.Matrix {
-	return MC(U(theta, phi, lambda), n, c, t)
+	return MC(U(theta, phi, lambda), n, c, []int{t})
 }
 
 // MCX returns a controlled-NOT gate.
@@ -236,7 +236,7 @@ func MCZ(n int, c []int, t int) *matrix.Matrix {
 
 // MCH returns a gate that applies H to t when all controls are one.
 func MCH(n int, c []int, t int) *matrix.Matrix {
-	return MC(H(), n, c, t)
+	return MC(H(), n, c, []int{t})
 }
 
 // MCS returns a controlled-S gate.
@@ -276,34 +276,39 @@ func MCR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	return g
 }
 
-// MC returns a controlled-U gate.
-// u must be a 2x2 unitary matrix, and MC returns a 2^n x 2^n matrix.
-func MC(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
-	var mask int
-	for _, b := range c {
-		mask |= (1 << (n - 1 - b))
+// MC returns the n-qubit gate that applies u jointly to target when all control qubits are one.
+// The first target is the most significant bit of u.
+// u must be a 2^k x 2^k unitary matrix, where k is len(target).
+func MC(u *matrix.Matrix, n int, control, target []int) *matrix.Matrix {
+	var cmask int
+	for _, c := range control {
+		cmask |= 1 << (n - 1 - c)
 	}
 
-	s := (1 << n)
-	g := I(n)
-	for i := range s {
-		if (i & mask) != mask {
+	// Build the basis offsets from the least significant target to the most significant.
+	var tmask int
+	offsets := make([]int, 1<<len(target))
+	for j := range target {
+		t := target[len(target)-1-j]
+		bit := 1 << (n - 1 - t)
+		tmask |= bit
+		size := 1 << j
+
+		for i := range size {
+			offsets[size+i] = offsets[i] | bit
+		}
+	}
+
+	g := matrix.Identity(1 << n)
+	for base := range g.Rows {
+		if base&tmask != 0 || base&cmask != cmask {
 			continue
 		}
 
-		for j := range s {
-			if (j & mask) != mask {
-				continue
+		for row, r := range offsets {
+			for col, c := range offsets {
+				g.Set(base|r, base|c, u.At(row, col))
 			}
-
-			// modify only the target qubit
-			if (i & ^(1 << (n - 1 - t))) != (j & ^(1 << (n - 1 - t))) {
-				continue
-			}
-
-			a := (i >> (n - 1 - t)) & 1
-			b := (j >> (n - 1 - t)) & 1
-			g.Set(i, j, u.At(a, b))
 		}
 	}
 

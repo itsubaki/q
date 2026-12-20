@@ -443,50 +443,108 @@ func TestC(t *testing.T) {
 
 func TestMC(t *testing.T) {
 	cases := []struct {
-		in   *matrix.Matrix
-		want *matrix.Matrix
+		u       *matrix.Matrix
+		n       int
+		control []int
+		target  []int
+		want    *matrix.Matrix
 	}{
 		{
-			in:   gate.MC(gate.I(), 2, []int{0}, 1),
-			want: gate.I(2),
+			u:       gate.I(),
+			n:       2,
+			control: []int{0},
+			target:  []int{1},
+			want:    gate.I(2),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{1, 2}, 0),
-			want: gate.CCNOT(3, 1, 2, 0),
+			u:       gate.X(),
+			n:       3,
+			control: []int{1, 2},
+			target:  []int{0},
+			want:    gate.CCNOT(3, 1, 2, 0),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{2, 1}, 0),
-			want: gate.CCNOT(3, 2, 1, 0),
+			u:       gate.X(),
+			n:       3,
+			control: []int{2, 1},
+			target:  []int{0},
+			want:    gate.CCNOT(3, 2, 1, 0),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{0, 2}, 1),
-			want: gate.CCNOT(3, 0, 2, 1),
+			u:       gate.X(),
+			n:       3,
+			control: []int{0, 2},
+			target:  []int{1},
+			want:    gate.CCNOT(3, 0, 2, 1),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{2, 0}, 1),
-			want: gate.CCNOT(3, 2, 0, 1),
+			u:       gate.X(),
+			n:       3,
+			control: []int{2, 0},
+			target:  []int{1},
+			want:    gate.CCNOT(3, 2, 0, 1),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{0, 1}, 2),
-			want: gate.CCNOT(3, 0, 1, 2),
+			u:       gate.X(),
+			n:       3,
+			control: []int{0, 1},
+			target:  []int{2},
+			want:    gate.CCNOT(3, 0, 1, 2),
 		},
 		{
-			in:   gate.MC(gate.X(), 3, []int{1, 0}, 2),
-			want: gate.CCNOT(3, 1, 0, 2),
+			u:       gate.X(),
+			n:       3,
+			control: []int{1, 0},
+			target:  []int{2},
+			want:    gate.CCNOT(3, 1, 0, 2),
 		},
 		{
-			in:   gate.MC(gate.U(0.3, 0.5, 0.7), 3, []int{2, 0}, 1),
-			want: gate.MCU(0.3, 0.5, 0.7, 3, []int{2, 0}, 1),
+			u:       gate.U(0.3, 0.5, 0.7),
+			n:       3,
+			control: []int{2, 0},
+			target:  []int{1},
+			want:    gate.MCU(0.3, 0.5, 0.7, 3, []int{2, 0}, 1),
 		},
 		{
-			in:   gate.MC(gate.H(), 3, []int{0, 2}, 1),
-			want: gate.MCH(3, []int{0, 2}, 1),
+			u:       gate.H(),
+			n:       3,
+			control: []int{0, 2},
+			target:  []int{1},
+			want:    gate.MCH(3, []int{0, 2}, 1),
+		},
+		{
+			u:       gate.CX(2, 0, 1),
+			n:       3,
+			control: []int{0},
+			target:  []int{1, 2},
+			want:    gate.CCNOT(3, 0, 1, 2),
+		},
+		{
+			u:       gate.CX(2, 0, 1),
+			n:       3,
+			control: []int{0},
+			target:  []int{2, 1},
+			want:    gate.CCNOT(3, 0, 2, 1),
+		},
+		{
+			u:       gate.CX(2, 0, 1),
+			n:       5,
+			control: []int{1, 3},
+			target:  []int{4, 0},
+			want:    gate.MCX(5, []int{1, 3, 4}, 0),
+		},
+		{
+			u:       matrix.TensorProduct(gate.U(0.3, 0.5, 0.7), gate.H()),
+			n:       3,
+			control: nil,
+			target:  []int{2, 0},
+			want:    matrix.TensorProduct(gate.H(), gate.I(), gate.U(0.3, 0.5, 0.7)),
 		},
 	}
 
 	for _, c := range cases {
-		if !c.in.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", c.in, c.want)
+		if got := gate.MC(c.u, c.n, c.control, c.target); !got.Equal(c.want) {
+			t.Errorf("control=%v, target=%v: got=%v, want=%v", c.control, c.target, got, c.want)
 		}
 	}
 }
