@@ -34,9 +34,6 @@ shor:
 grover:
 	go run cmd/grover/main.go -top 8
 
-htcover:
-	go run cmd/htcover/main.go -seq
-
 counting:
 	go run cmd/counting/main.go -t 7 -top 8
 
