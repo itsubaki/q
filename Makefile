@@ -7,6 +7,9 @@ test:
 lint:
 	golangci-lint run
 
+update:
+	pinact run -u
+
 cov:
 	go install github.com/itsubaki/gocov@latest
 	gocov
