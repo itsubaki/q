@@ -476,6 +476,24 @@ func ExampleQ_CZ() {
 	// [11] (-0.5000 0.0000i): 0.2500
 }
 
+func ExampleQ_CS() {
+	qsim := q.New()
+	control := qsim.Plus()
+	target := qsim.Plus()
+
+	qsim.CS(control, target)
+
+	for _, s := range qsim.State() {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [00] ( 0.5000 0.0000i): 0.2500
+	// [01] ( 0.5000 0.0000i): 0.2500
+	// [10] ( 0.5000 0.0000i): 0.2500
+	// [11] ( 0.0000 0.5000i): 0.2500
+}
+
 func ExampleQ_MC() {
 	qsim := q.New()
 	control := qsim.Plus()
@@ -527,6 +545,25 @@ func ExampleQ_MCX() {
 
 	// Output:
 	// [1111] ( 1.0000 0.0000i): 1.0000
+}
+
+func ExampleQ_MCS() {
+	qsim := q.New()
+	c0 := qsim.Plus()
+	c1 := qsim.One()
+	target := qsim.Plus()
+
+	qsim.MCS([]q.Qubit{c0, c1}, target)
+
+	for _, s := range qsim.State() {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// [010] ( 0.5000 0.0000i): 0.2500
+	// [011] ( 0.5000 0.0000i): 0.2500
+	// [110] ( 0.5000 0.0000i): 0.2500
+	// [111] ( 0.0000 0.5000i): 0.2500
 }
 
 func ExampleQ_CCZ() {

@@ -158,6 +158,11 @@ func C(u *matrix.Matrix, n int, c int, t int) *matrix.Matrix {
 	return MC(u, n, []int{c}, t)
 }
 
+// CU returns a controlled-U gate.
+func CU(theta, phi, lambda float64, n, c, t int) *matrix.Matrix {
+	return MCU(theta, phi, lambda, n, []int{c}, t)
+}
+
 // CX returns a controlled-NOT gate.
 func CX(n, c, t int) *matrix.Matrix {
 	return MCX(n, []int{c}, t)
@@ -168,6 +173,11 @@ func CZ(n, c, t int) *matrix.Matrix {
 	return MCZ(n, []int{c}, t)
 }
 
+// CH returns a controlled-Hadamard gate.
+func CH(n, c, t int) *matrix.Matrix {
+	return MCH(n, []int{c}, t)
+}
+
 // CS returns a controlled-S gate.
 func CS(n, c, t int) *matrix.Matrix {
 	return MCS(n, []int{c}, t)
@@ -176,6 +186,11 @@ func CS(n, c, t int) *matrix.Matrix {
 // CR returns a controlled-R gate.
 func CR(theta float64, n, c, t int) *matrix.Matrix {
 	return MCR(theta, n, []int{c}, t)
+}
+
+// MCU returns a gate that applies U to t when all controls are one.
+func MCU(theta, phi, lambda float64, n int, c []int, t int) *matrix.Matrix {
+	return MC(U(theta, phi, lambda), n, c, t)
 }
 
 // MCX returns a controlled-NOT gate.
@@ -217,6 +232,11 @@ func MCZ(n int, c []int, t int) *matrix.Matrix {
 	}
 
 	return g
+}
+
+// MCH returns a gate that applies H to t when all controls are one.
+func MCH(n int, c []int, t int) *matrix.Matrix {
+	return MC(H(), n, c, t)
 }
 
 // MCS returns a controlled-S gate.

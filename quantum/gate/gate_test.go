@@ -424,6 +424,14 @@ func TestC(t *testing.T) {
 			in:   gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0),
 			want: gate.CNOT(3, 1, 0),
 		},
+		{
+			in:   gate.C(gate.U(0.3, 0.5, 0.7), 3, 2, 0),
+			want: gate.CU(0.3, 0.5, 0.7, 3, 2, 0),
+		},
+		{
+			in:   gate.C(gate.H(), 3, 0, 2),
+			want: gate.CH(3, 0, 2),
+		},
 	}
 
 	for _, c := range cases {
@@ -465,6 +473,14 @@ func TestMC(t *testing.T) {
 		{
 			in:   gate.MC(gate.X(), 3, []int{1, 0}, 2),
 			want: gate.CCNOT(3, 1, 0, 2),
+		},
+		{
+			in:   gate.MC(gate.U(0.3, 0.5, 0.7), 3, []int{2, 0}, 1),
+			want: gate.MCU(0.3, 0.5, 0.7, 3, []int{2, 0}, 1),
+		},
+		{
+			in:   gate.MC(gate.H(), 3, []int{0, 2}, 1),
+			want: gate.MCH(3, []int{0, 2}, 1),
 		},
 	}
 

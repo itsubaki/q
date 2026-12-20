@@ -392,6 +392,11 @@ func (q *Qubit) CH(control, target int) *Qubit {
 	return q.MCH([]int{control}, target)
 }
 
+// CS applies the controlled-S gate.
+func (q *Qubit) CS(control, target int) *Qubit {
+	return q.MCS([]int{control}, target)
+}
+
 // CR applies a controlled rotation gate.
 func (q *Qubit) CR(theta float64, control, target int) *Qubit {
 	return q.MCR(theta, []int{control}, target)
@@ -462,27 +467,7 @@ func (q *Qubit) MCX(control []int, target int) *Qubit {
 
 // MCZ applies Z to target when all control qubits are one.
 func (q *Qubit) MCZ(control []int, target int) *Qubit {
-	n := q.NumQubits()
-
-	var cmask int
-	for _, c := range control {
-		cmask |= 1 << (n - 1 - c)
-	}
-
-	tmask := 1 << (n - 1 - target)
-
-	// iterate over all states
-	for i := range q.Dim() {
-		if (i & cmask) != cmask {
-			continue
-		}
-
-		if (i & tmask) == tmask {
-			q.state.Data[i] *= -1
-		}
-	}
-
-	return q
+	return q.cphase(-1, control, target)
 }
 
 // MCH applies H to target when all control qubits are one.
@@ -515,24 +500,25 @@ func (q *Qubit) MCH(control []int, target int) *Qubit {
 	return q
 }
 
+// MCS applies S to target when all control qubits are one.
+func (q *Qubit) MCS(control []int, target int) *Qubit {
+	return q.cphase(1i, control, target)
+}
+
 // MCR applies R to target when all control qubits are one.
 func (q *Qubit) MCR(theta float64, control []int, target int) *Qubit {
+	return q.cphase(cmplx.Exp(complex(0, theta)), control, target)
+}
+
+func (q *Qubit) cphase(phase complex128, control []int, target int) *Qubit {
 	n := q.NumQubits()
-
-	var cmask int
+	mask := 1 << (n - 1 - target)
 	for _, c := range control {
-		cmask |= 1 << (n - 1 - c)
+		mask |= 1 << (n - 1 - c)
 	}
-	tmask := 1 << (n - 1 - target)
 
-	// iterate over all states
-	phase := cmplx.Exp(complex(0, theta))
 	for i := range q.Dim() {
-		if (i & cmask) != cmask {
-			continue
-		}
-
-		if (i & tmask) == tmask {
+		if i&mask == mask {
 			q.state.Data[i] *= phase
 		}
 	}

@@ -1023,32 +1023,67 @@ func TestS(t *testing.T) {
 	cases := []struct {
 		name        string
 		in          *qubit.Qubit
-		idx         int
+		apply       func(*qubit.Qubit) *qubit.Qubit
 		want        *qubit.Qubit
 		wantSquared *qubit.Qubit
 	}{
 		{
-			name:        "plus state",
-			in:          qubit.Plus(),
-			idx:         0,
+			name: "plus state",
+			in:   qubit.Plus(),
+			apply: func(qb *qubit.Qubit) *qubit.Qubit {
+				return qb.S(0)
+			},
 			want:        qubit.Plus().Apply(gate.S()),
 			wantSquared: qubit.Plus().Z(0),
 		},
 		{
-			name:        "second qubit",
-			in:          qubit.Pluses(2),
-			idx:         1,
+			name: "second qubit",
+			in:   qubit.Pluses(2),
+			apply: func(qb *qubit.Qubit) *qubit.Qubit {
+				return qb.S(1)
+			},
 			want:        qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
 			wantSquared: qubit.Pluses(2).Z(1),
+		},
+		{
+			name: "MCS without controls",
+			in:   qubit.Plus(),
+			apply: func(qb *qubit.Qubit) *qubit.Qubit {
+				return qb.MCS(nil, 0)
+			},
+			want:        qubit.Plus().S(0),
+			wantSquared: qubit.Plus().Z(0),
+		},
+		{
+			name: "CS",
+			in:   qubit.Pluses(2),
+			apply: func(qb *qubit.Qubit) *qubit.Qubit {
+				return qb.CS(1, 0)
+			},
+			want:        qubit.Pluses(2).Apply(gate.CS(2, 1, 0)),
+			wantSquared: qubit.Pluses(2).CZ(1, 0),
+		},
+		{
+			name: "MCS with two controls",
+			in:   qubit.Pluses(3),
+			apply: func(qb *qubit.Qubit) *qubit.Qubit {
+				return qb.MCS([]int{2, 0}, 1)
+			},
+			want:        qubit.Pluses(3).Apply(gate.MCS(3, []int{2, 0}, 1)),
+			wantSquared: qubit.Pluses(3).MCZ([]int{2, 0}, 1),
 		},
 	}
 
 	for _, c := range cases {
-		if got := c.in.S(c.idx); !got.Equal(c.want, 0) {
-			t.Errorf("%s: S got=%v, want=%v", c.name, got, c.want)
+		if got := c.apply(c.in); got != c.in {
+			t.Errorf("%s: did not return receiver", c.name)
 		}
 
-		if got := c.in.S(c.idx); !got.Equal(c.wantSquared, 0) {
+		if !c.in.Equal(c.want, 0) {
+			t.Errorf("%s: S got=%v, want=%v", c.name, c.in, c.want)
+		}
+
+		if got := c.apply(c.in); !got.Equal(c.wantSquared, 0) {
 			t.Errorf("%s: S² got=%v, want=%v", c.name, got, c.wantSquared)
 		}
 	}

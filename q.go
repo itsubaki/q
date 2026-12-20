@@ -322,6 +322,12 @@ func (q *Q) CH(control, target Qubit) *Q {
 	return q
 }
 
+// CS applies the controlled-S gate.
+func (q *Q) CS(control, target Qubit) *Q {
+	q.qb.CS(control.Index(), target.Index())
+	return q
+}
+
 // CR applies the controlled-R gate.
 func (q *Q) CR(theta float64, control, target Qubit) *Q {
 	q.qb.CR(theta, control.Index(), target.Index())
@@ -349,6 +355,12 @@ func (q *Q) MCH(control []Qubit, target Qubit) *Q {
 // MCZ applies Z to target when all control qubits are one.
 func (q *Q) MCZ(control []Qubit, target Qubit) *Q {
 	q.qb.MCZ(Index(control...), target.Index())
+	return q
+}
+
+// MCS applies S to target when all control qubits are one.
+func (q *Q) MCS(control []Qubit, target Qubit) *Q {
+	q.qb.MCS(Index(control...), target.Index())
 	return q
 }
 
