@@ -860,7 +860,7 @@ func ExampleQubit_Rand() {
 	// 0.98505615011337
 }
 
-func TestState(t *testing.T) {
+func TestQubit_State(t *testing.T) {
 	cases := []struct {
 		name string
 		amp  complex128
@@ -946,52 +946,64 @@ func TestBloch(t *testing.T) {
 	for _, c := range cases {
 		got := qubit.Bloch(c.theta, c.phi)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("qubit.Bloch(%v, %v) = %v, want %v", c.theta, c.phi, got, c.want)
 		}
 	}
 }
 
-func TestNumQubits(t *testing.T) {
+func TestQubit_NumQubits(t *testing.T) {
 	for i := 1; i < 10; i++ {
-		if qubit.Zeros(i).NumQubits() != i {
-			t.Fail()
+		if got := qubit.Zeros(i).NumQubits(); got != i {
+			t.Errorf("qubit.Zeros(%v).NumQubits() = %v, want %v", i, got, i)
 		}
 	}
 }
 
-func TestIsZero(t *testing.T) {
+func TestQubit_IsZero(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
 		want bool
 	}{
-		{qubit.Zero(), true},
-		{qubit.One(), false},
+		{
+			in:   qubit.Zero(),
+			want: true,
+		},
+		{
+			in:   qubit.One(),
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsZero() != c.want {
-			t.Fail()
+		if got := c.in.IsZero(); got != c.want {
+			t.Errorf("%v.IsZero() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
 
-func TestIsOne(t *testing.T) {
+func TestQubit_IsOne(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
 		want bool
 	}{
-		{qubit.Zero(), false},
-		{qubit.One(), true},
+		{
+			in:   qubit.Zero(),
+			want: false,
+		},
+		{
+			in:   qubit.One(),
+			want: true,
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsOne() != c.want {
-			t.Fail()
+		if got := c.in.IsOne(); got != c.want {
+			t.Errorf("%v.IsOne() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
 
-func TestU(t *testing.T) {
+func TestQubit_U(t *testing.T) {
 	cases := []struct {
 		name  string
 		apply func() *qubit.Qubit
@@ -1043,13 +1055,17 @@ func TestU(t *testing.T) {
 	}
 }
 
-func TestS(t *testing.T) {
+func TestQubit_S(t *testing.T) {
+	type want struct {
+		Once  *qubit.Qubit
+		Twice *qubit.Qubit
+	}
+
 	cases := []struct {
-		name        string
-		in          *qubit.Qubit
-		apply       func(*qubit.Qubit) *qubit.Qubit
-		want        *qubit.Qubit
-		wantSquared *qubit.Qubit
+		name  string
+		in    *qubit.Qubit
+		apply func(*qubit.Qubit) *qubit.Qubit
+		want  want
 	}{
 		{
 			name: "plus state",
@@ -1057,8 +1073,10 @@ func TestS(t *testing.T) {
 			apply: func(qb *qubit.Qubit) *qubit.Qubit {
 				return qb.S(0)
 			},
-			want:        qubit.Plus().Apply(gate.S()),
-			wantSquared: qubit.Plus().Z(0),
+			want: want{
+				Once:  qubit.Plus().Apply(gate.S()),
+				Twice: qubit.Plus().Z(0),
+			},
 		},
 		{
 			name: "second qubit",
@@ -1066,8 +1084,10 @@ func TestS(t *testing.T) {
 			apply: func(qb *qubit.Qubit) *qubit.Qubit {
 				return qb.S(1)
 			},
-			want:        qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
-			wantSquared: qubit.Pluses(2).Z(1),
+			want: want{
+				Once:  qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
+				Twice: qubit.Pluses(2).Z(1),
+			},
 		},
 		{
 			name: "MCS without controls",
@@ -1075,8 +1095,10 @@ func TestS(t *testing.T) {
 			apply: func(qb *qubit.Qubit) *qubit.Qubit {
 				return qb.MCS(nil, 0)
 			},
-			want:        qubit.Plus().S(0),
-			wantSquared: qubit.Plus().Z(0),
+			want: want{
+				Once:  qubit.Plus().S(0),
+				Twice: qubit.Plus().Z(0),
+			},
 		},
 		{
 			name: "CS",
@@ -1084,8 +1106,10 @@ func TestS(t *testing.T) {
 			apply: func(qb *qubit.Qubit) *qubit.Qubit {
 				return qb.CS(1, 0)
 			},
-			want:        qubit.Pluses(2).Apply(gate.CS(2, 1, 0)),
-			wantSquared: qubit.Pluses(2).CZ(1, 0),
+			want: want{
+				Once:  qubit.Pluses(2).Apply(gate.CS(2, 1, 0)),
+				Twice: qubit.Pluses(2).CZ(1, 0),
+			},
 		},
 		{
 			name: "MCS with two controls",
@@ -1093,8 +1117,10 @@ func TestS(t *testing.T) {
 			apply: func(qb *qubit.Qubit) *qubit.Qubit {
 				return qb.MCS([]int{2, 0}, 1)
 			},
-			want:        qubit.Pluses(3).Apply(gate.MCS(3, []int{2, 0}, 1)),
-			wantSquared: qubit.Pluses(3).MCZ([]int{2, 0}, 1),
+			want: want{
+				Once:  qubit.Pluses(3).Apply(gate.MCS(3, []int{2, 0}, 1)),
+				Twice: qubit.Pluses(3).MCZ([]int{2, 0}, 1),
+			},
 		},
 	}
 
@@ -1103,17 +1129,17 @@ func TestS(t *testing.T) {
 			t.Errorf("%s: did not return receiver", c.name)
 		}
 
-		if !c.in.Equal(c.want, 0) {
-			t.Errorf("%s: S got=%v, want=%v", c.name, c.in, c.want)
+		if !c.in.Equal(c.want.Once, 0) {
+			t.Errorf("%s: S got=%v, want=%v", c.name, c.in, c.want.Once)
 		}
 
-		if got := c.apply(c.in); !got.Equal(c.wantSquared, 0) {
-			t.Errorf("%s: S² got=%v, want=%v", c.name, got, c.wantSquared)
+		if got := c.apply(c.in); !got.Equal(c.want.Twice, 0) {
+			t.Errorf("%s: S² got=%v, want=%v", c.name, got, c.want.Twice)
 		}
 	}
 }
 
-func TestNormalize(t *testing.T) {
+func TestNew_normalization(t *testing.T) {
 	cases := []struct {
 		in   *vector.Vector
 		want *vector.Vector
@@ -1154,7 +1180,7 @@ func TestNormalize(t *testing.T) {
 
 	for _, c := range cases {
 		got := qubit.New(c.in)
-		if !c.want.Equal(vector.New(got.Amplitude()...), 1e-14) {
+		if !vector.New(got.Amplitude()...).Equal(c.want, 1e-14) {
 			t.Errorf("in=%v: got=%v, want=%v", c.in, got, c.want)
 		}
 
@@ -1164,45 +1190,57 @@ func TestNormalize(t *testing.T) {
 	}
 }
 
-func TestMeasure(t *testing.T) {
+func TestQubit_Measure(t *testing.T) {
+	type want struct {
+		Outcomes []*qubit.Qubit
+		States   []*qubit.Qubit
+	}
+
 	cases := []struct {
 		name   string
 		in     *qubit.Qubit
 		random []float64
-		want   []*qubit.Qubit
-		post   []*qubit.Qubit
+		want   want
 	}{
 		{
 			name:   "successive measurements",
 			in:     qubit.Pluses(3),
 			random: []float64{0.25, 0.75, 0.25},
-			want:   []*qubit.Qubit{qubit.Zero(), qubit.One(), qubit.Zero()},
-			post: []*qubit.Qubit{
-				qubit.From("0++"),
-				qubit.From("01+"),
-				qubit.From("010"),
+			want: want{
+				Outcomes: []*qubit.Qubit{qubit.Zero(), qubit.One(), qubit.Zero()},
+				States: []*qubit.Qubit{
+					qubit.From("0++"),
+					qubit.From("01+"),
+					qubit.From("010"),
+				},
 			},
 		},
 		{
 			name:   "certain zero near upper bound",
 			in:     qubit.New(vector.New(1, 1, 0, 0)),
 			random: []float64{math.Nextafter(1, 0)},
-			want:   []*qubit.Qubit{qubit.Zero()},
-			post:   []*qubit.Qubit{qubit.From("0+")},
+			want: want{
+				Outcomes: []*qubit.Qubit{qubit.Zero()},
+				States:   []*qubit.Qubit{qubit.From("0+")},
+			},
 		},
 		{
 			name:   "certain one at lower bound",
 			in:     qubit.New(vector.New(0, 0, 1, 1)),
 			random: []float64{0},
-			want:   []*qubit.Qubit{qubit.One()},
-			post:   []*qubit.Qubit{qubit.From("1+")},
+			want: want{
+				Outcomes: []*qubit.Qubit{qubit.One()},
+				States:   []*qubit.Qubit{qubit.From("1+")},
+			},
 		},
 		{
 			name:   "small nonzero probability",
 			in:     qubit.New(vector.New(1, 0, 1e-7, 0)),
 			random: []float64{math.Nextafter(1, 0)},
-			want:   []*qubit.Qubit{qubit.One()},
-			post:   []*qubit.Qubit{qubit.From("10")},
+			want: want{
+				Outcomes: []*qubit.Qubit{qubit.One()},
+				States:   []*qubit.Qubit{qubit.From("10")},
+			},
 		},
 	}
 
@@ -1210,18 +1248,18 @@ func TestMeasure(t *testing.T) {
 		for i, r := range c.random {
 			c.in.SetRand(func() float64 { return r })
 
-			if got := c.in.Measure(i); !got.Equal(c.want[i]) {
-				t.Errorf("%s: measure(%d)=%v, want=%v", c.name, i, got, c.want[i])
+			if got := c.in.Measure(i); !got.Equal(c.want.Outcomes[i]) {
+				t.Errorf("%s: measure(%d)=%v, want=%v", c.name, i, got, c.want.Outcomes[i])
 			}
 
-			if !c.in.Equal(c.post[i]) {
-				t.Errorf("%s: after measure(%d) got=%v, want=%v", c.name, i, c.in, c.post[i])
+			if !c.in.Equal(c.want.States[i]) {
+				t.Errorf("%s: after measure(%d) got=%v, want=%v", c.name, i, c.in, c.want.States[i])
 			}
 		}
 	}
 }
 
-func TestMC(t *testing.T) {
+func TestQubit_MC(t *testing.T) {
 	cases := []struct {
 		in      string
 		g       *matrix.Matrix
@@ -1271,43 +1309,59 @@ func TestMC(t *testing.T) {
 	}
 }
 
-func TestClone(t *testing.T) {
+func TestQubit_Clone(t *testing.T) {
 	in := qubit.Pluses(2)
 	got := in.Clone()
+	if !got.Equal(in) {
+		t.Fatalf("Clone() = %v, want %v", got, in)
+	}
 
-	if !in.Equal(got) {
-		t.Fail()
+	got.Z(0)
+	if want := qubit.Pluses(2); !in.Equal(want) {
+		t.Errorf("after applying Z to Clone(), original = %v, want %v", in, want)
 	}
 }
 
-func TestBinaryString(t *testing.T) {
+func TestQubit_BinaryString(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
 		want string
 	}{
-		{qubit.Zeros(3), "000"},
-		{qubit.Ones(3), "111"},
+		{
+			in:   qubit.Zeros(3),
+			want: "000",
+		},
+		{
+			in:   qubit.Ones(3),
+			want: "111",
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.BinaryString() != c.want {
-			t.Fail()
+		if got := c.in.BinaryString(); got != c.want {
+			t.Errorf("%v.BinaryString() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
 
-func TestString(t *testing.T) {
+func TestQubit_String(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
 		want string
 	}{
-		{qubit.Zeros(2), "[(1+0i) (0+0i) (0+0i) (0+0i)]"},
-		{qubit.Ones(2), "[(0+0i) (0+0i) (0+0i) (1+0i)]"},
+		{
+			in:   qubit.Zeros(2),
+			want: "[(1+0i) (0+0i) (0+0i) (0+0i)]",
+		},
+		{
+			in:   qubit.Ones(2),
+			want: "[(0+0i) (0+0i) (0+0i) (1+0i)]",
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.String() != c.want {
-			t.Fail()
+		if got := c.in.String(); got != c.want {
+			t.Errorf("%v.String() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }

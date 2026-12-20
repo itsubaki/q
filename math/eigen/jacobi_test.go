@@ -1,6 +1,7 @@
 package eigen_test
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/cmplx"
@@ -292,41 +293,53 @@ func TestJacobi_convergence(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if _, _, err := eigen.Jacobi(c.in, c.sweeps, c.tol...); err != c.want {
+		if _, _, err := eigen.Jacobi(c.in, c.sweeps, c.tol...); !errors.Is(err, c.want) {
 			t.Errorf("in=%v, tol=%v, got=%v, want=%v", c.in, c.tol, err, c.want)
 		}
 	}
 }
 
 func TestJacobi_mixedScales(t *testing.T) {
+	type want struct {
+		InitialErr  error
+		Eigenvalues [3]complex128
+	}
+
 	cases := []struct {
-		name    string
-		tol     []float64
-		wantErr error
-		want    [3]complex128
+		name string
+		tol  []float64
+		want want
 	}{
 		{
-			name:    "zero tolerance",
-			tol:     []float64{0},
-			wantErr: eigen.ErrNotConverged,
-			want:    [3]complex128{-1e-30, 1e-30, 1e300},
+			name: "zero tolerance",
+			tol:  []float64{0},
+			want: want{
+				InitialErr:  eigen.ErrNotConverged,
+				Eigenvalues: [3]complex128{-1e-30, 1e-30, 1e300},
+			},
 		},
 		{
-			name:    "off-diagonal norm exceeds absolute tolerance",
-			tol:     []float64{1e-31, 0},
-			wantErr: eigen.ErrNotConverged,
-			want:    [3]complex128{-1e-30, 1e-30, 1e300},
+			name: "off-diagonal norm exceeds absolute tolerance",
+			tol:  []float64{1e-31, 0},
+			want: want{
+				InitialErr:  eigen.ErrNotConverged,
+				Eigenvalues: [3]complex128{-1e-30, 1e-30, 1e300},
+			},
 		},
 		{
-			name:    "within absolute tolerance",
-			tol:     []float64{2e-30, 0},
-			wantErr: nil,
-			want:    [3]complex128{0, 0, 1e300},
+			name: "within absolute tolerance",
+			tol:  []float64{2e-30, 0},
+			want: want{
+				InitialErr:  nil,
+				Eigenvalues: [3]complex128{0, 0, 1e300},
+			},
 		},
 		{
-			name:    "within default relative tolerance",
-			wantErr: nil,
-			want:    [3]complex128{0, 0, 1e300},
+			name: "within default relative tolerance",
+			want: want{
+				InitialErr:  nil,
+				Eigenvalues: [3]complex128{0, 0, 1e300},
+			},
 		},
 	}
 
@@ -337,8 +350,8 @@ func TestJacobi_mixedScales(t *testing.T) {
 			[]complex128{0, 1e-30, 0},
 		)
 
-		if _, _, err := eigen.Jacobi(a, 0, c.tol...); err != c.wantErr {
-			t.Errorf("%s: before first sweep got=%v, want=%v", c.name, err, c.wantErr)
+		if _, _, err := eigen.Jacobi(a, 0, c.tol...); !errors.Is(err, c.want.InitialErr) {
+			t.Errorf("%s: before first sweep got=%v, want=%v", c.name, err, c.want.InitialErr)
 		}
 
 		_, d, err := eigen.Jacobi(a, 1, c.tol...)
@@ -347,7 +360,7 @@ func TestJacobi_mixedScales(t *testing.T) {
 			continue
 		}
 
-		for i, want := range c.want {
+		for i, want := range c.want.Eigenvalues {
 			if got := d.At(i, i); got != want {
 				t.Errorf("%s: eigenvalue %d got=%v, want=%v", c.name, i, got, want)
 			}
@@ -384,7 +397,8 @@ func TestJacobi_scale(t *testing.T) {
 
 		v, d, err := eigen.Jacobi(a.Mul(complex(c.scale, 0)), 10)
 		if err != nil {
-			t.Fatal(err)
+			t.Errorf("scale=%v: Jacobi returned %v", c.scale, err)
+			continue
 		}
 
 		scaled := d.Mul(complex(1/c.scale, 0))

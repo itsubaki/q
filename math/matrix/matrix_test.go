@@ -372,7 +372,7 @@ func ExampleMatrix_TensorProduct() {
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]
 }
 
-func TestRow_append(t *testing.T) {
+func TestMatrix_Row_append(t *testing.T) {
 	cases := []struct {
 		name string
 		m    *matrix.Matrix
@@ -424,11 +424,11 @@ func TestMatrix_Swap(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2, 3},
 				[]complex128{4, 5, 6},
 			),
-			matrix.New(
+			want: matrix.New(
 				[]complex128{4, 5, 6},
 				[]complex128{1, 2, 3},
 			),
@@ -438,7 +438,7 @@ func TestMatrix_Swap(t *testing.T) {
 	for _, c := range cases {
 		got := c.in.Swap(0, 1)
 		if !got.Equal(c.want) {
-			t.Fail()
+			t.Errorf("Swap(0, 1) = %v, want %v", got, c.want)
 		}
 	}
 }
@@ -449,31 +449,31 @@ func TestMatrix_Trace(t *testing.T) {
 		want complex128
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			0,
+			want: 0,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{2, 1},
 				[]complex128{1, 4},
 			),
-			6,
+			want: 6,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			7 + 8i,
+			want: 7 + 8i,
 		},
 	}
 
 	for _, c := range cases {
-		if c.in.Trace() != c.want {
-			t.Fail()
+		if got := c.in.Trace(); got != c.want {
+			t.Errorf("%v.Trace() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -515,7 +515,7 @@ func TestMatrix_Dagger(t *testing.T) {
 
 	for _, c := range cases {
 		if got := c.in.Dagger(); !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("%v.Dagger() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -526,53 +526,53 @@ func TestMatrix_Equal(t *testing.T) {
 		want   bool
 	}{
 		{
-			matrix.New(
+			m0: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			matrix.New(
+			m1: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			m0: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			matrix.New(
+			m1: matrix.New(
 				[]complex128{10 + 10i, 20 + 30i},
 				[]complex128{40 + 50i, 60 + 70i},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			m0: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 			),
-			matrix.New(
+			m1: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			m0: matrix.New(
 				[]complex128{1 + 1i},
 				[]complex128{4 + 5i},
 			),
-			matrix.New(
+			m1: matrix.New(
 				[]complex128{1 + 1i, 2 + 3i},
 				[]complex128{4 + 5i, 6 + 7i},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if c.m0.Equal(c.m1) != c.want {
-			t.Fail()
+		if got := c.m0.Equal(c.m1); got != c.want {
+			t.Errorf("%v.Equal(%v) = %v, want %v", c.m0, c.m1, got, c.want)
 		}
 	}
 }
@@ -583,31 +583,31 @@ func TestMatrix_IsIdentity(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2},
 				[]complex128{3, 4},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0, 0},
 				[]complex128{0, 1, 0},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsIdentity() != c.want {
-			t.Fail()
+		if got := c.in.IsIdentity(); got != c.want {
+			t.Errorf("%v.IsIdentity() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -618,24 +618,24 @@ func TestMatrix_IsSquare(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2, 3},
 				[]complex128{4, 5, 6},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsSquare() != c.want {
-			t.Fail()
+		if got := c.in.IsSquare(); got != c.want {
+			t.Errorf("%v.IsSquare() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -646,45 +646,45 @@ func TestMatrix_IsHermitian(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, -1},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2},
 				[]complex128{3, 4},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2, 3},
 				[]complex128{4, 5, 6},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsHermitian() != c.want {
-			t.Fail()
+		if got := c.in.IsHermitian(); got != c.want {
+			t.Errorf("%v.IsHermitian() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -695,45 +695,45 @@ func TestMatrix_IsUnitary(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, -1},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2},
 				[]complex128{3, 4},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2, 3},
 				[]complex128{4, 5, 6},
 			),
-			false,
+			want: false,
 		},
 	}
 
-	for i, c := range cases {
-		if c.in.IsUnitary() != c.want {
-			t.Errorf("case[%v] is failed", i)
+	for _, c := range cases {
+		if got := c.in.IsUnitary(); got != c.want {
+			t.Errorf("%v.IsUnitary() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -744,31 +744,31 @@ func TestMatrix_IsDiagonal(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 0, 0},
 				[]complex128{0, 1, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			in: matrix.New(
 				[]complex128{1, 2},
 				[]complex128{3, 4},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsDiagonal() != c.want {
-			t.Fail()
+		if got := c.in.IsDiagonal(); got != c.want {
+			t.Errorf("%v.IsDiagonal() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
@@ -809,15 +809,15 @@ func TestCommutator(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			x: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			y: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			matrix.New(
+			want: matrix.New(
 				[]complex128{2i, 0},
 				[]complex128{0, -2i},
 			),
@@ -825,8 +825,8 @@ func TestCommutator(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if !matrix.Commutator(c.x, c.y).Equal(c.want) {
-			t.Fail()
+		if got := matrix.Commutator(c.x, c.y); !got.Equal(c.want) {
+			t.Errorf("matrix.Commutator(%v, %v) = %v, want %v", c.x, c.y, got, c.want)
 		}
 	}
 }
@@ -837,21 +837,21 @@ func TestAntiCommutator(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
-			matrix.New(
+			x: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			y: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			matrix.Zero(2, 2),
+			want: matrix.Zero(2, 2),
 		},
 	}
 
 	for _, c := range cases {
-		if !matrix.AntiCommutator(c.x, c.y).Equal(c.want) {
-			t.Fail()
+		if got := matrix.AntiCommutator(c.x, c.y); !got.Equal(c.want) {
+			t.Errorf("matrix.AntiCommutator(%v, %v) = %v, want %v", c.x, c.y, got, c.want)
 		}
 	}
 }
@@ -862,43 +862,43 @@ func TestCommutes(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			true,
+			want: true,
 		},
 	}
 
 	for _, c := range cases {
-		if matrix.Commutes(c.a, c.b) != c.want {
-			t.Fail()
+		if got := matrix.Commutes(c.a, c.b); got != c.want {
+			t.Errorf("matrix.Commutes(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
 		}
 	}
 }
@@ -909,43 +909,43 @@ func TestAntiCommutes(t *testing.T) {
 		want bool
 	}{
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			true,
+			want: true,
 		},
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{1, 0},
 				[]complex128{0, 1},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, -1i},
 				[]complex128{1i, 0},
 			),
-			false,
+			want: false,
 		},
 		{
-			matrix.New(
+			a: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			matrix.New(
+			b: matrix.New(
 				[]complex128{0, 1},
 				[]complex128{1, 0},
 			),
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
-		if matrix.AntiCommutes(c.a, c.b) != c.want {
-			t.Fail()
+		if got := matrix.AntiCommutes(c.a, c.b); got != c.want {
+			t.Errorf("matrix.AntiCommutes(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
 		}
 	}
 }

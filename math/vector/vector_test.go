@@ -144,6 +144,7 @@ func ExampleVector_Real() {
 	// 1
 	// 3
 }
+
 func ExampleVector_Imag() {
 	v := vector.New(1+2i, 3+4i)
 	for _, r := range v.Imag() {
@@ -155,28 +156,36 @@ func ExampleVector_Imag() {
 	// 4
 }
 
-func TestMul(t *testing.T) {
+func TestVector_Mul(t *testing.T) {
 	cases := []struct {
 		v    *vector.Vector
 		c    complex128
 		want *vector.Vector
 	}{
-		{vector.New(1, 2, 3, 4, 5), 3, vector.New(3, 6, 9, 12, 15)},
+		{
+			v:    vector.New(1, 2, 3, 4, 5),
+			c:    3,
+			want: vector.New(3, 6, 9, 12, 15),
+		},
 	}
 
 	for _, c := range cases {
-		if !c.v.Mul(c.c).Equal(c.want) {
-			t.Fail()
+		if got := c.v.Mul(c.c); !got.Equal(c.want) {
+			t.Errorf("%v.Mul(%v) = %v, want %v", c.v, c.c, got, c.want)
 		}
 	}
 }
 
-func TestClone(t *testing.T) {
+func TestVector_Clone(t *testing.T) {
 	in := vector.New(1, 2, 3, 4, 5, 6)
 	got := in.Clone()
+	if !got.Equal(in) {
+		t.Fatalf("Clone() = %v, want %v", got, in)
+	}
 
-	if !in.Equal(got) {
-		t.Fail()
+	got.Data[0] = 42
+	if in.Data[0] != 1 {
+		t.Errorf("after modifying Clone(), original Data[0] = %v, want 1", in.Data[0])
 	}
 }
 
@@ -204,19 +213,31 @@ func TestTensorProductN(t *testing.T) {
 	}
 }
 
-func TestEqual(t *testing.T) {
+func TestVector_Equal(t *testing.T) {
 	cases := []struct {
 		v0, v1 *vector.Vector
 		want   bool
 	}{
-		{vector.New(1, 2), vector.New(1, 2), true},
-		{vector.New(1, 2), vector.New(3, 4), false},
-		{vector.New(1, 2, 3, 4, 5, 6), vector.New(1, 2), false},
+		{
+			v0:   vector.New(1, 2),
+			v1:   vector.New(1, 2),
+			want: true,
+		},
+		{
+			v0:   vector.New(1, 2),
+			v1:   vector.New(3, 4),
+			want: false,
+		},
+		{
+			v0:   vector.New(1, 2, 3, 4, 5, 6),
+			v1:   vector.New(1, 2),
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
-		if c.v0.Equal(c.v1) != c.want {
-			t.Fail()
+		if got := c.v0.Equal(c.v1); got != c.want {
+			t.Errorf("%v.Equal(%v) = %v, want %v", c.v0, c.v1, got, c.want)
 		}
 	}
 }

@@ -45,7 +45,7 @@ func TestProjector(t *testing.T) {
 	for _, c := range cases {
 		got := observable.Projector(c.in...)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("observable.Projector(%v) = %v, want %v", c.in, got, c.want)
 		}
 	}
 }

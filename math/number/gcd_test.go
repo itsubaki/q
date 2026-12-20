@@ -20,18 +20,42 @@ func TestGCD(t *testing.T) {
 		a, b int
 		want int
 	}{
-		{15, 2, 1},
-		{15, 4, 1},
-		{15, 7, 1},
-		{15, 11, 1},
-		{15, 13, 1},
-		{15, 14, 1},
+		{
+			a:    15,
+			b:    2,
+			want: 1,
+		},
+		{
+			a:    15,
+			b:    4,
+			want: 1,
+		},
+		{
+			a:    15,
+			b:    7,
+			want: 1,
+		},
+		{
+			a:    15,
+			b:    11,
+			want: 1,
+		},
+		{
+			a:    15,
+			b:    13,
+			want: 1,
+		},
+		{
+			a:    15,
+			b:    14,
+			want: 1,
+		},
 	}
 
 	for _, c := range cases {
 		got := number.GCD(c.a, c.b)
 		if got != c.want {
-			t.Errorf("got=%v, want=%d", got, c.want)
+			t.Errorf("number.GCD(%v, %v) = %v, want %v", c.a, c.b, got, c.want)
 		}
 	}
 }

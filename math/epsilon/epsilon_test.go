@@ -44,30 +44,44 @@ func ExampleIsCloseF64() {
 }
 
 func TestTol(t *testing.T) {
+	type want struct {
+		Abs float64
+		Rel float64
+	}
+
 	cases := []struct {
 		name string
 		in   []float64
-		want []float64
+		want want
 	}{
 		{
 			name: "default tolerances",
-			want: []float64{1e-8, 1e-5},
+			want: want{
+				Abs: 1e-8,
+				Rel: 1e-5,
+			},
 		},
 		{
 			name: "single tolerance",
 			in:   []float64{1e-3},
-			want: []float64{1e-3, 1e-3},
+			want: want{
+				Abs: 1e-3,
+				Rel: 1e-3,
+			},
 		},
 		{
 			name: "absolute and relative tolerances",
 			in:   []float64{1e-3, 1e-5},
-			want: []float64{1e-3, 1e-5},
+			want: want{
+				Abs: 1e-3,
+				Rel: 1e-5,
+			},
 		},
 	}
 
 	for _, c := range cases {
-		if got0, got1 := epsilon.Tol(c.in...); got0 != c.want[0] || got1 != c.want[1] {
-			t.Errorf("%s: got=%v,%v want=%v,%v", c.name, got0, got1, c.want[0], c.want[1])
+		if abs, rel := epsilon.Tol(c.in...); abs != c.want.Abs || rel != c.want.Rel {
+			t.Errorf("%s: Tol(%v) = (%v, %v), want (%v, %v)", c.name, c.in, abs, rel, c.want.Abs, c.want.Rel)
 		}
 	}
 }

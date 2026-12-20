@@ -48,21 +48,15 @@ func ExampleConst() {
 }
 
 func TestFloat64(t *testing.T) {
-	r := rand.Float64()
-	if r >= 0 && r < 1 {
-		return
+	if got := rand.Float64(); !(got >= 0 && got < 1) {
+		t.Errorf("Float64() = %v, want a value in [0, 1)", got)
 	}
-
-	t.Fail()
 }
 
 func TestConst(t *testing.T) {
-	r := rand.Const()()
-	if r >= 0 && r < 1 {
-		return
+	if got := rand.Const()(); !(got >= 0 && got < 1) {
+		t.Errorf("Const()() = %v, want a value in [0, 1)", got)
 	}
-
-	t.Fail()
 }
 
 func TestCoprime(t *testing.T) {
@@ -85,8 +79,8 @@ func TestCoprime(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if rand.Coprime(c.N) != c.want {
-			t.Fail()
+		if got := rand.Coprime(c.N); got != c.want {
+			t.Errorf("rand.Coprime(%v) = %v, want %v", c.N, got, c.want)
 		}
 	}
 }

@@ -7,22 +7,20 @@ import (
 	"github.com/itsubaki/q/math/number"
 )
 
-var ErrSomethingWentWrong = errors.New("something went wrong")
+func TestMust(t *testing.T) {
+	if got := number.Must(42, nil); got != 42 {
+		t.Errorf("Must(42, nil) = %d, want 42", got)
+	}
+}
 
-func TestMustPanic(t *testing.T) {
+func TestMust_panic(t *testing.T) {
+	want := errors.New("something went wrong")
 	defer func() {
-		if rec := recover(); rec != nil {
-			err, ok := rec.(error)
-			if !ok {
-				t.Fail()
-			}
-
-			if !errors.Is(err, ErrSomethingWentWrong) {
-				t.Fail()
-			}
+		got := recover()
+		if err, ok := got.(error); !ok || !errors.Is(err, want) {
+			t.Errorf("Must(-1, err) recovered %v, want %v", got, want)
 		}
 	}()
 
-	number.Must(-1, ErrSomethingWentWrong)
-	t.Fail()
+	number.Must(-1, want)
 }

@@ -12,16 +12,36 @@ func TestPauli(t *testing.T) {
 	cases := []struct {
 		s string
 	}{
-		{"I"},
-		{"X"},
-		{"Y"},
-		{"Z"},
-		{"IX"},
-		{"IY"},
-		{"IZ"},
-		{"XIZ"},
-		{"YIZ"},
-		{"ZIZ"},
+		{
+			s: "I",
+		},
+		{
+			s: "X",
+		},
+		{
+			s: "Y",
+		},
+		{
+			s: "Z",
+		},
+		{
+			s: "IX",
+		},
+		{
+			s: "IY",
+		},
+		{
+			s: "IZ",
+		},
+		{
+			s: "XIZ",
+		},
+		{
+			s: "YIZ",
+		},
+		{
+			s: "ZIZ",
+		},
 	}
 
 	for _, c := range cases {
@@ -53,7 +73,7 @@ func TestI(t *testing.T) {
 	for _, c := range cases {
 		got := observable.I(c.n...)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("observable.I(%v) = %v, want %v", c.n, got, c.want)
 		}
 	}
 }
@@ -80,7 +100,7 @@ func TestX(t *testing.T) {
 	for _, c := range cases {
 		got := observable.X(c.n...)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("observable.X(%v) = %v, want %v", c.n, got, c.want)
 		}
 	}
 }
@@ -107,7 +127,7 @@ func TestY(t *testing.T) {
 	for _, c := range cases {
 		got := observable.Y(c.n...)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("observable.Y(%v) = %v, want %v", c.n, got, c.want)
 		}
 	}
 }
@@ -134,7 +154,7 @@ func TestZ(t *testing.T) {
 	for _, c := range cases {
 		got := observable.Z(c.n...)
 		if !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("observable.Z(%v) = %v, want %v", c.n, got, c.want)
 		}
 	}
 }

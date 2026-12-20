@@ -28,30 +28,127 @@ func ExampleBaseExp() {
 }
 
 func TestBaseExp(t *testing.T) {
+	type want struct {
+		Base     int
+		Exponent int
+		OK       bool
+	}
+
 	cases := []struct {
 		in   int
-		a, b int
-		ok   bool
+		want want
 	}{
-		{0, 0, 1, true},
-		{1, 1, 1, true},
-		{9, 3, 2, true},
-		{25, 5, 2, true},
-		{27, 3, 3, true},
-		{49, 7, 2, true},
-		{125, 5, 3, true},
-		{177147, 3, 11, true},
-		{362797056, 6, 11, true},
-		{1 << (strconv.IntSize - 2), 2, strconv.IntSize - 2, true},
-		{int(^uint(0) >> 1), 0, 0, false},
-		{10000, 10, 4, true},
-		{10, 0, 0, false},
+		{
+			in: 0,
+			want: want{
+				Base:     0,
+				Exponent: 1,
+				OK:       true,
+			},
+		},
+		{
+			in: 1,
+			want: want{
+				Base:     1,
+				Exponent: 1,
+				OK:       true,
+			},
+		},
+		{
+			in: 9,
+			want: want{
+				Base:     3,
+				Exponent: 2,
+				OK:       true,
+			},
+		},
+		{
+			in: 25,
+			want: want{
+				Base:     5,
+				Exponent: 2,
+				OK:       true,
+			},
+		},
+		{
+			in: 27,
+			want: want{
+				Base:     3,
+				Exponent: 3,
+				OK:       true,
+			},
+		},
+		{
+			in: 49,
+			want: want{
+				Base:     7,
+				Exponent: 2,
+				OK:       true,
+			},
+		},
+		{
+			in: 125,
+			want: want{
+				Base:     5,
+				Exponent: 3,
+				OK:       true,
+			},
+		},
+		{
+			in: 177147,
+			want: want{
+				Base:     3,
+				Exponent: 11,
+				OK:       true,
+			},
+		},
+		{
+			in: 362797056,
+			want: want{
+				Base:     6,
+				Exponent: 11,
+				OK:       true,
+			},
+		},
+		{
+			in: 1 << (strconv.IntSize - 2),
+			want: want{
+				Base:     2,
+				Exponent: strconv.IntSize - 2,
+				OK:       true,
+			},
+		},
+		{
+			in: int(^uint(0) >> 1),
+			want: want{
+				Base:     0,
+				Exponent: 0,
+				OK:       false,
+			},
+		},
+		{
+			in: 10000,
+			want: want{
+				Base:     10,
+				Exponent: 4,
+				OK:       true,
+			},
+		},
+		{
+			in: 10,
+			want: want{
+				Base:     0,
+				Exponent: 0,
+				OK:       false,
+			},
+		},
 	}
 
 	for _, c := range cases {
-		a, b, ok := number.BaseExp(c.in)
-		if a != c.a || b != c.b || ok != c.ok {
-			t.Errorf("N=%v, a=%v, b=%v, ok=%v", c.in, a, b, ok)
+		base, exponent, ok := number.BaseExp(c.in)
+		if base != c.want.Base || exponent != c.want.Exponent || ok != c.want.OK {
+			t.Errorf("BaseExp(%d) = (%d, %d, %t), want (%d, %d, %t)",
+				c.in, base, exponent, ok, c.want.Base, c.want.Exponent, c.want.OK)
 		}
 	}
 }

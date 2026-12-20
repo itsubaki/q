@@ -38,23 +38,69 @@ func ExampleFindOrder_mod21a4() {
 }
 
 func TestFindOrder(t *testing.T) {
+	type want struct {
+		S     int
+		R     int
+		Value float64
+		OK    bool
+	}
+
 	cases := []struct {
 		a, N int
 		m    float64
-		s, r int
-		d    float64
-		ok   bool
+		want want
 	}{
-		{7, 15, number.Ldexp(2, -3), 1, 4, 0.25, true},
-		{7, 15, number.Ldexp(4, -3), 1, 2, 0.50, false},
-		{7, 15, number.Ldexp(6, -3), 3, 4, 0.75, true},
-		{7, 15, number.Ldexp(1, -1), 1, 2, 0.5, false},
+		{
+			a: 7,
+			N: 15,
+			m: number.Ldexp(2, -3),
+			want: want{
+				S:     1,
+				R:     4,
+				Value: 0.25,
+				OK:    true,
+			},
+		},
+		{
+			a: 7,
+			N: 15,
+			m: number.Ldexp(4, -3),
+			want: want{
+				S:     1,
+				R:     2,
+				Value: 0.50,
+				OK:    false,
+			},
+		},
+		{
+			a: 7,
+			N: 15,
+			m: number.Ldexp(6, -3),
+			want: want{
+				S:     3,
+				R:     4,
+				Value: 0.75,
+				OK:    true,
+			},
+		},
+		{
+			a: 7,
+			N: 15,
+			m: number.Ldexp(1, -1),
+			want: want{
+				S:     1,
+				R:     2,
+				Value: 0.5,
+				OK:    false,
+			},
+		},
 	}
 
 	for _, c := range cases {
 		s, r, d, ok := number.FindOrder(c.a, c.N, c.m)
-		if s != c.s || r != c.r || ok != c.ok || d != c.d {
-			t.Errorf("%v/%v=%v %v", s, r, d, ok)
+		if s != c.want.S || r != c.want.R || d != c.want.Value || ok != c.want.OK {
+			t.Errorf("FindOrder(%d, %d, %v) = (%d, %d, %v, %t), want (%d, %d, %v, %t)",
+				c.a, c.N, c.m, s, r, d, ok, c.want.S, c.want.R, c.want.Value, c.want.OK)
 		}
 	}
 }

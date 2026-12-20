@@ -3,6 +3,7 @@ package function_test
 import (
 	"fmt"
 	"math"
+	"slices"
 	"testing"
 
 	"github.com/itsubaki/q"
@@ -76,14 +77,38 @@ func TestMAJ(t *testing.T) {
 		in   int
 		want []float64
 	}{
-		{0b000, []float64{1, 0, 0, 0, 0, 0, 0, 0}},
-		{0b001, []float64{0, 1, 0, 0, 0, 0, 0, 0}},
-		{0b010, []float64{0, 0, 1, 0, 0, 0, 0, 0}},
-		{0b011, []float64{0, 0, 0, 0, 0, 0, 0, 1}},
-		{0b100, []float64{0, 0, 0, 1, 0, 0, 0, 0}},
-		{0b101, []float64{0, 0, 0, 0, 0, 0, 1, 0}},
-		{0b110, []float64{0, 0, 0, 0, 0, 1, 0, 0}},
-		{0b111, []float64{0, 0, 0, 0, 1, 0, 0, 0}},
+		{
+			in:   0b000,
+			want: []float64{1, 0, 0, 0, 0, 0, 0, 0},
+		},
+		{
+			in:   0b001,
+			want: []float64{0, 1, 0, 0, 0, 0, 0, 0},
+		},
+		{
+			in:   0b010,
+			want: []float64{0, 0, 1, 0, 0, 0, 0, 0},
+		},
+		{
+			in:   0b011,
+			want: []float64{0, 0, 0, 0, 0, 0, 0, 1},
+		},
+		{
+			in:   0b100,
+			want: []float64{0, 0, 0, 1, 0, 0, 0, 0},
+		},
+		{
+			in:   0b101,
+			want: []float64{0, 0, 0, 0, 0, 0, 1, 0},
+		},
+		{
+			in:   0b110,
+			want: []float64{0, 0, 0, 0, 0, 1, 0, 0},
+		},
+		{
+			in:   0b111,
+			want: []float64{0, 0, 0, 0, 1, 0, 0, 0},
+		},
 	}
 
 	for _, c := range cases {
@@ -97,12 +122,8 @@ func TestMAJ(t *testing.T) {
 		}
 
 		F.MAJ(qsim, qb[0], qb[1], qb[2])
-		for i, got := range qsim.Probability() {
-			if got == c.want[i] {
-				continue
-			}
-
-			t.Errorf("probability[%03b]: got=%v, want=%v", i, got, c.want[i])
+		if got := qsim.Probability(); !slices.Equal(got, c.want) {
+			t.Errorf("MAJ input %03b: probabilities = %v, want %v", c.in, got, c.want)
 		}
 	}
 }

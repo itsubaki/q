@@ -100,54 +100,6 @@ func ExampleCModExp2_mod21() {
 	// [1 01000][  1   8]( 1.0000 0.0000i): 1.0000
 }
 
-func TestEigenVector(t *testing.T) {
-	cases := []struct {
-		N, a, t int
-		bin     []string
-		amp     []complex128
-	}{
-		{
-			15, 7, 3,
-			[]string{"0001", "0100", "0111", "1101"},
-			[]complex128{1, 0, 0, 0},
-		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		r0 := qsim.Zeros(c.t)
-		r1 := qsim.Zeros(bits.Len(uint(c.N)))
-
-		qsim.X(r1[len(r1)-1])
-		qsim.H(r0...)
-		for j := range r0 {
-			CModExp2(qsim, c.a, j, c.N, r0[j], r1)
-		}
-		F.InvQFT(qsim, r0...)
-
-		us := make(map[string]complex128)
-		for _, s := range qsim.State(r1) {
-			m := s.BinaryString()[0]
-			if v, ok := us[m]; ok {
-				us[m] = v + s.Amplitude()
-				continue
-			}
-
-			us[m] = s.Amplitude()
-		}
-
-		if len(us) != len(c.bin) {
-			t.Fail()
-		}
-
-		for i := range c.bin {
-			if !epsilon.IsClose(us[c.bin[i]], c.amp[i]) {
-				t.Fail()
-			}
-		}
-	}
-}
-
 func ExampleControlledModExp2g() {
 	n, a, j, N := 5, 7, 0, 15
 	g := ControlledModExp2g(n, a, j, N, 0, []int{1, 2, 3, 4})
@@ -196,6 +148,43 @@ func ExampleControlledModExp2g() {
 	// 1:1110=14 1:1000= 8  8
 }
 
+func TestCModExp2_eigenVector(t *testing.T) {
+	want := map[string]complex128{
+		"0001": 1,
+		"0100": 0,
+		"0111": 0,
+		"1101": 0,
+	}
+
+	qsim := q.New()
+	r0 := qsim.Zeros(3)
+	r1 := qsim.Zeros(bits.Len(uint(15)))
+
+	qsim.X(r1[len(r1)-1])
+	qsim.H(r0...)
+	for j := range r0 {
+		CModExp2(qsim, 7, j, 15, r0[j], r1)
+	}
+	F.InvQFT(qsim, r0...)
+
+	got := make(map[string]complex128)
+	for _, state := range qsim.State(r1) {
+		got[state.BinaryString()[0]] += state.Amplitude()
+	}
+
+	if len(got) != len(want) {
+		t.Errorf("CModExp2 followed by InvQFT produced %d states, want %d", len(got), len(want))
+	}
+
+	for bits, amp := range want {
+		if v, ok := got[bits]; !ok {
+			t.Errorf("missing state %s", bits)
+		} else if !epsilon.IsClose(v, amp) {
+			t.Errorf("amplitude for %s = %v, want %v", bits, v, amp)
+		}
+	}
+}
+
 func TestControlledModExp2g(t *testing.T) {
 	g1 := matrix.Apply(
 		gate.CNOT(7, 3, 5),
@@ -215,18 +204,34 @@ func TestControlledModExp2g(t *testing.T) {
 		t          []int
 		want       *matrix.Matrix
 	}{
-		{7, 7, 1, 15, 1, []int{4, 5, 6, 7}, matrix.Apply(g1, g2)},
-		{7, 7, 2, 15, 0, []int{4, 5, 6, 7}, g3},
+		{
+			n:    7,
+			a:    7,
+			j:    1,
+			N:    15,
+			c:    1,
+			t:    []int{4, 5, 6, 7},
+			want: matrix.Apply(g1, g2),
+		},
+		{
+			n:    7,
+			a:    7,
+			j:    2,
+			N:    15,
+			c:    0,
+			t:    []int{4, 5, 6, 7},
+			want: g3,
+		},
 	}
 
 	for _, c := range cases {
 		got := ControlledModExp2g(c.n, c.a, c.j, c.N, c.c, c.t)
 		if !got.IsUnitary() {
-			t.Errorf("modexp is not unitary")
+			t.Errorf("ControlledModExp2g(j=%d) is not unitary", c.j)
 		}
 
 		if !got.Equal(c.want) {
-			t.Fail()
+			t.Errorf("ControlledModExp2g(j=%d) = %v, want %v", c.j, got, c.want)
 		}
 	}
 }

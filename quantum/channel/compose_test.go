@@ -107,14 +107,14 @@ func TestCompose(t *testing.T) {
 
 func TestComposeFunc(t *testing.T) {
 	cases := []struct {
-		channel           []channel.ChannelFunc
-		isTracePreserving bool
+		channel []channel.ChannelFunc
+		want    bool
 	}{
 		{
 			channel: []channel.ChannelFunc{
 				channel.Pauli(0.3, 0.3, 0.3, 0),
 			},
-			isTracePreserving: true,
+			want: true,
 		},
 		{
 			channel: []channel.ChannelFunc{
@@ -123,23 +123,23 @@ func TestComposeFunc(t *testing.T) {
 				channel.PhaseDamping(0.7, 0),
 				channel.BitFlip(0.1, 0),
 			},
-			isTracePreserving: true,
+			want: true,
 		},
 		{
-			channel:           []channel.ChannelFunc{},
-			isTracePreserving: true,
+			channel: []channel.ChannelFunc{},
+			want:    true,
 		},
 	}
 
 	for _, c := range cases {
 		ch := channel.ComposeFunc(c.channel...)(1)
-		if ch.IsTracePreserving() != c.isTracePreserving {
-			t.Errorf("channel=%v", c.channel)
+		if got := ch.IsTracePreserving(); got != c.want {
+			t.Errorf("ComposeFunc with %d channels: IsTracePreserving() = %v, want %v", len(c.channel), got, c.want)
 		}
 	}
 }
 
-func TestComposeFunc_change(t *testing.T) {
+func TestComposeFunc_qubitCount(t *testing.T) {
 	cases := []struct {
 		channel channel.ChannelFunc
 		n       int
@@ -170,7 +170,7 @@ func TestComposeFunc_change(t *testing.T) {
 	for _, c := range cases {
 		next := func(n int) *channel.Channel {
 			if n != c.want {
-				t.Fatalf("n=%d, want=%d", n, c.want)
+				t.Errorf("ComposeFunc with n=%d passed %d qubits to next channel, want %d", c.n, n, c.want)
 			}
 
 			return channel.New(gate.I(n))

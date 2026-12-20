@@ -196,69 +196,90 @@ func TestTheta(t *testing.T) {
 
 func TestU(t *testing.T) {
 	cases := []struct {
-		name string
-		u    *matrix.Matrix
-		want *matrix.Matrix
+		name               string
+		theta, phi, lambda float64
+		want               *matrix.Matrix
 	}{
 		{
-			name: "identity",
-			u:    gate.U(0, 0, 0),
-			want: gate.I(),
+			name:   "identity",
+			theta:  0,
+			phi:    0,
+			lambda: 0,
+			want:   gate.I(),
 		},
 		{
-			name: "Pauli X",
-			u:    gate.U(math.Pi, 0, math.Pi),
-			want: gate.X(),
+			name:   "Pauli X",
+			theta:  math.Pi,
+			phi:    0,
+			lambda: math.Pi,
+			want:   gate.X(),
 		},
 		{
-			name: "Pauli Y",
-			u:    gate.U(math.Pi, math.Pi/2, math.Pi/2),
-			want: gate.Y(),
+			name:   "Pauli Y",
+			theta:  math.Pi,
+			phi:    math.Pi / 2,
+			lambda: math.Pi / 2,
+			want:   gate.Y(),
 		},
 		{
-			name: "Pauli Z from phi",
-			u:    gate.U(0, math.Pi, 0),
-			want: gate.Z(),
+			name:   "Pauli Z from phi",
+			theta:  0,
+			phi:    math.Pi,
+			lambda: 0,
+			want:   gate.Z(),
 		},
 		{
-			name: "Pauli Z from lambda",
-			u:    gate.U(0, 0, math.Pi),
-			want: gate.Z(),
+			name:   "Pauli Z from lambda",
+			theta:  0,
+			phi:    0,
+			lambda: math.Pi,
+			want:   gate.Z(),
 		},
 		{
-			name: "Hadamard",
-			u:    gate.U(math.Pi/2, 0, math.Pi),
-			want: gate.H(),
+			name:   "Hadamard",
+			theta:  math.Pi / 2,
+			phi:    0,
+			lambda: math.Pi,
+			want:   gate.H(),
 		},
 		{
-			name: "X rotation",
-			u:    gate.U(math.Pi/4, -1*math.Pi/2, math.Pi/2),
-			want: gate.RX(math.Pi / 4),
+			name:   "X rotation",
+			theta:  math.Pi / 4,
+			phi:    -1 * math.Pi / 2,
+			lambda: math.Pi / 2,
+			want:   gate.RX(math.Pi / 4),
 		},
 		{
-			name: "Y rotation",
-			u:    gate.U(math.Pi/4, 0, 0),
-			want: gate.RY(math.Pi / 4),
+			name:   "Y rotation",
+			theta:  math.Pi / 4,
+			phi:    0,
+			lambda: 0,
+			want:   gate.RY(math.Pi / 4),
 		},
 		{
-			name: "small phase lost in sum",
-			u:    gate.U(math.Pi/2, 1e16, 1),
-			want: matrix.MatMul(gate.R(1e16), gate.RY(math.Pi/2), gate.R(1)),
+			name:   "small phase lost in sum",
+			theta:  math.Pi / 2,
+			phi:    1e16,
+			lambda: 1,
+			want:   matrix.MatMul(gate.R(1e16), gate.RY(math.Pi/2), gate.R(1)),
 		},
 		{
-			name: "phase sum overflows",
-			u:    gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
-			want: matrix.MatMul(gate.R(math.MaxFloat64), gate.RY(math.Pi/2), gate.R(math.MaxFloat64)),
+			name:   "phase sum overflows",
+			theta:  math.Pi / 2,
+			phi:    math.MaxFloat64,
+			lambda: math.MaxFloat64,
+			want:   matrix.MatMul(gate.R(math.MaxFloat64), gate.RY(math.Pi/2), gate.R(math.MaxFloat64)),
 		},
 	}
 
 	for _, c := range cases {
-		if !c.u.IsUnitary(1e-12) {
+		got := gate.U(c.theta, c.phi, c.lambda)
+		if !got.IsUnitary(1e-12) {
 			t.Errorf("%s: U is not unitary", c.name)
 		}
 
-		if !c.u.Equal(c.want, 1e-12) {
-			t.Errorf("%s: got=%v, want=%v", c.name, c.u, c.want)
+		if !got.Equal(c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
@@ -315,53 +336,67 @@ func TestSU(t *testing.T) {
 }
 
 func TestABC(t *testing.T) {
+	type want struct {
+		U  *matrix.Matrix
+		SU *matrix.Matrix
+	}
+
 	cases := []struct {
 		name   string
 		theta  float64
 		phi    float64
 		lambda float64
-		want   *matrix.Matrix
-		wantSU *matrix.Matrix
+		want   want
 	}{
 		{
 			name:   "identity",
 			theta:  0,
 			phi:    0,
 			lambda: 0,
-			want:   gate.I(),
-			wantSU: gate.I(),
+			want: want{
+				U:  gate.I(),
+				SU: gate.I(),
+			},
 		},
 		{
 			name:   "ordinary angles",
 			theta:  math.Pi / 3,
 			phi:    math.Pi / 4,
 			lambda: math.Pi / 8,
-			want:   gate.U(math.Pi/3, math.Pi/4, math.Pi/8),
-			wantSU: gate.SU(math.Pi/3, math.Pi/4, math.Pi/8),
+			want: want{
+				U:  gate.U(math.Pi/3, math.Pi/4, math.Pi/8),
+				SU: gate.SU(math.Pi/3, math.Pi/4, math.Pi/8),
+			},
 		},
 		{
 			name:   "small phase lost in sum",
 			theta:  math.Pi / 2,
 			phi:    1e16,
 			lambda: 1,
-			want:   gate.U(math.Pi/2, 1e16, 1),
-			wantSU: gate.SU(math.Pi/2, 1e16, 1),
+			want: want{
+				U:  gate.U(math.Pi/2, 1e16, 1),
+				SU: gate.SU(math.Pi/2, 1e16, 1),
+			},
 		},
 		{
 			name:   "phase sum overflows",
 			theta:  math.Pi / 2,
 			phi:    math.MaxFloat64,
 			lambda: math.MaxFloat64,
-			want:   gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
-			wantSU: gate.SU(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+			want: want{
+				U:  gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+				SU: gate.SU(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
+			},
 		},
 		{
 			name:   "phase difference overflows",
 			theta:  math.Pi / 2,
 			phi:    -math.MaxFloat64,
 			lambda: math.MaxFloat64,
-			want:   gate.U(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
-			wantSU: gate.SU(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
+			want: want{
+				U:  gate.U(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
+				SU: gate.SU(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
+			},
 		},
 	}
 
@@ -372,12 +407,12 @@ func TestABC(t *testing.T) {
 		}
 
 		axbxc := matrix.MatMul(a, gate.X(), b, gate.X(), c)
-		if !axbxc.Equal(tc.wantSU, 1e-12) {
+		if !axbxc.Equal(tc.want.SU, 1e-12) {
 			t.Errorf("%s: AXBXC != SU", tc.name)
 		}
 
-		if got := axbxc.Mul(cmplx.Exp(complex(0, alpha))); !got.Equal(tc.want, 1e-12) {
-			t.Errorf("%s: got=%v, want=%v", tc.name, got, tc.want)
+		if got := axbxc.Mul(cmplx.Exp(complex(0, alpha))); !got.Equal(tc.want.U, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", tc.name, got, tc.want.U)
 		}
 	}
 }
@@ -422,62 +457,92 @@ func TestSwap(t *testing.T) {
 
 func TestC(t *testing.T) {
 	cases := []struct {
-		in   *matrix.Matrix
-		want *matrix.Matrix
+		u                  *matrix.Matrix
+		n, control, target int
+		want               *matrix.Matrix
 	}{
 		{
-			in:   gate.C(gate.I(), 2, 0, 1),
-			want: gate.I(2),
+			u:       gate.I(),
+			n:       2,
+			control: 0,
+			target:  1,
+			want:    gate.I(2),
 		},
 		{
-			in:   gate.C(gate.X(), 2, 0, 1),
-			want: gate.CNOT(2, 0, 1),
+			u:       gate.X(),
+			n:       2,
+			control: 0,
+			target:  1,
+			want:    gate.CNOT(2, 0, 1),
 		},
 		{
-			in:   gate.CNOT(3, 2, 0),
-			want: gate.CX(3, 2, 0),
+			u:       gate.Z(),
+			n:       2,
+			control: 0,
+			target:  1,
+			want:    gate.CZ(2, 0, 1),
 		},
 		{
-			in:   gate.C(gate.Z(), 2, 0, 1),
-			want: gate.CZ(2, 0, 1),
+			u:       gate.S(),
+			n:       2,
+			control: 0,
+			target:  1,
+			want:    gate.CS(2, 0, 1),
 		},
 		{
-			in:   gate.C(gate.S(), 2, 0, 1),
-			want: gate.CS(2, 0, 1),
+			u:       gate.R(gate.Theta(4)),
+			n:       2,
+			control: 0,
+			target:  1,
+			want:    gate.CR(gate.Theta(4), 2, 0, 1),
 		},
 		{
-			in:   gate.C(gate.R(gate.Theta(4)), 2, 0, 1),
-			want: gate.CR(gate.Theta(4), 2, 0, 1),
+			u:       gate.X(),
+			n:       3,
+			control: 0,
+			target:  2,
+			want:    gate.CNOT(3, 0, 2),
 		},
 		{
-			in:   gate.C(gate.X(), 3, 0, 2),
-			want: gate.CNOT(3, 0, 2),
+			u:       gate.X(),
+			n:       3,
+			control: 0,
+			target:  1,
+			want:    gate.CNOT(3, 0, 1),
 		},
 		{
-			in:   gate.C(gate.X(), 3, 0, 1),
-			want: gate.CNOT(3, 0, 1),
+			u:       gate.X(),
+			n:       3,
+			control: 1,
+			target:  0,
+			want:    gate.CNOT(3, 1, 0),
 		},
 		{
-			in:   gate.C(gate.X(), 3, 1, 0),
-			want: gate.CNOT(3, 1, 0),
+			u:       gate.U(math.Pi, 0, math.Pi),
+			n:       3,
+			control: 1,
+			target:  0,
+			want:    gate.CNOT(3, 1, 0),
 		},
 		{
-			in:   gate.C(gate.U(math.Pi, 0, math.Pi), 3, 1, 0),
-			want: gate.CNOT(3, 1, 0),
+			u:       gate.U(0.3, 0.5, 0.7),
+			n:       3,
+			control: 2,
+			target:  0,
+			want:    gate.CU(0.3, 0.5, 0.7, 3, 2, 0),
 		},
 		{
-			in:   gate.C(gate.U(0.3, 0.5, 0.7), 3, 2, 0),
-			want: gate.CU(0.3, 0.5, 0.7, 3, 2, 0),
-		},
-		{
-			in:   gate.C(gate.H(), 3, 0, 2),
-			want: gate.CH(3, 0, 2),
+			u:       gate.H(),
+			n:       3,
+			control: 0,
+			target:  2,
+			want:    gate.CH(3, 0, 2),
 		},
 	}
 
 	for _, c := range cases {
-		if !c.in.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", c.in, c.want)
+		if got := gate.C(c.u, c.n, c.control, c.target); !got.Equal(c.want) {
+			t.Errorf("C(%v, %d, %d, %d) = %v, want %v", c.u, c.n, c.control, c.target, got, c.want)
 		}
 	}
 }
@@ -590,29 +655,44 @@ func TestMC(t *testing.T) {
 	}
 }
 
-func TestIsHermitian(t *testing.T) {
+func TestMatrix_IsHermitian_gates(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want bool
 	}{
-		{gate.H(), true},
-		{gate.X(), true},
-		{gate.Y(), true},
-		{gate.Z(), true},
-		{gate.New(
-			[]complex128{1, 2},
-			[]complex128{3, 4},
-		), false},
+		{
+			in:   gate.H(),
+			want: true,
+		},
+		{
+			in:   gate.X(),
+			want: true,
+		},
+		{
+			in:   gate.Y(),
+			want: true,
+		},
+		{
+			in:   gate.Z(),
+			want: true,
+		},
+		{
+			in: gate.New(
+				[]complex128{1, 2},
+				[]complex128{3, 4},
+			),
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
-		if c.in.IsHermitian() != c.want {
-			t.Fail()
+		if got := c.in.IsHermitian(); got != c.want {
+			t.Errorf("%v.IsHermitian() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
 
-func TestIsUnitary(t *testing.T) {
+func TestMatrix_IsUnitary_gates(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want bool
@@ -693,37 +773,66 @@ func TestIsUnitary(t *testing.T) {
 	}
 }
 
-func TestTrace(t *testing.T) {
+func TestMatrix_Trace_gates(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want complex128
 	}{
-		{gate.I(), complex(2, 0)},
-		{gate.H(), complex(0, 0)},
-		{gate.X(), complex(0, 0)},
-		{gate.Y(), complex(0, 0)},
-		{gate.Z(), complex(0, 0)},
+		{
+			in:   gate.I(),
+			want: complex(2, 0),
+		},
+		{
+			in:   gate.H(),
+			want: complex(0, 0),
+		},
+		{
+			in:   gate.X(),
+			want: complex(0, 0),
+		},
+		{
+			in:   gate.Y(),
+			want: complex(0, 0),
+		},
+		{
+			in:   gate.Z(),
+			want: complex(0, 0),
+		},
 	}
 
 	for _, c := range cases {
 		got := c.in.Trace()
 		if got != c.want {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("%v.Trace() = %v, want %v", c.in, got, c.want)
 		}
 	}
 }
 
-func Test_multiQubitGate(t *testing.T) {
+func TestMatrix_multiQubitGates(t *testing.T) {
 	cases := []struct {
-		in   *matrix.Matrix
-		want *matrix.Matrix
+		name  string
+		build func() *matrix.Matrix
+		want  *matrix.Matrix
 	}{
 		{
-			in:   gate.TensorProduct(gate.X(), 0, nil),
+			name: "CNOT(3, 2, 0)",
+			build: func() *matrix.Matrix {
+				return gate.CNOT(3, 2, 0)
+			},
+			want: gate.CX(3, 2, 0),
+		},
+		{
+			name: "TensorProduct(gate.X(), 0, nil)",
+			build: func() *matrix.Matrix {
+				return gate.TensorProduct(gate.X(), 0, nil)
+			},
 			want: matrix.Identity(1),
 		},
 		{
-			in: gate.CZ(3, 0, 2),
+			name: "CZ(3, 0, 2)",
+			build: func() *matrix.Matrix {
+				return gate.CZ(3, 0, 2)
+			},
 			want: gate.New(
 				[]complex128{1, 0, 0, 0, 0, 0, 0, 0},
 				[]complex128{0, 1, 0, 0, 0, 0, 0, 0},
@@ -736,7 +845,10 @@ func Test_multiQubitGate(t *testing.T) {
 			),
 		},
 		{
-			in: gate.CNOT(3, 0, 2),
+			name: "CNOT(3, 0, 2)",
+			build: func() *matrix.Matrix {
+				return gate.CNOT(3, 0, 2)
+			},
 			want: gate.New(
 				[]complex128{1, 0, 0, 0, 0, 0, 0, 0},
 				[]complex128{0, 1, 0, 0, 0, 0, 0, 0},
@@ -749,7 +861,10 @@ func Test_multiQubitGate(t *testing.T) {
 			),
 		},
 		{
-			in: gate.CCNOT(3, 0, 1, 2),
+			name: "CCNOT(3, 0, 1, 2)",
+			build: func() *matrix.Matrix {
+				return gate.CCNOT(3, 0, 1, 2)
+			},
 			want: func() *matrix.Matrix {
 				g := make([]*matrix.Matrix, 13)
 				g[0] = matrix.TensorProduct(gate.I(2), gate.H(1))
@@ -775,7 +890,10 @@ func Test_multiQubitGate(t *testing.T) {
 			}(),
 		},
 		{
-			in: gate.MCX(2, []int{0}, 1),
+			name: "MCX(2, []int{0}, 1)",
+			build: func() *matrix.Matrix {
+				return gate.MCX(2, []int{0}, 1)
+			},
 			want: func() *matrix.Matrix {
 				g0 := matrix.TensorProduct(gate.I().Add(gate.Z()), gate.I())
 				g1 := matrix.TensorProduct(gate.I().Sub(gate.Z()), gate.X())
@@ -785,8 +903,8 @@ func Test_multiQubitGate(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if !c.in.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", c.in, c.want)
+		if got := c.build(); !got.Equal(c.want) {
+			t.Errorf("%s = %v, want %v", c.name, got, c.want)
 		}
 	}
 }

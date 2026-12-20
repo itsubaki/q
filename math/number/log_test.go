@@ -38,26 +38,68 @@ func TestLog2(t *testing.T) {
 		n    int
 		want int
 	}{
-		{1, 0},
-		{2, 1},
-		{4, 2},
-		{8, 3},
-		{16, 4},
-		{32, 5},
-		{64, 6},
-		{128, 7},
-		{256, 8},
-		{512, 9},
-		{1024, 10},
-		{2048, 11},
-		{4096, 12},
-		{8192, 13},
+		{
+			n:    1,
+			want: 0,
+		},
+		{
+			n:    2,
+			want: 1,
+		},
+		{
+			n:    4,
+			want: 2,
+		},
+		{
+			n:    8,
+			want: 3,
+		},
+		{
+			n:    16,
+			want: 4,
+		},
+		{
+			n:    32,
+			want: 5,
+		},
+		{
+			n:    64,
+			want: 6,
+		},
+		{
+			n:    128,
+			want: 7,
+		},
+		{
+			n:    256,
+			want: 8,
+		},
+		{
+			n:    512,
+			want: 9,
+		},
+		{
+			n:    1024,
+			want: 10,
+		},
+		{
+			n:    2048,
+			want: 11,
+		},
+		{
+			n:    4096,
+			want: 12,
+		},
+		{
+			n:    8192,
+			want: 13,
+		},
 	}
 
 	for _, c := range cases {
 		got := number.Log2(c.n)
 		if got != c.want {
-			t.Errorf("got=%v, want=%d", got, c.want)
+			t.Errorf("number.Log2(%v) = %v, want %v", c.n, got, c.want)
 		}
 	}
 }

@@ -70,8 +70,8 @@ func TestChannel_IsTracePreserving(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if c.channel.IsTracePreserving() != c.want {
-			t.Errorf("channel=%v want=%v", c.channel, c.want)
+		if got := c.channel.IsTracePreserving(); got != c.want {
+			t.Errorf("%v.IsTracePreserving() = %v, want %v", c.channel, got, c.want)
 		}
 	}
 }

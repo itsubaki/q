@@ -26,36 +26,36 @@ func TestState_Equal(t *testing.T) {
 		want bool
 	}{
 		{
-			qubit.NewState(complex(1, 0)),
-			qubit.State{},
-			false,
+			s:    qubit.NewState(complex(1, 0)),
+			v:    qubit.State{},
+			want: false,
 		},
 		{
-			qubit.NewState(complex(1, 0), "001"),
-			qubit.NewState(complex(1, 0), "100"),
-			false,
+			s:    qubit.NewState(complex(1, 0), "001"),
+			v:    qubit.NewState(complex(1, 0), "100"),
+			want: false,
 		},
 		{
-			qubit.NewState(complex(0, 1), "001"),
-			qubit.NewState(complex(1, 0), "001"),
-			false,
+			s:    qubit.NewState(complex(0, 1), "001"),
+			v:    qubit.NewState(complex(1, 0), "001"),
+			want: false,
 		},
 		{
-			qubit.NewState(complex(1, 0), "001", "010"),
-			qubit.NewState(complex(1, 0), "001"),
-			false,
+			s:    qubit.NewState(complex(1, 0), "001", "010"),
+			v:    qubit.NewState(complex(1, 0), "001"),
+			want: false,
 		},
 		{
-			qubit.NewState(complex(1, 0), "001", "010"),
-			qubit.NewState(complex(1, 0), "001", "010"),
-			true,
+			s:    qubit.NewState(complex(1, 0), "001", "010"),
+			v:    qubit.NewState(complex(1, 0), "001", "010"),
+			want: true,
 		},
 	}
 
 	for _, c := range cases {
 		got := c.s.Equal(c.v)
 		if got != c.want {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("%v.Equal(%v) = %v, want %v", c.s, c.v, got, c.want)
 		}
 	}
 }
@@ -67,40 +67,40 @@ func TestEqual(t *testing.T) {
 		want bool
 	}{
 		{
-			[]qubit.State{},
-			[]qubit.State{},
-			true,
+			s:    []qubit.State{},
+			v:    []qubit.State{},
+			want: true,
 		},
 		{
-			[]qubit.State{{}},
-			[]qubit.State{{}, {}},
-			false,
+			s:    []qubit.State{{}},
+			v:    []qubit.State{{}, {}},
+			want: false,
 		},
 		{
-			[]qubit.State{
+			s: []qubit.State{
 				qubit.NewState(1, "000"),
 			},
-			[]qubit.State{
+			v: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "000"),
 				qubit.NewState(1/math.Sqrt2, "111"),
 			},
-			false,
+			want: false,
 		},
 		{
-			[]qubit.State{
+			s: []qubit.State{
 				qubit.NewState(complex(1, 0), "000"),
 			},
-			[]qubit.State{
+			v: []qubit.State{
 				qubit.NewState(complex(0, 1), "000"),
 			},
-			false,
+			want: false,
 		},
 	}
 
 	for _, c := range cases {
 		got := qubit.Equal(c.s, c.v)
 		if got != c.want {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("qubit.Equal(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
 		}
 	}
 }
@@ -154,7 +154,7 @@ func TestEqualUpToGlobalPhase(t *testing.T) {
 	for _, c := range cases {
 		got := qubit.EqualUpToGlobalPhase(c.s, c.v)
 		if got != c.want {
-			t.Errorf("got=%v, want=%v", got, c.want)
+			t.Errorf("qubit.EqualUpToGlobalPhase(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
 		}
 	}
 }
