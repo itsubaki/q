@@ -322,10 +322,8 @@ func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	rho := matrix.Zero(d, d)
 	for i := range p {
 		ti, ki := split(i, n, mask)
-
 		for j := range q {
 			tj, kj := split(j, n, mask)
-
 			if ti != tj {
 				continue
 			}
