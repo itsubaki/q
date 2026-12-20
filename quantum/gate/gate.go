@@ -178,40 +178,6 @@ func CR(theta float64, n, c, t int) *matrix.Matrix {
 	return MCR(theta, n, []int{c}, t)
 }
 
-// MC returns a controlled-U gate.
-// u must be a 2x2 unitary matrix, and MC returns a 2^n x 2^n matrix.
-func MC(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
-	var mask int
-	for _, b := range c {
-		mask |= (1 << (n - 1 - b))
-	}
-
-	s := (1 << n)
-	g := I(n)
-	for i := range s {
-		if (i & mask) != mask {
-			continue
-		}
-
-		for j := range s {
-			if (j & mask) != mask {
-				continue
-			}
-
-			// modify only the target qubit
-			if (i & ^(1 << (n - 1 - t))) != (j & ^(1 << (n - 1 - t))) {
-				continue
-			}
-
-			a := (i >> (n - 1 - t)) & 1
-			b := (j >> (n - 1 - t)) & 1
-			g.Set(i, j, u.At(a, b))
-		}
-	}
-
-	return g
-}
-
 // MCX returns a controlled-NOT gate.
 func MCX(n int, c []int, t int) *matrix.Matrix {
 	var mask int
@@ -284,6 +250,40 @@ func MCR(theta float64, n int, c []int, t int) *matrix.Matrix {
 	for i := range 1 << n {
 		if (i&mask) == mask && (i&(1<<(n-1-t))) != 0 {
 			g.MulAt(i, i, e)
+		}
+	}
+
+	return g
+}
+
+// MC returns a controlled-U gate.
+// u must be a 2x2 unitary matrix, and MC returns a 2^n x 2^n matrix.
+func MC(u *matrix.Matrix, n int, c []int, t int) *matrix.Matrix {
+	var mask int
+	for _, b := range c {
+		mask |= (1 << (n - 1 - b))
+	}
+
+	s := (1 << n)
+	g := I(n)
+	for i := range s {
+		if (i & mask) != mask {
+			continue
+		}
+
+		for j := range s {
+			if (j & mask) != mask {
+				continue
+			}
+
+			// modify only the target qubit
+			if (i & ^(1 << (n - 1 - t))) != (j & ^(1 << (n - 1 - t))) {
+				continue
+			}
+
+			a := (i >> (n - 1 - t)) & 1
+			b := (j >> (n - 1 - t)) & 1
+			g.Set(i, j, u.At(a, b))
 		}
 	}
 
