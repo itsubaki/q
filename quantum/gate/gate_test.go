@@ -263,46 +263,85 @@ func TestU(t *testing.T) {
 	}
 }
 
-func TestSU_largeAngles(t *testing.T) {
+func TestSU(t *testing.T) {
 	cases := []struct {
-		name string
-		su   *matrix.Matrix
-		want complex128
+		name   string
+		theta  float64
+		phi    float64
+		lambda float64
+		want   complex128
 	}{
 		{
-			name: "small phase lost in sum",
-			su:   gate.SU(math.Pi/2, 1e16, 1),
-			want: 1,
+			name:   "identity",
+			theta:  0,
+			phi:    0,
+			lambda: 0,
+			want:   1,
 		},
 		{
-			name: "phase sum overflows",
-			su:   gate.SU(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
-			want: 1,
+			name:   "ordinary angles",
+			theta:  math.Pi / 3,
+			phi:    math.Pi / 4,
+			lambda: math.Pi / 8,
+			want:   1,
+		},
+		{
+			name:   "small phase lost in sum",
+			theta:  math.Pi / 2,
+			phi:    1e16,
+			lambda: 1,
+			want:   1,
+		},
+		{
+			name:   "phase sum overflows",
+			theta:  math.Pi / 2,
+			phi:    math.MaxFloat64,
+			lambda: math.MaxFloat64,
+			want:   1,
 		},
 	}
 
 	for _, c := range cases {
-		if !c.su.IsUnitary(1e-12) {
+		su := gate.SU(c.theta, c.phi, c.lambda)
+		if !su.IsUnitary(1e-12) {
 			t.Errorf("%s: SU is not unitary", c.name)
 		}
 
-		m := c.su.Data
+		m := su.Data
 		if det := m[0]*m[3] - m[1]*m[2]; !epsilon.IsClose(det, c.want, 1e-12) {
 			t.Errorf("%s: determinant=%v, want=%v", c.name, det, c.want)
 		}
 	}
 }
 
-func TestABC_largeAngles(t *testing.T) {
+func TestABC(t *testing.T) {
 	cases := []struct {
 		name   string
+		theta  float64
 		phi    float64
 		lambda float64
 		want   *matrix.Matrix
 		wantSU *matrix.Matrix
 	}{
 		{
+			name:   "identity",
+			theta:  0,
+			phi:    0,
+			lambda: 0,
+			want:   gate.I(),
+			wantSU: gate.I(),
+		},
+		{
+			name:   "ordinary angles",
+			theta:  math.Pi / 3,
+			phi:    math.Pi / 4,
+			lambda: math.Pi / 8,
+			want:   gate.U(math.Pi/3, math.Pi/4, math.Pi/8),
+			wantSU: gate.SU(math.Pi/3, math.Pi/4, math.Pi/8),
+		},
+		{
 			name:   "small phase lost in sum",
+			theta:  math.Pi / 2,
 			phi:    1e16,
 			lambda: 1,
 			want:   gate.U(math.Pi/2, 1e16, 1),
@@ -310,6 +349,7 @@ func TestABC_largeAngles(t *testing.T) {
 		},
 		{
 			name:   "phase sum overflows",
+			theta:  math.Pi / 2,
 			phi:    math.MaxFloat64,
 			lambda: math.MaxFloat64,
 			want:   gate.U(math.Pi/2, math.MaxFloat64, math.MaxFloat64),
@@ -317,6 +357,7 @@ func TestABC_largeAngles(t *testing.T) {
 		},
 		{
 			name:   "phase difference overflows",
+			theta:  math.Pi / 2,
 			phi:    -math.MaxFloat64,
 			lambda: math.MaxFloat64,
 			want:   gate.U(math.Pi/2, -math.MaxFloat64, math.MaxFloat64),
@@ -325,7 +366,7 @@ func TestABC_largeAngles(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		alpha, a, b, c := gate.ABC(math.Pi/2, tc.phi, tc.lambda)
+		alpha, a, b, c := gate.ABC(tc.theta, tc.phi, tc.lambda)
 		if !matrix.MatMul(a, b, c).IsIdentity(1e-12) {
 			t.Errorf("%s: ABC != I", tc.name)
 		}

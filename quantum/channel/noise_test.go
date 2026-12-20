@@ -7,13 +7,25 @@ import (
 	"github.com/itsubaki/q/quantum/channel"
 )
 
-func TestPauli_probabilitySumOne(t *testing.T) {
+func TestPauli(t *testing.T) {
 	cases := []struct {
 		px   float64
 		py   float64
 		pz   float64
 		want bool
 	}{
+		{
+			px:   0,
+			py:   0,
+			pz:   0,
+			want: true,
+		},
+		{
+			px:   0.1,
+			py:   0.2,
+			pz:   0.3,
+			want: true,
+		},
 		{
 			px:   0.8,
 			py:   0.1,

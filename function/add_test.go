@@ -178,50 +178,31 @@ func TestAdd(t *testing.T) {
 			carry: "1",
 			want:  []qubit.State{qubit.NewState(1, "01001")},
 		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		a := qsim.From(c.a)
-		b := qsim.From(c.b)
-		carry := qsim.From(c.carry)
-
-		F.Add(qsim, a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestAdd_superposition(t *testing.T) {
-	cases := []struct {
-		name string
-		a    string
-		b    string
-		want []qubit.State
-	}{
 		{
-			name: "zero and one plus one",
-			a:    "+",
-			b:    "1",
+			name:  "zero and one plus one",
+			a:     "+",
+			b:     "1",
+			carry: "0",
 			want: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "010"), // 0 + 1 = 1
 				qubit.NewState(1/math.Sqrt2, "100"), // 1 + 1 = 0 (overflow)
 			},
 		},
 		{
-			name: "relative phase is preserved",
-			a:    "-",
-			b:    "1",
+			name:  "relative phase is preserved",
+			a:     "-",
+			b:     "1",
+			carry: "0",
 			want: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "010"),
 				qubit.NewState(-1/math.Sqrt2, "100"),
 			},
 		},
 		{
-			name: "one plus zero and one",
-			a:    "01",
-			b:    "0+",
+			name:  "one plus zero and one",
+			a:     "01",
+			b:     "0+",
+			carry: "0",
 			want: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "01010"), // 1 + 0 = 1
 				qubit.NewState(1/math.Sqrt2, "01100"), // 1 + 1 = 2
@@ -233,9 +214,9 @@ func TestAdd_superposition(t *testing.T) {
 		qsim := q.New()
 		a := qsim.From(c.a)
 		b := qsim.From(c.b)
-		carry := qsim.Zero()
+		carry := qsim.From(c.carry)
 
-		F.Add(qsim, a, b, carry)
+		F.Add(qsim, a, b, carry[0])
 		if got := qsim.State(); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}

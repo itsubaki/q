@@ -860,12 +860,17 @@ func ExampleQubit_Rand() {
 	// 0.98505615011337
 }
 
-func TestState_globalPhase(t *testing.T) {
+func TestState(t *testing.T) {
 	cases := []struct {
 		name string
 		amp  complex128
 		want int
 	}{
+		{
+			name: "equal amplitudes",
+			amp:  1,
+			want: 2,
+		},
 		{
 			name: "both rotated components below tolerance",
 			amp:  1.2e-8,
@@ -986,20 +991,38 @@ func TestIsOne(t *testing.T) {
 	}
 }
 
-func TestU_largeAngles(t *testing.T) {
+func TestU(t *testing.T) {
 	cases := []struct {
-		name string
-		got  *qubit.Qubit
-		want *qubit.Qubit
+		name  string
+		apply func() *qubit.Qubit
+		want  *qubit.Qubit
 	}{
 		{
-			name: "U",
-			got:  qubit.Plus().U(math.Pi/2, 1e16, 1, 0),
+			name: "Hadamard",
+			apply: func() *qubit.Qubit {
+				return qubit.Zero().U(math.Pi/2, 0, math.Pi, 0)
+			},
+			want: qubit.Plus(),
+		},
+		{
+			name: "controlled Hadamard",
+			apply: func() *qubit.Qubit {
+				return qubit.From("+0").MCU(math.Pi/2, 0, math.Pi, []int{0}, 1)
+			},
+			want: qubit.From("+0").CH(0, 1),
+		},
+		{
+			name: "U with large phase",
+			apply: func() *qubit.Qubit {
+				return qubit.Plus().U(math.Pi/2, 1e16, 1, 0)
+			},
 			want: qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
 		},
 		{
-			name: "MCU",
-			got:  qubit.Pluses(2).MCU(math.Pi/2, 1e16, 1, []int{0}, 1),
+			name: "MCU with large phase",
+			apply: func() *qubit.Qubit {
+				return qubit.Pluses(2).MCU(math.Pi/2, 1e16, 1, []int{0}, 1)
+			},
 			want: qubit.Pluses(2).Apply(
 				gate.CR(1, 2, 0, 1),
 				gate.C(gate.RY(math.Pi/2), 2, 0, 1),
@@ -1009,11 +1032,12 @@ func TestU_largeAngles(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if !c.got.Equal(c.want, 1e-12) {
-			t.Errorf("%s: got=%v, want=%v", c.name, c.got, c.want)
+		got := c.apply()
+		if !got.Equal(c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 
-		if p := number.Sum(c.got.Probability()); !epsilon.IsOneF64(p, 1e-12) {
+		if p := number.Sum(got.Probability()); !epsilon.IsOneF64(p, 1e-12) {
 			t.Errorf("%s: total probability=%v, want=1", c.name, p)
 		}
 	}
@@ -1141,100 +1165,108 @@ func TestNormalize(t *testing.T) {
 }
 
 func TestMeasure(t *testing.T) {
-	q := qubit.Pluses(3)
-	for _, p := range q.Probability() {
-		if p != 0 && !epsilon.IsCloseF64(p, 0.125) {
-			t.Errorf("probability=%v", q.Probability())
-		}
-	}
-
-	q.Measure(0)
-	for _, p := range q.Probability() {
-		if p != 0 && !epsilon.IsCloseF64(p, 0.25) {
-			t.Errorf("probability=%v", q.Probability())
-		}
-	}
-
-	q.Measure(1)
-	for _, p := range q.Probability() {
-		if p != 0 && !epsilon.IsCloseF64(p, 0.5) {
-			t.Errorf("probability=%v", q.Probability())
-		}
-	}
-
-	q.Measure(2)
-	for _, p := range q.Probability() {
-		if p != 0 && p != 1 {
-			t.Error(q.Probability())
-		}
-	}
-}
-
-func TestMeasure_roundoff(t *testing.T) {
 	cases := []struct {
+		name   string
 		in     *qubit.Qubit
-		random float64
-		want   *qubit.Qubit
-		post   *qubit.Qubit
+		random []float64
+		want   []*qubit.Qubit
+		post   []*qubit.Qubit
 	}{
 		{
+			name:   "successive measurements",
+			in:     qubit.Pluses(3),
+			random: []float64{0.25, 0.75, 0.25},
+			want:   []*qubit.Qubit{qubit.Zero(), qubit.One(), qubit.Zero()},
+			post: []*qubit.Qubit{
+				qubit.From("0++"),
+				qubit.From("01+"),
+				qubit.From("010"),
+			},
+		},
+		{
+			name:   "certain zero near upper bound",
 			in:     qubit.New(vector.New(1, 1, 0, 0)),
-			random: math.Nextafter(1, 0),
-			want:   qubit.Zero(),
-			post:   qubit.From("0+"),
+			random: []float64{math.Nextafter(1, 0)},
+			want:   []*qubit.Qubit{qubit.Zero()},
+			post:   []*qubit.Qubit{qubit.From("0+")},
 		},
 		{
+			name:   "certain one at lower bound",
 			in:     qubit.New(vector.New(0, 0, 1, 1)),
-			random: 0,
-			want:   qubit.One(),
-			post:   qubit.From("1+"),
+			random: []float64{0},
+			want:   []*qubit.Qubit{qubit.One()},
+			post:   []*qubit.Qubit{qubit.From("1+")},
 		},
 		{
+			name:   "small nonzero probability",
 			in:     qubit.New(vector.New(1, 0, 1e-7, 0)),
-			random: math.Nextafter(1, 0),
-			want:   qubit.One(),
-			post:   qubit.From("10"),
+			random: []float64{math.Nextafter(1, 0)},
+			want:   []*qubit.Qubit{qubit.One()},
+			post:   []*qubit.Qubit{qubit.From("10")},
 		},
 	}
 
 	for _, c := range cases {
-		c.in.SetRand(func() float64 { return c.random })
+		for i, r := range c.random {
+			c.in.SetRand(func() float64 { return r })
 
-		if got := c.in.Measure(0); !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
-		}
+			if got := c.in.Measure(i); !got.Equal(c.want[i]) {
+				t.Errorf("%s: measure(%d)=%v, want=%v", c.name, i, got, c.want[i])
+			}
 
-		if !c.in.Equal(c.post) {
-			t.Errorf("post=%v, want=%v", c.in, c.post)
+			if !c.in.Equal(c.post[i]) {
+				t.Errorf("%s: after measure(%d) got=%v, want=%v", c.name, i, c.in, c.post[i])
+			}
 		}
 	}
 }
 
-func TestMC_targetOrder(t *testing.T) {
+func TestMC(t *testing.T) {
 	cases := []struct {
-		target []int
-		want   *qubit.Qubit
+		in      string
+		g       *matrix.Matrix
+		control []int
+		target  []int
+		want    *qubit.Qubit
 	}{
 		{
-			target: []int{1, 2},
-			want:   qubit.From("111"),
+			in:      "10",
+			g:       gate.X(),
+			control: []int{0},
+			target:  []int{1},
+			want:    qubit.From("11"),
 		},
 		{
-			target: []int{2, 1},
-			want:   qubit.From("110"),
+			in:      "010",
+			g:       gate.CX(2, 0, 1),
+			control: []int{0},
+			target:  []int{1, 2},
+			want:    qubit.From("010"),
+		},
+		{
+			in:      "110",
+			g:       gate.CX(2, 0, 1),
+			control: []int{0},
+			target:  []int{1, 2},
+			want:    qubit.From("111"),
+		},
+		{
+			in:      "110",
+			g:       gate.CX(2, 0, 1),
+			control: []int{0},
+			target:  []int{2, 1},
+			want:    qubit.From("110"),
 		},
 	}
 
 	for _, c := range cases {
-		u := gate.CX(2, 0, 1)
-		control := []int{0}
-
-		if got := qubit.From("110").MC(u, control, c.target); !got.Equal(c.want) {
-			t.Errorf("qubit.MC target %v: got=%v, want=%v", c.target, got, c.want)
+		if got := qubit.From(c.in).MC(c.g, c.control, c.target); !got.Equal(c.want) {
+			t.Errorf("qubit.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)
 		}
 
-		if got := qubit.From("110").Apply(gate.MC(u, 3, control, c.target)); !got.Equal(c.want) {
-			t.Errorf("gate.MC target %v: got=%v, want=%v", c.target, got, c.want)
+		g := gate.MC(c.g, len(c.in), c.control, c.target)
+		if got := qubit.From(c.in).Apply(g); !got.Equal(c.want) {
+			t.Errorf("gate.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)
 		}
 	}
 }

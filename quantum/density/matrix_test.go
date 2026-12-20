@@ -1378,12 +1378,20 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 	}
 }
 
-func TestSqrt_smallEigenvalues(t *testing.T) {
+func TestDensityMatrix_Sqrt(t *testing.T) {
 	cases := []struct {
 		rho  *density.DensityMatrix
 		tol  []float64
 		want complex128
 	}{
+		{
+			rho:  density.New(qubit.One()),
+			want: 1,
+		},
+		{
+			rho:  density.New(qubit.Zero()).BitFlip(0.25),
+			want: 0.5,
+		},
 		{
 			rho:  density.New(qubit.Zero()).BitFlip(2.5e-9),
 			want: 5e-5,

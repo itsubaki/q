@@ -8,46 +8,64 @@ import (
 	"github.com/itsubaki/q/quantum/gate"
 )
 
-func TestCompose_empty(t *testing.T) {
+func TestCompose(t *testing.T) {
 	cases := []struct {
 		name string
-		ch   *channel.Channel
+		ch   func() *channel.Channel
 		want *matrix.Matrix
 	}{
 		{
+			name: "X followed by H",
+			ch: func() *channel.Channel {
+				return channel.Compose(channel.New(gate.X()), channel.New(gate.H()))
+			},
+			want: matrix.MatMul(gate.H(), gate.X()),
+		},
+		{
 			name: "no arguments",
-			ch:   channel.Compose(),
+			ch: func() *channel.Channel {
+				return channel.Compose()
+			},
 			want: matrix.Identity(2),
 		},
 		{
 			name: "empty slice",
-			ch:   channel.Compose([]*channel.Channel{}...),
+			ch: func() *channel.Channel {
+				return channel.Compose([]*channel.Channel{}...)
+			},
 			want: matrix.Identity(2),
 		},
 		{
 			name: "empty composition on 0 qubits",
-			ch:   channel.ComposeFunc()(0),
+			ch: func() *channel.Channel {
+				return channel.ComposeFunc()(0)
+			},
 			want: matrix.Identity(1),
 		},
 		{
 			name: "empty composition on 1 qubit",
-			ch:   channel.ComposeFunc()(1),
+			ch: func() *channel.Channel {
+				return channel.ComposeFunc()(1)
+			},
 			want: gate.I(1),
 		},
 		{
 			name: "empty composition on 2 qubits",
-			ch:   channel.ComposeFunc()(2),
+			ch: func() *channel.Channel {
+				return channel.ComposeFunc()(2)
+			},
 			want: gate.I(2),
 		},
 	}
 
 	for _, c := range cases {
-		if got := len(c.ch.Kraus); got != 1 {
+		ch := c.ch()
+		if got := len(ch.Kraus); got != 1 {
 			t.Errorf("%s: Kraus count=%d, want=1", c.name, got)
 			continue
 		}
 
-		if got := c.ch.Kraus[0]; !got.Equal(c.want) {
+		if got := ch.Kraus[0]; !got.Equal(c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}

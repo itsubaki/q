@@ -55,13 +55,19 @@ func ExampleConvergent_n0() {
 	// 0 1 0
 }
 
-func TestConvergent_overflow(t *testing.T) {
+func TestConvergent(t *testing.T) {
 	cases := []struct {
 		name  string
 		cf    []int
 		wantP int
 		wantQ int
 	}{
+		{
+			name:  "finite continued fraction",
+			cf:    []int{3, 7, 16},
+			wantP: 355,
+			wantQ: 113,
+		},
 		{
 			name:  "largest representable numerator",
 			cf:    []int{math.MaxInt - 1, 1},

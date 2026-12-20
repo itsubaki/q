@@ -25,12 +25,26 @@ func ExampleNormalize() {
 	// 0.5000
 }
 
-func TestNormalize_largeWeights(t *testing.T) {
+func TestNormalize(t *testing.T) {
 	cases := []struct {
 		name string
 		in   []density.WeightedState
 		want []float64
 	}{
+		{
+			name: "weights one to three",
+			in: []density.WeightedState{
+				{
+					Probability: 1,
+					Qubit:       qubit.Zero(),
+				},
+				{
+					Probability: 3,
+					Qubit:       qubit.One(),
+				},
+			},
+			want: []float64{0.25, 0.75},
+		},
 		{
 			name: "equal weights",
 			in: []density.WeightedState{
