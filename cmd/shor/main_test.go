@@ -186,18 +186,6 @@ func TestCModExp2_eigenVector(t *testing.T) {
 }
 
 func TestControlledModExp2g(t *testing.T) {
-	g1 := matrix.Apply(
-		gate.CNOT(7, 3, 5),
-		gate.CCNOT(7, 1, 5, 3),
-		gate.CNOT(7, 3, 5),
-	)
-	g2 := matrix.Apply(
-		gate.CNOT(7, 4, 6),
-		gate.CCNOT(7, 1, 6, 4),
-		gate.CNOT(7, 4, 6),
-	)
-	g3 := gate.I(7)
-
 	cases := []struct {
 		n, a, j, N int
 		c          int
@@ -205,13 +193,20 @@ func TestControlledModExp2g(t *testing.T) {
 		want       *matrix.Matrix
 	}{
 		{
-			n:    7,
-			a:    7,
-			j:    1,
-			N:    15,
-			c:    1,
-			t:    []int{4, 5, 6, 7},
-			want: matrix.Apply(g1, g2),
+			n: 7,
+			a: 7,
+			j: 1,
+			N: 15,
+			c: 1,
+			t: []int{4, 5, 6, 7},
+			want: matrix.Apply(
+				gate.CNOT(7, 3, 5),
+				gate.CCNOT(7, 1, 5, 3),
+				gate.CNOT(7, 3, 5),
+				gate.CNOT(7, 4, 6),
+				gate.CCNOT(7, 1, 6, 4),
+				gate.CNOT(7, 4, 6),
+			),
 		},
 		{
 			n:    7,
@@ -220,7 +215,7 @@ func TestControlledModExp2g(t *testing.T) {
 			N:    15,
 			c:    0,
 			t:    []int{4, 5, 6, 7},
-			want: g3,
+			want: gate.I(7),
 		},
 	}
 

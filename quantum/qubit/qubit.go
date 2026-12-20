@@ -592,7 +592,6 @@ func (q *Qubit) Swap(i, j int) *Qubit {
 	for k := range q.Dim() {
 		ibit := (k & imask) >> (n - 1 - i)
 		jbit := (k & jmask) >> (n - 1 - j)
-
 		if ibit == jbit {
 			continue
 		}
