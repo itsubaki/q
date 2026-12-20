@@ -696,6 +696,7 @@ func TestDensityMatrix_Apply(t *testing.T) {
 		}
 	}
 }
+
 func TestDensityMatrix_TraceOut(t *testing.T) {
 	type Case struct {
 		qb   []int
@@ -1474,6 +1475,7 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			t.Errorf("case %d: TraceDistance(sigma, sigma): %v", i, err)
 			continue
 		}
+
 		if !epsilon.IsZeroF64(d1) {
 			t.Errorf("case %d: TraceDistance(sigma, sigma)=%v, want=0", i, d1)
 		}
@@ -1483,6 +1485,7 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			t.Errorf("case %d: TraceDistance(rho, sigma): %v", i, err)
 			continue
 		}
+
 		if !epsilon.IsCloseF64(dAB, c.want) {
 			t.Errorf("case %d: TraceDistance(rho, sigma)=%v, want=%v", i, dAB, c.want)
 		}
@@ -1671,6 +1674,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: Fidelity(rho, rho): %v", c.name, err)
 			continue
 		}
+
 		if !epsilon.IsOneF64(f0) {
 			t.Errorf("%s: Fidelity(rho, rho)=%v, want=1", c.name, f0)
 		}
@@ -1680,6 +1684,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: Fidelity(sigma, sigma): %v", c.name, err)
 			continue
 		}
+
 		if !epsilon.IsOneF64(f1) {
 			t.Errorf("%s: Fidelity(sigma, sigma)=%v, want=1", c.name, f1)
 		}
@@ -1689,6 +1694,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: Fidelity(rho, sigma): %v", c.name, err)
 			continue
 		}
+
 		if !epsilon.IsCloseF64(f2, c.want.Fidelity, 1e-15, 1e-12) {
 			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, f2, c.want.Fidelity)
 		}
@@ -1698,6 +1704,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: Fidelity(sigma, rho): %v", c.name, err)
 			continue
 		}
+
 		if !epsilon.IsCloseF64(f3, c.want.Fidelity, 1e-15, 1e-12) {
 			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, f3, c.want.Fidelity)
 		}
@@ -1707,6 +1714,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: FidelitySquared(rho, sigma): %v", c.name, err)
 			continue
 		}
+
 		if !epsilon.IsCloseF64(f4, c.want.Squared, 1e-22, 1e-12) {
 			t.Errorf("%s: F²(rho, sigma)=%v, want=%v", c.name, f4, c.want.Squared)
 		}

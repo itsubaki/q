@@ -775,7 +775,7 @@ func TestMatrix_IsUnitary(t *testing.T) {
 	}
 }
 
-func TestMatrix_Trace_gates(t *testing.T) {
+func TestMatrix_Trace(t *testing.T) {
 	cases := []struct {
 		in   *matrix.Matrix
 		want complex128

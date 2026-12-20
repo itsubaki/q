@@ -910,8 +910,9 @@ func TestQubit_State(t *testing.T) {
 
 func TestBloch(t *testing.T) {
 	cases := []struct {
-		theta, phi float64
-		want       *qubit.Qubit
+		theta float64
+		phi   float64
+		want  *qubit.Qubit
 	}{
 		{
 			theta: 0,

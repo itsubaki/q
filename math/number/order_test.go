@@ -99,8 +99,7 @@ func TestFindOrder(t *testing.T) {
 	for _, c := range cases {
 		s, r, d, ok := number.FindOrder(c.a, c.N, c.m)
 		if s != c.want.S || r != c.want.R || d != c.want.Value || ok != c.want.OK {
-			t.Errorf("FindOrder(%d, %d, %v) = (%d, %d, %v, %t), want (%d, %d, %v, %t)",
-				c.a, c.N, c.m, s, r, d, ok, c.want.S, c.want.R, c.want.Value, c.want.OK)
+			t.Errorf("FindOrder(%d, %d, %v) = (%d, %d, %v, %t), want (%d, %d, %v, %t)", c.a, c.N, c.m, s, r, d, ok, c.want.S, c.want.R, c.want.Value, c.want.OK)
 		}
 	}
 }

@@ -147,8 +147,7 @@ func TestBaseExp(t *testing.T) {
 	for _, c := range cases {
 		base, exponent, ok := number.BaseExp(c.in)
 		if base != c.want.Base || exponent != c.want.Exponent || ok != c.want.OK {
-			t.Errorf("BaseExp(%d) = (%d, %d, %t), want (%d, %d, %t)",
-				c.in, base, exponent, ok, c.want.Base, c.want.Exponent, c.want.OK)
+			t.Errorf("BaseExp(%d) = (%d, %d, %t), want (%d, %d, %t)", c.in, base, exponent, ok, c.want.Base, c.want.Exponent, c.want.OK)
 		}
 	}
 }
