@@ -1,6 +1,8 @@
 package channel
 
 import (
+	"slices"
+
 	"github.com/itsubaki/q/math/number"
 	"github.com/itsubaki/q/quantum/gate"
 )
@@ -11,6 +13,7 @@ type ChannelFunc func(n int) *Channel
 // ComposeFunc returns a new quantum channel function that is the composition of multiple quantum channel functions.
 // If no functions are given, the returned function maps n to the n-qubit identity channel.
 func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
+	fn = slices.Clone(fn)
 	return func(n int) *Channel {
 		if len(fn) == 0 {
 			return New(gate.I(n))
@@ -32,8 +35,16 @@ func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 // Compose returns a new quantum channel that is the composition of multiple quantum channels.
 // If no channels are given, it returns the single-qubit identity channel.
 func Compose(channels ...*Channel) *Channel {
-	if len(channels) == 0 {
+	switch len(channels) {
+	case 0:
 		return New(gate.I(1))
+	case 1:
+		ops := slices.Clone(channels[0].Kraus)
+		for i, op := range ops {
+			ops[i] = op.Clone()
+		}
+
+		return New(ops...)
 	}
 
 	result := channels[0]

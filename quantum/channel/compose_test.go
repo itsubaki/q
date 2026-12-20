@@ -15,6 +15,40 @@ func TestCompose(t *testing.T) {
 		want *matrix.Matrix
 	}{
 		{
+			name: "replacing a composed operator leaves the input unchanged",
+			ch: func() *channel.Channel {
+				in := channel.New(gate.X())
+				out := channel.Compose(in)
+				out.Kraus[0] = gate.Z()
+				return in
+			},
+			want: gate.X(),
+		},
+		{
+			name: "editing the original matrix leaves the composition unchanged",
+			ch: func() *channel.Channel {
+				in := channel.New(gate.X())
+				out := channel.Compose(in)
+				in.Kraus[0].Set(0, 1, -1)
+				return out
+			},
+			want: gate.X(),
+		},
+		{
+			name: "replacing an input function leaves the composition unchanged",
+			ch: func() *channel.Channel {
+				fn := []channel.ChannelFunc{
+					func(n int) *channel.Channel { return channel.New(gate.X(n)) },
+					func(n int) *channel.Channel { return channel.New(gate.H(n)) },
+				}
+
+				composed := channel.ComposeFunc(fn...)
+				fn[0] = fn[1]
+				return composed(1)
+			},
+			want: matrix.MatMul(gate.H(), gate.X()),
+		},
+		{
 			name: "X followed by H",
 			ch: func() *channel.Channel {
 				return channel.Compose(channel.New(gate.X()), channel.New(gate.H()))
