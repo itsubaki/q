@@ -752,7 +752,13 @@ func bits(n, i int, idx []int) string {
 	return string(bits)
 }
 
+// TensorProduct returns the tensor product of the given qubits.
+// With no qubits, it returns the zero-qubit state with amplitude 1.
 func TensorProduct(qb ...*Qubit) *Qubit {
+	if len(qb) == 0 {
+		return Zeros(0)
+	}
+
 	q := qb[0].Clone()
 	for i := 1; i < len(qb); i++ {
 		q = q.TensorProduct(qb[i])
