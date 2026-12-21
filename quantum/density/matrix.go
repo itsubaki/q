@@ -121,15 +121,16 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix, tol ...float64) (flo
 
 // Fidelity returns the fidelity between two density matrices.
 // The fidelity is defined as F(rho, sigma) = tr(sqrt(sqrt(rho) * sigma * sqrt(rho))).
+// The optional tolerances apply only to the final comparison with zero.
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix, tol ...float64) (float64, error) {
 	// The eigenvalues of [0 A; A† 0] are the singular values of A in
 	// positive and negative pairs. This avoids squaring small singular values.
-	sqrtm, err := m.Sqrt(tol...)
+	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, err
 	}
 
-	sqrts, err := sigma.Sqrt(tol...)
+	sqrts, err := sigma.Sqrt(0)
 	if err != nil {
 		return 0, err
 	}
@@ -175,7 +176,8 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix, tol ...float64) (f
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) (float64, error) {
-	_, d, err := spectrum(m.rho)
+	// Diagonalize even small off-diagonal components before taking logarithms.
+	_, d, err := spectrum(m.rho, 0)
 	if err != nil {
 		return 0, err
 	}
@@ -203,8 +205,8 @@ func (m *DensityMatrix) VonNeumannEntropy(tol ...float64) (float64, error) {
 // weights or report +Inf for nearly singular states due to roundoff.
 // The optional tolerances apply only to the final comparison with zero.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix, tol ...float64) (float64, error) {
-	// compute log(sigma) using the eigen decomposition of sigma.
-	v, d, err := spectrum(sigma.rho)
+	// Diagonalize even small off-diagonal components before computing log(sigma).
+	v, d, err := spectrum(sigma.rho, 0)
 	if err != nil {
 		return 0, err
 	}
@@ -269,11 +271,12 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 }
 
 // Measure returns the probability and post-measurement density matrix.
+// The optional tolerances apply only to the final comparison with zero.
 // Even with zero tolerance, probabilities within the estimated roundoff
 // from cancellation are treated as zero and return a zero matrix.
 func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (float64, *DensityMatrix, error) {
 	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
-	sqrtm, err := m.Sqrt(tol...)
+	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, nil, err
 	}

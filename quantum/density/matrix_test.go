@@ -7,6 +7,7 @@ import (
 
 	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
+	"github.com/itsubaki/q/math/vector"
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/density"
 	"github.com/itsubaki/q/quantum/gate"
@@ -1658,6 +1659,24 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			},
 		},
 		{
+			name: "small off-diagonal block above the default fidelity tolerance",
+			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
+			sigma: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 1 - 0x1p-53,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1p-53,
+					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
+				},
+			}),
+			want: want{
+				Fidelity: math.Sqrt(0x1p-53),
+				Squared:  0x1p-53,
+			},
+		},
+		{
 			name:  "noncommuting mixed states with imaginary off-diagonal entries",
 			rho:   density.New(qubit.Zero()).BitFlip(0.1),
 			sigma: density.New(qubit.Plus().S(0)).PhaseFlip(0.2),
@@ -1724,6 +1743,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 	cases := []struct {
 		s    []density.WeightedState
+		tol  []float64
 		want float64
 	}{
 		{
@@ -1834,16 +1854,30 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 			},
 			want: -((1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9)),
 		},
+		{
+			s: []density.WeightedState{
+				{
+					Probability: 1 - 0x1.4p-52,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1.4p-52,
+					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
+				},
+			},
+			tol:  []float64{0},
+			want: -((1-0x1.4p-52)*math.Log2(1-0x1.4p-52) + 0x1.4p-52*math.Log2(0x1.4p-52)),
+		},
 	}
 
 	for i, c := range cases {
-		got, err := density.NewMixed(c.s).VonNeumannEntropy()
+		got, err := density.NewMixed(c.s).VonNeumannEntropy(c.tol...)
 		if err != nil {
 			t.Errorf("case %d: VonNeumannEntropy: %v", i, err)
 			continue
 		}
 
-		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
+		if !epsilon.IsCloseF64(got, c.want, epsilon.MachineEpsilon, 1e-12) {
 			t.Errorf("case %d: VonNeumannEntropy got=%v, want=%v", i, got, c.want)
 		}
 	}
@@ -2005,6 +2039,38 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  -math.Log2(1e-9),
 		},
 		{
+			name: "positive eigenvalue of a small off-diagonal block",
+			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
+			sigma: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 1 - 0x1p-53,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1p-53,
+					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
+				},
+			}),
+			tol:  []float64{0},
+			want: -math.Log2(0x1p-53),
+		},
+		{
+			name: "null eigenvector of a small off-diagonal block",
+			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1).Z(0)),
+			sigma: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 1 - 0x1p-53,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1p-53,
+					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
+				},
+			}),
+			tol:  []float64{0},
+			want: math.Inf(1),
+		},
+		{
 			name:  "small weight outside support",
 			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
 			sigma: density.New(qubit.Zero()),
@@ -2093,6 +2159,7 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		name       string
 		rho        *density.DensityMatrix
 		projector  *matrix.Matrix
+		tol        float64
 		atol, rtol float64
 		want       want
 	}{
@@ -2175,10 +2242,42 @@ func TestDensityMatrix_Measure(t *testing.T) {
 				State:       density.New(qubit.One().RX(0.600001, 0)),
 			},
 		},
+		{
+			name: "small off-diagonal block above the measurement tolerance",
+			rho: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 1 - 0x1p-53,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1p-53,
+					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
+				},
+			}),
+			projector: observable.Projector(qubit.New(vector.New(
+				1e-4,
+				complex(math.Sqrt((1-1e-8)/2), 0),
+				complex(math.Sqrt((1-1e-8)/2), 0),
+				0,
+			))),
+			tol:  1e-8,
+			atol: 1e-14,
+			rtol: 1e-12,
+			want: want{
+				Probability: (1-0x1p-53)*1e-8 + 0x1p-53*(1-1e-8),
+				Trace:       1,
+				State: density.New(qubit.New(vector.New(
+					1e-4,
+					complex(math.Sqrt((1-1e-8)/2), 0),
+					complex(math.Sqrt((1-1e-8)/2), 0),
+					0,
+				))),
+			},
+		},
 	}
 
 	for _, c := range cases {
-		p, post, err := c.rho.Measure(c.projector, 0)
+		p, post, err := c.rho.Measure(c.projector, c.tol)
 		if err != nil {
 			t.Errorf("%s: Measure: %v", c.name, err)
 			continue
