@@ -61,9 +61,15 @@ func controlledG(qsim *q.Q, r, s []q.Qubit, c, a q.Qubit) {
 func main() {
 	// flags
 	var t, top int
-	flag.IntVar(&t, "t", 7, "precision bits")
+	flag.IntVar(&t, "t", 7, "positive number of precision bits")
 	flag.IntVar(&top, "top", 8, "top results")
 	flag.Parse()
+
+	// validate inputs
+	if t < 1 {
+		fmt.Printf("t=%d. t must be greater than 0.\n", t)
+		return
+	}
 
 	f, err := os.Create("cpu.prof")
 	if err != nil {
