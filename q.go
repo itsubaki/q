@@ -39,10 +39,10 @@ type Q struct {
 	qb *qubit.Qubit
 }
 
-// New returns a new quantum computing simulator.
+// New returns a new quantum computing simulator with zero qubits.
 func New() *Q {
 	return &Q{
-		qb: qubit.New(vector.New()),
+		qb: qubit.Zeros(0),
 	}
 }
 
