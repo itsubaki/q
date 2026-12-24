@@ -1393,3 +1393,10 @@ func TestTensorProduct(t *testing.T) {
 		}
 	}
 }
+
+func TestTensorProduct_empty(t *testing.T) {
+	want := qubit.Zeros(0)
+	if got := qubit.TensorProduct(); got.NumQubits() != 0 || !got.Equal(want) {
+		t.Errorf("qubit.TensorProduct() = %v, want %v", got, want)
+	}
+}
