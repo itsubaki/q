@@ -3,6 +3,7 @@ package density
 import (
 	"iter"
 	"math"
+	"math/bits"
 	"math/cmplx"
 
 	"github.com/itsubaki/q/math/eigen"
@@ -307,7 +308,9 @@ func (m *DensityMatrix) Measure(observable *matrix.Matrix, tol ...float64) (floa
 }
 
 // PartialTrace returns the density matrix obtained by tracing out the specified qubits.
-// The number of qubits to trace out must be less than or equal to n - 1, where n is the number of qubits in the matrix.
+// Indices must be in [0, n), where n is the number of qubits in the matrix.
+// Duplicate indices are ignored. Tracing out all qubits returns a 1x1 matrix
+// containing the trace of the original matrix.
 func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	n := m.NumQubits()
 
@@ -318,7 +321,7 @@ func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	}
 
 	p, q := m.Dim()
-	d := 1 << (n - len(qb))
+	d := 1 << (n - bits.OnesCount(uint(mask)))
 	rho := matrix.Zero(d, d)
 	for i := range p {
 		ti, ki := split(i, n, mask)
