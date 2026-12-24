@@ -197,6 +197,17 @@ func ExampleQ_Measure() {
 	// [(0+0i) (0+0i) (0+0i) (0+0i) (1+0i) (0+0i) (0+0i) (0+0i)]
 }
 
+func ExampleQ_Measure_empty() {
+	qsim := q.New()
+	fmt.Println(qsim.NumQubits(), qsim.Amplitude())
+	m := qsim.Measure()
+	fmt.Println(m.NumQubits(), m.Amplitude())
+
+	// Output:
+	// 0 [(1+0i)]
+	// 0 [(1+0i)]
+}
+
 func ExampleQ_M() {
 	qsim := q.New()
 	qsim.SetRand(rand.Const())

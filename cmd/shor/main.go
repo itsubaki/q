@@ -24,18 +24,24 @@ func main() {
 	var seed uint64
 	var explicit bool
 	flag.IntVar(&N, "N", 15, "positive integer")
-	flag.IntVar(&t, "t", 3, "precision bits")
+	flag.IntVar(&t, "t", 3, "positive number of precision bits")
 	flag.IntVar(&a, "a", -1, "coprime number of N")
 	flag.Uint64Var(&seed, "seed", 0, "PRNG seed for measurements")
 	flag.BoolVar(&explicit, "explicit", false, "use an explicit quantum circuit for modular exponentiation")
 	flag.Parse()
 
-	// prime number test
+	// validate inputs
+	if t < 1 {
+		fmt.Printf("t=%d. t must be greater than 0.\n", t)
+		return
+	}
+
 	if N < 2 {
 		fmt.Printf("N=%d. N must be greater than 1.\n", N)
 		return
 	}
 
+	// prime number test
 	if number.IsEven(N) {
 		fmt.Printf("N=%d is even. p=%d, q=%d.\n", N, 2, N/2)
 		return
@@ -132,8 +138,10 @@ func main() {
 			continue
 		}
 
-		p0 := number.GCD(number.Pow(a, r/2)-1, N)
-		p1 := number.GCD(number.Pow(a, r/2)+1, N)
+		// Reduce a^(r/2) modulo N to avoid overflow without changing the GCDs.
+		x := number.ModExp(a, r/2, N)
+		p0 := number.GCD(x-1, N)
+		p1 := number.GCD(x+1, N)
 		if number.IsTrivial(N, p0, p1) {
 			fmt.Printf("  k=%4d: N=%d, a=%d, t=%d; s/r=%4d/%4d ([0.%v]~%.4f); prob=%5.2f%%; p=%v, q=%v.\n", k, N, a, t, s, r, m, d, p, p0, p1)
 			continue

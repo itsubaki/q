@@ -95,9 +95,10 @@ func Example_shor15() {
 		return
 	}
 
-	// gcd(a^(r/2)-1, N), gcd(a^(r/2)+1, N)
-	p0 := number.GCD(number.Pow(a, r/2)-1, N)
-	p1 := number.GCD(number.Pow(a, r/2)+1, N)
+	// Reduce a^(r/2) modulo N to avoid overflow without changing the GCDs.
+	x := number.ModExp(a, r/2, N)
+	p0 := number.GCD(x-1, N)
+	p1 := number.GCD(x+1, N)
 	if number.IsTrivial(N, p0, p1) {
 		return
 	}
