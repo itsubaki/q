@@ -925,6 +925,30 @@ func TestDensityMatrix_TraceOut(t *testing.T) {
 			},
 			cs: []Case{
 				{
+					qb: []int{0, 0},
+					want: [][]complex128{
+						{0, 0, 0, 0},
+						{0, 0, 0, 0},
+						{0, 0, 0, 0},
+						{0, 0, 0, 1},
+					},
+				},
+				{
+					qb: []int{1, 0, 1},
+					want: [][]complex128{
+						{0, 0},
+						{0, 1},
+					},
+				},
+				{
+					qb:   []int{0, 1, 2},
+					want: [][]complex128{{1}},
+				},
+				{
+					qb:   []int{2, 1, 0, 2},
+					want: [][]complex128{{1}},
+				},
+				{
 					qb: []int{0, 1},
 					want: [][]complex128{
 						{0, 0},
