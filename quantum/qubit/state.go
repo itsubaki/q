@@ -69,10 +69,8 @@ func (s State) Equal(v State, tol ...float64) bool {
 		return false
 	}
 
-	for i := range s.binaryString {
-		if s.binaryString[i] != v.binaryString[i] {
-			return false
-		}
+	if !slices.Equal(s.binaryString, v.binaryString) {
+		return false
 	}
 
 	return epsilon.IsClose(s.amp, v.amp, tol...)
