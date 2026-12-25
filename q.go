@@ -506,14 +506,14 @@ func Top(s []qubit.State, n int) []qubit.State {
 	return s[:min(n, len(s))]
 }
 
-func Trunc(s []qubit.State, eps ...float64) []qubit.State {
-	if len(eps) == 0 {
-		eps = []float64{epsilon.MachineEpsilon}
+func Trunc(s []qubit.State, p ...float64) []qubit.State {
+	if len(p) == 0 {
+		p = []float64{epsilon.MachineEpsilon}
 	}
 
 	truncated := make([]qubit.State, 0)
 	for _, state := range s {
-		if state.Probability() < eps[0] {
+		if state.Probability() < p[0] {
 			continue
 		}
 
