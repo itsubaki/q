@@ -23,7 +23,7 @@ func ExampleMAJ() {
 		}
 
 		F.MAJ(qsim, qb[0], qb[1], qb[2])
-		for _, s := range qsim.State() {
+		for _, s := range q.Trunc(qsim.State()) {
 			fmt.Printf("%03b -> %v\n", i, s)
 		}
 	}
@@ -49,7 +49,7 @@ func ExampleAdd() {
 	qsim.X(b[1], b[2]) // b = 3
 
 	F.Add(qsim, a, b, carry)
-	for _, s := range qsim.State(a, b, carry) {
+	for _, s := range q.Trunc(qsim.State(a, b, carry)) {
 		fmt.Println(s)
 	}
 
@@ -64,7 +64,7 @@ func ExampleInvAdd() {
 	carry := qsim.Zero()
 
 	F.InvAdd(qsim, a, b, carry)
-	for _, s := range qsim.State(a, b, carry) {
+	for _, s := range q.Trunc(qsim.State(a, b, carry)) {
 		fmt.Println(s)
 	}
 
@@ -238,7 +238,7 @@ func TestAdd(t *testing.T) {
 		carry := qsim.From(c.carry)
 
 		F.Add(qsim, a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -317,7 +317,7 @@ func TestInvAdd(t *testing.T) {
 		carry := qsim.From(c.carry)
 
 		F.InvAdd(qsim, a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -385,7 +385,7 @@ func TestInvAdd_roundTrip(t *testing.T) {
 
 		F.Add(qsim, a, b, carry[0])
 		F.InvAdd(qsim, a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, q.Trunc(c.want)) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}

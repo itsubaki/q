@@ -42,7 +42,7 @@ func (s State) BinaryString() []string {
 
 // String returns the string representation of the state.
 func (s State) String() string {
-	x, y := real(s.amp), imag(s.amp)
+	x, y, z := real(s.amp), imag(s.amp), s.prob
 	if epsilon.IsZeroF64(x) {
 		x = 0
 	}
@@ -51,11 +51,15 @@ func (s State) String() string {
 		y = 0
 	}
 
+	if epsilon.IsZeroF64(z) {
+		z = 0
+	}
+
 	return fmt.Sprintf("%v (% .4f% .4fi): %.4f",
 		s.binaryString,
 		x,
 		y,
-		s.prob,
+		z,
 	)
 }
 

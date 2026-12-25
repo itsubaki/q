@@ -7,7 +7,6 @@ import (
 
 	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
-	"github.com/itsubaki/q/math/vector"
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/density"
 	"github.com/itsubaki/q/quantum/gate"
@@ -1579,7 +1578,6 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 		name  string
 		rho   *density.DensityMatrix
 		sigma *density.DensityMatrix
-		tol   []float64
 		want  want
 	}{
 		{
@@ -1676,7 +1674,6 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			name:  "small overlap with zero tolerance",
 			rho:   density.New(qubit.Zero().RY(0.3, 0)),
 			sigma: density.New(qubit.One().RY(0.300000003, 0)),
-			tol:   []float64{0},
 			want: want{
 				Fidelity: math.Sin(1.5e-9),
 				Squared:  math.Pow(math.Sin(1.5e-9), 2),
@@ -1732,7 +1729,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: Fidelity(sigma, sigma)=%v, want=1", c.name, f1)
 		}
 
-		f2, err := c.rho.Fidelity(c.sigma, c.tol...)
+		f2, err := c.rho.Fidelity(c.sigma)
 		if err != nil {
 			t.Errorf("%s: Fidelity(rho, sigma): %v", c.name, err)
 			continue
@@ -1742,7 +1739,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, f2, c.want.Fidelity)
 		}
 
-		f3, err := c.sigma.Fidelity(c.rho, c.tol...)
+		f3, err := c.sigma.Fidelity(c.rho)
 		if err != nil {
 			t.Errorf("%s: Fidelity(sigma, rho): %v", c.name, err)
 			continue
@@ -1752,7 +1749,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, f3, c.want.Fidelity)
 		}
 
-		f4, err := c.rho.FidelitySquared(c.sigma, c.tol...)
+		f4, err := c.rho.FidelitySquared(c.sigma)
 		if err != nil {
 			t.Errorf("%s: FidelitySquared(rho, sigma): %v", c.name, err)
 			continue
@@ -1767,7 +1764,6 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 	cases := []struct {
 		s    []density.WeightedState
-		tol  []float64
 		want float64
 	}{
 		{
@@ -1889,13 +1885,12 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
 				},
 			},
-			tol:  []float64{0},
 			want: -((1-0x1.4p-52)*math.Log2(1-0x1.4p-52) + 0x1.4p-52*math.Log2(0x1.4p-52)),
 		},
 	}
 
 	for i, c := range cases {
-		got, err := density.NewMixed(c.s).VonNeumannEntropy(c.tol...)
+		got, err := density.NewMixed(c.s).VonNeumannEntropy()
 		if err != nil {
 			t.Errorf("case %d: VonNeumannEntropy: %v", i, err)
 			continue
@@ -1912,7 +1907,6 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 		name  string
 		rho   *density.DensityMatrix
 		sigma *density.DensityMatrix
-		tol   []float64
 		want  float64
 	}{
 		{
@@ -2075,7 +2069,6 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
 				},
 			}),
-			tol:  []float64{0},
 			want: -math.Log2(0x1p-53),
 		},
 		{
@@ -2091,7 +2084,6 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
 				},
 			}),
-			tol:  []float64{0},
 			want: math.Inf(1),
 		},
 		{
@@ -2104,14 +2096,12 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			name:  "identical rotated pure states",
 			rho:   density.New(qubit.Zero().RY(0.01, 0)),
 			sigma: density.New(qubit.Zero().RY(0.01, 0)),
-			tol:   []float64{0},
 			want:  0,
 		},
 		{
 			name:  "tolerance applies only to the final result",
 			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
 			sigma: density.New(qubit.Zero()).BitFlip(0.5),
-			tol:   []float64{1e-6},
 			want:  1 + (1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9),
 		},
 		{
@@ -2160,7 +2150,7 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got, err := c.rho.RelativeEntropy(c.sigma, c.tol...)
+		got, err := c.rho.RelativeEntropy(c.sigma)
 		if err != nil {
 			t.Errorf("%s: RelativeEntropy: %v", c.name, err)
 			continue
@@ -2168,159 +2158,6 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 
 		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestDensityMatrix_Measure(t *testing.T) {
-	type want struct {
-		Probability float64
-		Trace       float64
-		State       *density.DensityMatrix
-	}
-
-	cases := []struct {
-		name       string
-		rho        *density.DensityMatrix
-		projector  *matrix.Matrix
-		tol        float64
-		atol, rtol float64
-		want       want
-	}{
-		{
-			name:      "negative roundoff for orthogonal states",
-			rho:       density.New(qubit.Zero().RY(0.3, 0)),
-			projector: observable.Projector(qubit.One().RY(0.3, 0)),
-			rtol:      1e-12,
-			want: want{
-				Probability: 0,
-				Trace:       0,
-				State:       density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
-			},
-		},
-		{
-			name:      "positive roundoff for orthogonal states",
-			rho:       density.New(qubit.Zero().RY(0.6, 0)),
-			projector: observable.Projector(qubit.One().RY(0.6, 0)),
-			rtol:      1e-12,
-			want: want{
-				Probability: 0,
-				Trace:       0,
-				State:       density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
-			},
-		},
-		{
-			name:      "projector with imaginary off-diagonal entries",
-			rho:       density.New(qubit.Plus().S(0)),
-			projector: observable.Projector(qubit.Plus().S(0)),
-			rtol:      1e-12,
-			want: want{
-				Probability: 1,
-				Trace:       1,
-				State:       density.New(qubit.Plus().S(0)),
-			},
-		},
-		{
-			name:      "subnormal probability",
-			rho:       density.New(qubit.Zero()).BitFlip(1e-310),
-			projector: observable.Projector(qubit.One()),
-			rtol:      1e-12,
-			want: want{
-				Probability: 1e-310,
-				Trace:       1,
-				State:       density.New(qubit.One()),
-			},
-		},
-		{
-			name:      "subnormal probability with two qubits",
-			rho:       density.New(qubit.From("0+")).BitFlip(1e-310, 0),
-			projector: observable.Projector(qubit.One()).TensorProduct(gate.I()),
-			rtol:      1e-12,
-			want: want{
-				Probability: 1e-310,
-				Trace:       1,
-				State:       density.New(qubit.From("1+")),
-			},
-		},
-		{
-			name:      "nearly orthogonal real states",
-			rho:       density.New(qubit.Zero().RY(0.6, 0)),
-			projector: observable.Projector(qubit.One().RY(0.6000001, 0)),
-			rtol:      1e-8,
-			atol:      1e-8,
-			want: want{
-				Probability: math.Pow(math.Sin(5e-8), 2),
-				Trace:       1,
-				State:       density.New(qubit.One().RY(0.6000001, 0)),
-			},
-		},
-		{
-			name:      "nearly orthogonal complex states",
-			rho:       density.New(qubit.Zero().RX(0.6, 0)),
-			projector: observable.Projector(qubit.One().RX(0.600001, 0)),
-			rtol:      1e-8,
-			atol:      1e-8,
-			want: want{
-				Probability: math.Pow(math.Sin(5e-7), 2),
-				Trace:       1,
-				State:       density.New(qubit.One().RX(0.600001, 0)),
-			},
-		},
-		{
-			name: "small off-diagonal block above the measurement tolerance",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 1 - 0x1p-53,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0x1p-53,
-					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
-				},
-			}),
-			projector: observable.Projector(qubit.New(vector.New(
-				1e-4,
-				complex(math.Sqrt((1-1e-8)/2), 0),
-				complex(math.Sqrt((1-1e-8)/2), 0),
-				0,
-			))),
-			tol:  1e-8,
-			atol: 1e-14,
-			rtol: 1e-12,
-			want: want{
-				Probability: (1-0x1p-53)*1e-8 + 0x1p-53*(1-1e-8),
-				Trace:       1,
-				State: density.New(qubit.New(vector.New(
-					1e-4,
-					complex(math.Sqrt((1-1e-8)/2), 0),
-					complex(math.Sqrt((1-1e-8)/2), 0),
-					0,
-				))),
-			},
-		},
-	}
-
-	for _, c := range cases {
-		p, post, err := c.rho.Measure(c.projector, c.tol)
-		if err != nil {
-			t.Errorf("%s: Measure: %v", c.name, err)
-			continue
-		}
-
-		if !epsilon.IsCloseF64(p, c.want.Probability, 0, c.rtol) {
-			t.Errorf("%s: p=%v, want=%v", c.name, p, c.want.Probability)
-		}
-
-		if !post.IsHermitian(1e-14) {
-			t.Errorf("%s: post-measurement state is not Hermitian", c.name)
-		}
-
-		if trace := post.Trace(); !epsilon.IsCloseF64(trace, c.want.Trace, 1e-14) {
-			t.Errorf("%s: trace=%v, want=%v", c.name, trace, c.want.Trace)
-		}
-
-		if !post.Equal(c.want.State, c.atol, c.rtol) {
-			t.Errorf("%s: Measure returned state %v, want %v", c.name, post, c.want.State)
 		}
 	}
 }

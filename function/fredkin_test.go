@@ -16,7 +16,7 @@ func ExampleFredkin() {
 	qsim.X(t0)
 
 	F.Fredkin(qsim, c, t0, t1)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 

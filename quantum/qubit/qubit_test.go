@@ -3,7 +3,6 @@ package qubit_test
 import (
 	"fmt"
 	"math"
-	"math/cmplx"
 	"testing"
 
 	"github.com/itsubaki/q/math/epsilon"
@@ -20,6 +19,7 @@ func ExampleZero() {
 	for _, s := range z.State() {
 		fmt.Println(s)
 	}
+	fmt.Println(".")
 
 	z2 := qubit.Zeros(2)
 	for _, s := range z2.State() {
@@ -28,12 +28,21 @@ func ExampleZero() {
 
 	// Output:
 	// [0] ( 1.0000 0.0000i): 1.0000
+	// [1] ( 0.0000 0.0000i): 0.0000
+	// .
 	// [00] ( 1.0000 0.0000i): 1.0000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
+	// [11] ( 0.0000 0.0000i): 0.0000
 }
 
 func ExampleFrom() {
 	z := qubit.From("0011")
 	for _, s := range z.State() {
+		if s.Probability() < epsilon.MachineEpsilon {
+			continue
+		}
+
 		fmt.Println(s)
 	}
 
@@ -92,6 +101,8 @@ func ExampleQubit_G() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -147,6 +158,7 @@ func ExampleQubit_X() {
 	}
 
 	// Output:
+	// [0] ( 0.0000 0.0000i): 0.0000
 	// [1] ( 1.0000 0.0000i): 1.0000
 }
 
@@ -273,6 +285,8 @@ func ExampleQubit_C() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -287,6 +301,8 @@ func ExampleQubit_CU() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -301,6 +317,7 @@ func ExampleQubit_CH() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
 	// [10] ( 0.5000 0.0000i): 0.2500
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
@@ -316,6 +333,8 @@ func ExampleQubit_CX() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -364,8 +383,14 @@ func ExampleQubit_MC() {
 	}
 
 	// Output:
+	// [000] ( 0.0000 0.0000i): 0.0000
+	// [001] ( 0.0000 0.0000i): 0.0000
 	// [010] ( 0.7071 0.0000i): 0.5000
+	// [011] ( 0.0000 0.0000i): 0.0000
+	// [100] ( 0.0000 0.0000i): 0.0000
 	// [101] ( 0.7071 0.0000i): 0.5000
+	// [110] ( 0.0000 0.0000i): 0.0000
+	// [111] ( 0.0000 0.0000i): 0.0000
 }
 
 func ExampleQubit_MCH() {
@@ -379,6 +404,7 @@ func ExampleQubit_MCH() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
 	// [10] ( 0.5000 0.0000i): 0.2500
 	// [11] ( 0.5000 0.0000i): 0.2500
 }
@@ -394,6 +420,13 @@ func ExampleQubit_MCX() {
 	}
 
 	// Output:
+	// [000] ( 0.0000 0.0000i): 0.0000
+	// [001] ( 0.0000 0.0000i): 0.0000
+	// [010] ( 0.0000 0.0000i): 0.0000
+	// [011] ( 0.0000 0.0000i): 0.0000
+	// [100] ( 0.0000 0.0000i): 0.0000
+	// [101] ( 0.0000 0.0000i): 0.0000
+	// [110] ( 0.0000 0.0000i): 0.0000
 	// [111] ( 1.0000 0.0000i): 1.0000
 }
 
@@ -423,6 +456,10 @@ func ExampleQubit_Swap() {
 	} {
 		qb.Swap(0, 1)
 		for _, s := range qb.State() {
+			if s.Probability() < epsilon.MachineEpsilon {
+				continue
+			}
+
 			fmt.Println(s)
 		}
 	}
@@ -444,7 +481,10 @@ func ExampleQubit_Swap_eq() {
 	}
 
 	// Output:
+	// [00] ( 0.0000 0.0000i): 0.0000
+	// [01] ( 0.0000 0.0000i): 0.0000
 	// [10] ( 1.0000 0.0000i): 1.0000
+	// [11] ( 0.0000 0.0000i): 0.0000
 }
 
 func ExampleQubit_Set() {
@@ -457,6 +497,8 @@ func ExampleQubit_Set() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -542,6 +584,8 @@ func Example_bell() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
@@ -569,6 +613,9 @@ func Example_grover2() {
 	}
 
 	// Output:
+	// [00] ( 0.0000 0.0000i): 0.0000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] (-1.0000 0.0000i): 1.0000
 }
 
@@ -601,13 +648,21 @@ func Example_grover3() {
 	}
 
 	// Output:
+	// [0000] ( 0.0000 0.0000i): 0.0000
 	// [0001] (-0.1768 0.0000i): 0.0313
+	// [0010] ( 0.0000 0.0000i): 0.0000
 	// [0011] (-0.1768 0.0000i): 0.0313
+	// [0100] ( 0.0000 0.0000i): 0.0000
 	// [0101] (-0.1768 0.0000i): 0.0313
+	// [0110] ( 0.0000 0.0000i): 0.0000
 	// [0111] (-0.8839 0.0000i): 0.7813
+	// [1000] ( 0.0000 0.0000i): 0.0000
 	// [1001] (-0.1768 0.0000i): 0.0313
+	// [1010] ( 0.0000 0.0000i): 0.0000
 	// [1011] (-0.1768 0.0000i): 0.0313
+	// [1100] ( 0.0000 0.0000i): 0.0000
 	// [1101] (-0.1768 0.0000i): 0.0313
+	// [1110] ( 0.0000 0.0000i): 0.0000
 	// [1111] (-0.1768 0.0000i): 0.0313
 }
 
@@ -663,6 +718,10 @@ func Example_bitFlip() {
 	)
 
 	for _, s := range psi.State() {
+		if s.Probability() < epsilon.MachineEpsilon {
+			continue
+		}
+
 		fmt.Println(s)
 	}
 
@@ -731,6 +790,10 @@ func Example_phaseFlip() {
 	)
 
 	for _, s := range psi.State() {
+		if s.Probability() < epsilon.MachineEpsilon {
+			continue
+		}
+
 		fmt.Println(s)
 	}
 
@@ -770,6 +833,12 @@ func Example_quantumTeleportation() {
 	// Output:
 	// [0] ( 0.4472 0.0000i): 0.2000
 	// [1] ( 0.8944 0.0000i): 0.8000
+	// [0] ( 0.0000 0.0000i): 0.0000
+	// [1] ( 0.0000 0.0000i): 0.0000
+	// [0] ( 0.0000 0.0000i): 0.0000
+	// [1] ( 0.0000 0.0000i): 0.0000
+	// [0] ( 0.0000 0.0000i): 0.0000
+	// [1] ( 0.0000 0.0000i): 0.0000
 	// [0] ( 0.4472 0.0000i): 0.2000
 	// [1] ( 0.8944 0.0000i): 0.8000
 }
@@ -855,57 +924,6 @@ func ExampleQubit_Rand() {
 	// 0.6769530468231688
 	// 0.9850412088603281
 	// 0.98505615011337
-}
-
-func TestQubit_State(t *testing.T) {
-	cases := []struct {
-		name string
-		amp  complex128
-		want int
-	}{
-		{
-			name: "equal amplitudes",
-			amp:  1,
-			want: 2,
-		},
-		{
-			name: "both rotated components below tolerance",
-			amp:  1.2e-8,
-			want: 2,
-		},
-		{
-			name: "one component below tolerance",
-			amp:  2e-8 + 5e-9i,
-			want: 2,
-		},
-		{
-			name: "magnitude below tolerance",
-			amp:  9e-9,
-			want: 1,
-		},
-	}
-
-	for _, c := range cases {
-		v := vector.New(1, c.amp)
-		phase := cmplx.Exp(1i * math.Pi / 4)
-
-		before := qubit.New(v).State()
-		after := qubit.New(v.Mul(phase)).State()
-		if len(before) != c.want || len(after) != c.want {
-			t.Errorf("%s: state counts before=%d, after=%d, want=%d", c.name, len(before), len(after), c.want)
-			continue
-		}
-
-		if !qubit.EqualUpToGlobalPhase(before, after) {
-			t.Errorf("%s: states differ beyond global phase", c.name)
-		}
-
-		for i := range before {
-			if !epsilon.IsClose(after[i].Amplitude(), before[i].Amplitude()*phase, 0, 1e-12) {
-				t.Errorf("%s: incorrect phase rotation at index %d", c.name, i)
-			}
-		}
-	}
 }
 
 func TestBloch(t *testing.T) {

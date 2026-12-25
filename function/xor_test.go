@@ -15,7 +15,7 @@ func ExampleXOR() {
 	qsim.H(x, y)
 
 	F.XOR(qsim, x, y, z)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -34,7 +34,7 @@ func ExampleXOR_z1() {
 	qsim.H(x, y)
 
 	F.XOR(qsim, x, y, z)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 

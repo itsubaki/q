@@ -5,7 +5,6 @@ import (
 	"math/cmplx"
 	"strings"
 
-	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/math/number"
 	"github.com/itsubaki/q/math/rand"
@@ -723,10 +722,6 @@ func (q *Qubit) State(idx ...[]int) []State {
 
 	var state []State
 	for i, a := range q.Amplitude() {
-		if epsilon.IsZero(a) {
-			continue
-		}
-
 		var binary []string
 		for _, j := range idx {
 			binary = append(binary, bits(n, i, j))

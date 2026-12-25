@@ -4,6 +4,7 @@ import (
 	"slices"
 	"sort"
 
+	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/math/vector"
 	"github.com/itsubaki/q/quantum/gate"
@@ -497,10 +498,39 @@ func Top(s []qubit.State, n int) []qubit.State {
 		return s
 	}
 
-	s = slices.Clone(s)
-	sort.Slice(s, func(i, j int) bool {
-		return s[i].Probability() > s[j].Probability()
+	idx := make([]int, len(s))
+	for i := range idx {
+		idx[i] = i
+	}
+
+	sort.SliceStable(idx, func(i, j int) bool {
+		return s[idx[i]].Probability() > s[idx[j]].Probability()
 	})
 
-	return s[:min(n, len(s))]
+	idx = idx[:min(n, len(s))]
+	slices.Sort(idx)
+
+	top := make([]qubit.State, len(idx))
+	for i, j := range idx {
+		top[i] = s[j]
+	}
+
+	return top
+}
+
+func Trunc(s []qubit.State, eps ...float64) []qubit.State {
+	if len(eps) == 0 {
+		eps = []float64{epsilon.MachineEpsilon}
+	}
+
+	truncated := make([]qubit.State, 0, len(s))
+	for _, state := range s {
+		if state.Probability() < eps[0] {
+			continue
+		}
+
+		truncated = append(truncated, state)
+	}
+
+	return truncated
 }

@@ -18,7 +18,7 @@ func ExampleCAdd() {
 	carry := qsim.Zero()
 
 	F.CAdd(qsim, control, a, b, carry)
-	for _, s := range qsim.State(control, a, b, carry) {
+	for _, s := range q.Trunc(qsim.State(control, a, b, carry)) {
 		fmt.Println(s)
 	}
 
@@ -34,7 +34,7 @@ func ExampleInvCAdd() {
 	carry := qsim.Zero()
 
 	F.InvCAdd(qsim, control, a, b, carry)
-	for _, s := range qsim.State(control, a, b, carry) {
+	for _, s := range q.Trunc(qsim.State(control, a, b, carry)) {
 		fmt.Println(s)
 	}
 
@@ -53,7 +53,7 @@ func ExampleCModAdd() {
 	underflow := qsim.Zero()
 
 	F.CModAdd(qsim, 3, 5, control, target, work, carry, underflow)
-	for _, s := range qsim.State(control, target, work, carry, underflow) {
+	for _, s := range q.Trunc(qsim.State(control, target, work, carry, underflow)) {
 		fmt.Println(s)
 	}
 
@@ -74,7 +74,7 @@ func ExampleCModMulAdd() {
 	mulControl := qsim.Zero()
 
 	F.CModMulAdd(qsim, 2, 5, control, source, target, work, carry, underflow, mulControl)
-	for _, s := range qsim.State(control, source, target, work, carry, underflow, mulControl) {
+	for _, s := range q.Trunc(qsim.State(control, source, target, work, carry, underflow, mulControl)) {
 		fmt.Println(s)
 	}
 
@@ -95,7 +95,7 @@ func ExampleInvCModMulAdd() {
 	mulControl := qsim.Zero()
 
 	F.InvCModMulAdd(qsim, 2, 5, control, source, target, work, carry, underflow, mulControl)
-	for _, s := range qsim.State(control, source, target, work, carry, underflow, mulControl) {
+	for _, s := range q.Trunc(qsim.State(control, source, target, work, carry, underflow, mulControl)) {
 		fmt.Println(s)
 	}
 
@@ -120,7 +120,7 @@ func ExampleCModMul() {
 		return
 	}
 
-	for _, s := range qsim.State(control, target, product, work, carry, underflow, mulControl) {
+	for _, s := range q.Trunc(qsim.State(control, target, product, work, carry, underflow, mulControl)) {
 		fmt.Println(s)
 	}
 
@@ -145,7 +145,7 @@ func ExampleCModExp2() {
 		return
 	}
 
-	for _, s := range qsim.State(control, target, product, work, carry, underflow, mulControl) {
+	for _, s := range q.Trunc(qsim.State(control, target, product, work, carry, underflow, mulControl)) {
 		fmt.Println(s)
 	}
 
@@ -244,7 +244,7 @@ func TestCAdd(t *testing.T) {
 		carry := qsim.From(c.carry)
 
 		F.CAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -308,7 +308,7 @@ func TestCAdd_superposition(t *testing.T) {
 		carry := qsim.Zero()
 
 		F.CAdd(qsim, control[0], a, b, carry)
-		if got := qsim.State(control[0], a, b, carry); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State(control[0], a, b, carry)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -405,7 +405,7 @@ func TestInvCAdd(t *testing.T) {
 		carry := qsim.From(c.carry)
 
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -443,7 +443,7 @@ func TestInvCAdd_superposition(t *testing.T) {
 		carry := qsim.Zero()
 
 		F.InvCAdd(qsim, control[0], a, b, carry)
-		if got := qsim.State(control[0], a, b, carry); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State(control[0], a, b, carry)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -505,7 +505,7 @@ func TestInvCAdd_roundTrip(t *testing.T) {
 
 		F.CAdd(qsim, control[0], a, b, carry[0])
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, q.Trunc(c.want)) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -606,7 +606,7 @@ func TestCModAdd(t *testing.T) {
 
 		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, underflow)
 
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -668,7 +668,7 @@ func TestCModAdd_superposition(t *testing.T) {
 		underflow := qsim.Zero()
 
 		F.CModAdd(qsim, 3, 5, control[0], target, work, carry, underflow)
-		if got := qsim.State(control[0], target, work, carry, underflow); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State(control[0], target, work, carry, underflow)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -762,7 +762,7 @@ func TestCModMulAdd(t *testing.T) {
 		mulControl := qsim.Zero()
 
 		F.CModMulAdd(qsim, c.a, c.N, control[0], source, target, work, carry, underflow, mulControl)
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -829,7 +829,7 @@ func TestInvCModMulAdd_roundTrip(t *testing.T) {
 		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, q.Trunc(c.want)) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -911,7 +911,7 @@ func TestCModMul(t *testing.T) {
 			continue
 		}
 
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -973,7 +973,7 @@ func TestCModExp2(t *testing.T) {
 			continue
 		}
 
-		if got := qsim.State(); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -1023,7 +1023,7 @@ func TestCModExp2_superposition(t *testing.T) {
 			continue
 		}
 
-		if got := qsim.State(control[0], target, product, work, carry, underflow, mulControl); !qubit.Equal(got, c.want) {
+		if got := q.Trunc(qsim.State(control[0], target, product, work, carry, underflow, mulControl)); !qubit.Equal(got, q.Trunc(c.want)) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
