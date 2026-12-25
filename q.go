@@ -523,7 +523,7 @@ func Trunc(s []qubit.State, eps ...float64) []qubit.State {
 		eps = []float64{epsilon.MachineEpsilon}
 	}
 
-	truncated := make([]qubit.State, 0, len(s))
+	truncated := make([]qubit.State, 0)
 	for _, state := range s {
 		if state.Probability() < eps[0] {
 			continue
