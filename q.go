@@ -498,24 +498,12 @@ func Top(s []qubit.State, n int) []qubit.State {
 		return s
 	}
 
-	idx := make([]int, len(s))
-	for i := range idx {
-		idx[i] = i
-	}
-
-	sort.SliceStable(idx, func(i, j int) bool {
-		return s[idx[i]].Probability() > s[idx[j]].Probability()
+	s = slices.Clone(s)
+	sort.Slice(s, func(i, j int) bool {
+		return s[i].Probability() > s[j].Probability()
 	})
 
-	idx = idx[:min(n, len(s))]
-	slices.Sort(idx)
-
-	top := make([]qubit.State, len(idx))
-	for i, j := range idx {
-		top[i] = s[j]
-	}
-
-	return top
+	return s[:min(n, len(s))]
 }
 
 func Trunc(s []qubit.State, eps ...float64) []qubit.State {

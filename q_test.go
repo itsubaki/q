@@ -1095,6 +1095,18 @@ func TestTop(t *testing.T) {
 				qubit.NewState(0.8, "1"),
 			},
 		},
+		{
+			name: "more than available",
+			in: []qubit.State{
+				qubit.NewState(0.6, "0"),
+				qubit.NewState(0.8, "1"),
+			},
+			n: 3,
+			want: []qubit.State{
+				qubit.NewState(0.8, "1"),
+				qubit.NewState(0.6, "0"),
+			},
+		},
 	}
 
 	for _, c := range cases {
