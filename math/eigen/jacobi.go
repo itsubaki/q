@@ -18,8 +18,7 @@ var ErrNotConverged = errors.New("Jacobi method did not converge")
 // The defaults are zero absolute tolerance and float64 machine epsilon
 // for relative tolerance. One argument sets both, as in epsilon.Tol.
 func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matrix, lambdas *matrix.Matrix, err error) {
-	var atol float64
-	rtol := epsilon.MachineEpsilon
+	atol, rtol := 0.0, epsilon.MachineEpsilon
 	if len(tol) > 0 {
 		atol, rtol = epsilon.Tol(tol...)
 	}
