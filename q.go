@@ -506,6 +506,8 @@ func Top(s []qubit.State, n int) []qubit.State {
 	return s[:min(n, len(s))]
 }
 
+// Trunc returns the states whose probabilities are at least p.
+// If p is omitted, machine epsilon is used.
 func Trunc(s []qubit.State, p ...float64) []qubit.State {
 	if len(p) == 0 {
 		p = []float64{epsilon.MachineEpsilon}
