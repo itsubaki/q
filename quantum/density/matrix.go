@@ -190,7 +190,7 @@ func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
 // zero, where n is the matrix dimension. This heuristic can miss tiny
 // weights or report +Inf for nearly singular states due to roundoff.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
-	// Diagonalize even small off-diagonal components before computing log(sigma).
+	// Diagonalize even small off-diagonal components to resolve small eigenvalues.
 	v, d, err := spectrum(sigma.rho, 0)
 	if err != nil {
 		return 0, err
@@ -198,30 +198,28 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 
 	// Allow a factor of two for eigenvector roundoff, then square for probability.
 	eps := 2 * float64(d.Rows) * epsilon.MachineEpsilon
+
+	// Evaluate -Tr(m log₂(sigma)) in the eigenbasis of sigma.
+	var crossEntropy float64
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
+		p := overlap(m.rho, v, i)
 		if lambda > 0 {
-			d.Set(i, i, complex(math.Log2(lambda), 0))
+			crossEntropy -= p * math.Log2(lambda)
 			continue
 		}
 
-		if overlap(m.rho, v, i) <= eps*eps {
-			d.Set(i, i, 0)
-			continue
+		if p > eps*eps {
+			return math.Inf(1), nil
 		}
-
-		return math.Inf(1), nil
 	}
 
-	logsig := matrix.MatMul(v, d, v.Dagger())
-	a, err := m.VonNeumannEntropy()
+	entropy, err := m.VonNeumannEntropy()
 	if err != nil {
 		return 0, err
 	}
 
-	b := matrix.MatMul(m.rho, logsig)
-	entropy := -a - real(b.Trace())
-	return max(0, entropy), nil
+	return max(0, crossEntropy-entropy), nil
 }
 
 // Sqrt returns the square root of the density matrix.
