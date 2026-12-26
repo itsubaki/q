@@ -22,7 +22,7 @@ bench:
 	go test -bench . ./... --benchmem
 
 doc:
-	godoc -http=:6060
+	go doc -http
 
 pprof:
 	go tool pprof -http=:8080 cpu.prof
