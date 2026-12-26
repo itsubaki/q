@@ -1,6 +1,7 @@
 package density_test
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"testing"
@@ -421,12 +422,13 @@ func ExampleDensityMatrix_ApplyKraus() {
 
 func TestNewMixed(t *testing.T) {
 	cases := []struct {
-		s    []density.WeightedState
-		want float64
+		s       []density.WeightedState
+		want    float64
+		wantErr error
 	}{
 		{
-			s:    []density.WeightedState{},
-			want: 0,
+			s:       []density.WeightedState{},
+			wantErr: density.ErrDimensionMismatch,
 		},
 		{
 			s: []density.WeightedState{
@@ -443,8 +445,8 @@ func TestNewMixed(t *testing.T) {
 		p, _, err := density.NewMixed(c.s).Measure(observable.Projector(
 			qubit.Zero(),
 		))
-		if err != nil {
-			t.Errorf("case %d: Measure after NewMixed: %v", i, err)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("case %d: Measure after NewMixed: got %v, want %v", i, err, c.wantErr)
 			continue
 		}
 
@@ -1451,9 +1453,10 @@ func TestDensityMatrix_Pauli(t *testing.T) {
 
 func TestDensityMatrix_TraceDistance(t *testing.T) {
 	cases := []struct {
-		rho   *density.DensityMatrix
-		sigma *density.DensityMatrix
-		want  float64
+		rho     *density.DensityMatrix
+		sigma   *density.DensityMatrix
+		want    float64
+		wantErr error
 	}{
 		{
 			rho:   density.New(qubit.Zero()),
@@ -1514,6 +1517,11 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 				PhaseFlip(1.6e-8, 0),
 			want: 1.6e-8,
 		},
+		{
+			rho:     density.New(qubit.Zeros(1)),
+			sigma:   density.New(qubit.Zeros(2)),
+			wantErr: density.ErrDimensionMismatch,
+		},
 	}
 
 	for i, c := range cases {
@@ -1538,19 +1546,21 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 		}
 
 		dAB, err := c.rho.TraceDistance(c.sigma)
-		if err != nil {
-			t.Errorf("case %d: TraceDistance(rho, sigma): %v", i, err)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("case %d: TraceDistance(rho, sigma): got %v, want %v", i, err, c.wantErr)
+		}
+
+		dBA, err := c.sigma.TraceDistance(c.rho)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("case %d: TraceDistance(sigma, rho): got %v, want %v", i, err, c.wantErr)
+		}
+
+		if c.wantErr != nil {
 			continue
 		}
 
 		if !epsilon.IsCloseF64(dAB, c.want, 1e-15, 1e-12) {
 			t.Errorf("case %d: TraceDistance(rho, sigma)=%v, want=%v", i, dAB, c.want)
-		}
-
-		dBA, err := c.sigma.TraceDistance(c.rho)
-		if err != nil {
-			t.Errorf("case %d: TraceDistance(sigma, rho): %v", i, err)
-			continue
 		}
 
 		if !epsilon.IsCloseF64(dBA, c.want, 1e-15, 1e-12) {
@@ -1608,10 +1618,11 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 	}
 
 	cases := []struct {
-		name  string
-		rho   *density.DensityMatrix
-		sigma *density.DensityMatrix
-		want  want
+		name    string
+		rho     *density.DensityMatrix
+		sigma   *density.DensityMatrix
+		want    want
+		wantErr error
 	}{
 		{
 			name:  "identical basis states",
@@ -1739,6 +1750,18 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 				Squared:  0.74,
 			},
 		},
+		{
+			name:    "dimension mismatch (1 vs 2 qubits)",
+			rho:     density.New(qubit.Zeros(1)),
+			sigma:   density.New(qubit.Zeros(2)),
+			wantErr: density.ErrDimensionMismatch,
+		},
+		{
+			name:    "dimension mismatch (2 vs 1 qubits)",
+			rho:     density.New(qubit.Zeros(2)),
+			sigma:   density.New(qubit.Zeros(1)),
+			wantErr: density.ErrDimensionMismatch,
+		},
 	}
 
 	for _, c := range cases {
@@ -1763,8 +1786,21 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 		}
 
 		f2, err := c.rho.Fidelity(c.sigma)
-		if err != nil {
-			t.Errorf("%s: Fidelity(rho, sigma): %v", c.name, err)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("%s: Fidelity(rho, sigma): got %v, want %v", c.name, err, c.wantErr)
+		}
+
+		f3, err := c.sigma.Fidelity(c.rho)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("%s: Fidelity(sigma, rho): got %v, want %v", c.name, err, c.wantErr)
+		}
+
+		f4, err := c.rho.FidelitySquared(c.sigma)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("%s: FidelitySquared(rho, sigma): got %v, want %v", c.name, err, c.wantErr)
+		}
+
+		if c.wantErr != nil {
 			continue
 		}
 
@@ -1772,20 +1808,8 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			t.Errorf("%s: F(rho, sigma)=%v, want=%v", c.name, f2, c.want.Fidelity)
 		}
 
-		f3, err := c.sigma.Fidelity(c.rho)
-		if err != nil {
-			t.Errorf("%s: Fidelity(sigma, rho): %v", c.name, err)
-			continue
-		}
-
 		if !epsilon.IsCloseF64(f3, c.want.Fidelity, 1e-15, 1e-12) {
 			t.Errorf("%s: F(sigma, rho)=%v, want=%v", c.name, f3, c.want.Fidelity)
-		}
-
-		f4, err := c.rho.FidelitySquared(c.sigma)
-		if err != nil {
-			t.Errorf("%s: FidelitySquared(rho, sigma): %v", c.name, err)
-			continue
 		}
 
 		if !epsilon.IsCloseF64(f4, c.want.Squared, 1e-22, 1e-12) {
@@ -1946,10 +1970,11 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 
 func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 	cases := []struct {
-		name  string
-		rho   *density.DensityMatrix
-		sigma *density.DensityMatrix
-		want  float64
+		name    string
+		rho     *density.DensityMatrix
+		sigma   *density.DensityMatrix
+		want    float64
+		wantErr error
 	}{
 		{
 			name:  "identical pure states",
@@ -2195,12 +2220,28 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			sigma: density.New(qubit.Zero()),
 			want:  math.Inf(1),
 		},
+		{
+			name:    "dimension mismatch (1 vs 2 qubits)",
+			rho:     density.New(qubit.Zeros(1)),
+			sigma:   density.New(qubit.Zeros(2)),
+			wantErr: density.ErrDimensionMismatch,
+		},
+		{
+			name:    "dimension mismatch (2 vs 1 qubits)",
+			rho:     density.New(qubit.Zeros(2)),
+			sigma:   density.New(qubit.Zeros(1)),
+			wantErr: density.ErrDimensionMismatch,
+		},
 	}
 
 	for _, c := range cases {
 		got, err := c.rho.RelativeEntropy(c.sigma)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("%s: RelativeEntropy: got %v, want %v", c.name, err, c.wantErr)
+			continue
+		}
+
 		if err != nil {
-			t.Errorf("%s: RelativeEntropy: %v", c.name, err)
 			continue
 		}
 
@@ -2223,6 +2264,7 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		projector  *matrix.Matrix
 		atol, rtol float64
 		want       want
+		wantErr    error
 	}{
 		{
 			name:      "roundoff at unit probability",
@@ -2367,12 +2409,28 @@ func TestDensityMatrix_Measure(t *testing.T) {
 				))),
 			},
 		},
+		{
+			name:      "dimension mismatch (1 vs 2 qubits)",
+			rho:       density.New(qubit.Zeros(1)),
+			projector: gate.I(2),
+			wantErr:   density.ErrDimensionMismatch,
+		},
+		{
+			name:      "dimension mismatch (2 vs 1 qubits)",
+			rho:       density.New(qubit.Zeros(2)),
+			projector: gate.I(1),
+			wantErr:   density.ErrDimensionMismatch,
+		},
 	}
 
 	for _, c := range cases {
 		p, post, err := c.rho.Measure(c.projector)
+		if !errors.Is(err, c.wantErr) {
+			t.Errorf("%s: Measure: got %v, want %v", c.name, err, c.wantErr)
+			continue
+		}
+
 		if err != nil {
-			t.Errorf("%s: Measure returned error %v, want nil", c.name, err)
 			continue
 		}
 

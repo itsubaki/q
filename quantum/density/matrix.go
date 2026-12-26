@@ -1,6 +1,7 @@
 package density
 
 import (
+	"errors"
 	"iter"
 	"math"
 	"math/bits"
@@ -13,6 +14,9 @@ import (
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/qubit"
 )
+
+// ErrDimensionMismatch indicates that the input matrices have different dimensions.
+var ErrDimensionMismatch = errors.New("dimension mismatch")
 
 // DensityMatrix represents a quantum state in the density matrix formalism.
 type DensityMatrix struct {
@@ -102,6 +106,10 @@ func (m *DensityMatrix) Purity() float64 {
 
 // TraceDistance returns the trace distance between two density matrices.
 func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix) (float64, error) {
+	if !m.rho.EqualDim(sigma.rho) {
+		return 0, ErrDimensionMismatch
+	}
+
 	_, d, err := eigen.Jacobi(m.rho.Sub(sigma.rho), 100)
 	if err != nil {
 		return 0, err
@@ -118,6 +126,10 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix) (float64, error) {
 // Fidelity returns the fidelity between two density matrices.
 // The fidelity is defined as F(rho, sigma) = tr(sqrt(sqrt(rho) * sigma * sqrt(rho))).
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix) (float64, error) {
+	if !m.rho.EqualDim(sigma.rho) {
+		return 0, ErrDimensionMismatch
+	}
+
 	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, err
@@ -187,6 +199,10 @@ func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
 // zero, where n is the matrix dimension. This heuristic can miss tiny
 // weights or report +Inf for nearly singular states due to roundoff.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
+	if !m.rho.EqualDim(sigma.rho) {
+		return 0, ErrDimensionMismatch
+	}
+
 	v, d, err := spectrum(sigma.rho, 0)
 	if err != nil {
 		return 0, err
@@ -254,6 +270,10 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 // Computing the matrix square root can also treat tiny positive eigenvalues
 // as zero, causing Measure to return zero for an outcome with positive probability.
 func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatrix, error) {
+	if !m.rho.EqualDim(projector) {
+		return 0, nil, ErrDimensionMismatch
+	}
+
 	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, nil, err

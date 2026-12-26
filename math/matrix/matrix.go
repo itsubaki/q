@@ -164,12 +164,14 @@ func (m *Matrix) Dagger() *Matrix {
 	return out
 }
 
+// EqualDim returns true if m and n have the same dimensions.
+func (m *Matrix) EqualDim(n *Matrix) bool {
+	return m.Rows == n.Rows && m.Cols == n.Cols
+}
+
 // Equal returns true if m equals n.
 func (m *Matrix) Equal(n *Matrix, tol ...float64) bool {
-	p, q := m.Dim()
-	a, b := n.Dim()
-
-	if a != p || b != q {
+	if !m.EqualDim(n) {
 		return false
 	}
 

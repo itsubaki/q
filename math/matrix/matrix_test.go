@@ -520,6 +520,45 @@ func TestMatrix_Dagger(t *testing.T) {
 	}
 }
 
+func TestMatrix_EqualDim(t *testing.T) {
+	cases := []struct {
+		a, b *matrix.Matrix
+		want bool
+	}{
+		{
+			a:    matrix.Zero(2, 2),
+			b:    matrix.Identity(2),
+			want: true,
+		},
+		{
+			a:    matrix.Zero(2, 3),
+			b:    matrix.Zero(2, 3),
+			want: true,
+		},
+		{
+			a:    matrix.Zero(2, 3),
+			b:    matrix.Zero(3, 3),
+			want: false,
+		},
+		{
+			a:    matrix.Zero(2, 3),
+			b:    matrix.Zero(2, 2),
+			want: false,
+		},
+		{
+			a:    matrix.Zero(2, 3),
+			b:    matrix.Zero(3, 2),
+			want: false,
+		},
+	}
+
+	for i, c := range cases {
+		if got := c.a.EqualDim(c.b); got != c.want {
+			t.Errorf("case %d: EqualDim got=%v, want=%v", i, got, c.want)
+		}
+	}
+}
+
 func TestMatrix_Equal(t *testing.T) {
 	cases := []struct {
 		m0, m1 *matrix.Matrix
