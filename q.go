@@ -475,7 +475,8 @@ func (q *Q) String() string {
 	return q.qb.String()
 }
 
-// State returns the states of the given qubits.
+// State returns all basis states in index order, including zero amplitudes.
+// Registers select the bits shown in each label. They do not filter the states.
 func (q *Q) State(reg ...any) []qubit.State {
 	var idx [][]int
 	for _, r := range reg {
@@ -503,4 +504,22 @@ func Top(s []qubit.State, n int) []qubit.State {
 	})
 
 	return s[:min(n, len(s))]
+}
+
+// Trunc returns the states whose probabilities are greater than p.
+// If p is omitted, it defaults to zero.
+func Trunc(s []qubit.State, p ...float64) []qubit.State {
+	var threshold float64
+	if len(p) > 0 {
+		threshold = p[0]
+	}
+
+	truncated := make([]qubit.State, 0)
+	for _, state := range s {
+		if state.Probability() > threshold {
+			truncated = append(truncated, state)
+		}
+	}
+
+	return truncated
 }

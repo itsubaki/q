@@ -37,14 +37,14 @@ func ExampleCModExp2_mod15() {
 
 	qsim.X(c)
 	qsim.X(t[len(t)-1])
-	for _, s := range qsim.State(c, t) {
+	for _, s := range q.Trunc(qsim.State(c, t)) {
 		print(s)
 	}
 
 	a, N := 7, 15
 	for j := range 3 {
 		CModExp2(qsim, a, j, N, c, t)
-		for _, s := range qsim.State(c, t) {
+		for _, s := range q.Trunc(qsim.State(c, t)) {
 			print(s)
 		}
 	}
@@ -80,14 +80,14 @@ func ExampleCModExp2_mod21() {
 	qsim.X(c)
 	qsim.X(t[len(t)-1])
 
-	for _, s := range qsim.State(c, t) {
+	for _, s := range q.Trunc(qsim.State(c, t)) {
 		print(s)
 	}
 
 	a, N := 2, 21
 	for j := range 4 {
 		CModExp2(qsim, a, j, N, c, t)
-		for _, s := range qsim.State(c, t) {
+		for _, s := range q.Trunc(qsim.State(c, t)) {
 			print(s)
 		}
 	}
@@ -172,8 +172,8 @@ func TestCModExp2_eigenVector(t *testing.T) {
 		got[state.BinaryString()[0]] += state.Amplitude()
 	}
 
-	if len(got) != len(want) {
-		t.Errorf("CModExp2 followed by InvQFT produced %d states, want %d", len(got), len(want))
+	if len(got) != 1<<4 {
+		t.Errorf("CModExp2 followed by InvQFT produced %d states, want %d", len(got), 1<<4)
 	}
 
 	for bits, amp := range want {

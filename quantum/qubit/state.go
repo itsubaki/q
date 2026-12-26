@@ -42,7 +42,7 @@ func (s State) BinaryString() []string {
 
 // String returns the string representation of the state.
 func (s State) String() string {
-	x, y := real(s.amp), imag(s.amp)
+	x, y, z := real(s.amp), imag(s.amp), s.prob
 	if epsilon.IsZeroF64(x) {
 		x = 0
 	}
@@ -51,11 +51,15 @@ func (s State) String() string {
 		y = 0
 	}
 
+	if epsilon.IsZeroF64(z) {
+		z = 0
+	}
+
 	return fmt.Sprintf("%v (% .4f% .4fi): %.4f",
 		s.binaryString,
 		x,
 		y,
-		s.prob,
+		z,
 	)
 }
 
@@ -65,10 +69,8 @@ func (s State) Equal(v State, tol ...float64) bool {
 		return false
 	}
 
-	for i := range s.binaryString {
-		if s.binaryString[i] != v.binaryString[i] {
-			return false
-		}
+	if !slices.Equal(s.binaryString, v.binaryString) {
+		return false
 	}
 
 	return epsilon.IsClose(s.amp, v.amp, tol...)
@@ -90,7 +92,8 @@ func Equal(s, v []State, tol ...float64) bool {
 }
 
 // EqualUpToGlobalPhase returns true if s equals v up to global phase.
-// Both states must be normalized.
+// Both states must be normalized and have matching basis labels in the same order.
+// The tolerances apply to the absolute value of the inner product.
 func EqualUpToGlobalPhase(s, v []State, tol ...float64) bool {
 	if len(s) != len(v) {
 		return false

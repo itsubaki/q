@@ -5,7 +5,6 @@ import (
 	"math/cmplx"
 	"strings"
 
-	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/math/number"
 	"github.com/itsubaki/q/math/rand"
@@ -708,9 +707,8 @@ func (q *Qubit) String() string {
 	return q.state.String()
 }
 
-// State returns the state of the qubit at the given index.
-// If no index is provided, it returns the state vector of all qubits.
-// It omits amplitudes whose magnitude is close to zero.
+// State returns all basis states in index order, including zero amplitudes.
+// Each index group selects bits for a label. By default, the label includes all qubits.
 func (q *Qubit) State(idx ...[]int) []State {
 	n := q.NumQubits()
 	if len(idx) < 1 {
@@ -723,10 +721,6 @@ func (q *Qubit) State(idx ...[]int) []State {
 
 	var state []State
 	for i, a := range q.Amplitude() {
-		if epsilon.IsZero(a) {
-			continue
-		}
-
 		var binary []string
 		for _, j := range idx {
 			binary = append(binary, bits(n, i, j))

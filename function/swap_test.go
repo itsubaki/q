@@ -15,7 +15,7 @@ func ExampleSwap() {
 	q3 := qsim.One()
 
 	F.Swap(qsim, q0, q1, q2, q3)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 

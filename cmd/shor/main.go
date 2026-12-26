@@ -126,7 +126,7 @@ func main() {
 
 	// classical post-processing
 	var prob float64
-	for _, state := range qsim.State(r0) {
+	for _, state := range q.Trunc(qsim.State(r0)) {
 		m := state.BinaryString()[0] // m is the binary string representation of r0
 		k := number.MustParseInt(m)  // k is the integer representation of m
 		phi := number.Ldexp(k, -t)   // phi is the estimated phase, which is k / 2^t
@@ -158,7 +158,7 @@ func print(desc string, qsim *q.Q, reg ...any) {
 	fmt.Println(desc)
 
 	max := slices.Max(qsim.Probability())
-	for _, state := range qsim.State(reg...) {
+	for _, state := range q.Trunc(qsim.State(reg...)) {
 		p := strings.Repeat("*", int(state.Probability()/max*32))
 		fmt.Printf("%s; %s\n", state, p)
 	}

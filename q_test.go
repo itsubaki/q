@@ -97,7 +97,7 @@ func ExampleQ_From() {
 	qsim := q.New()
 	qb := qsim.From("01+-")
 
-	for _, s := range qsim.State(qb) {
+	for _, s := range q.Trunc(qsim.State(qb)) {
 		fmt.Println(s)
 	}
 
@@ -115,7 +115,7 @@ func ExampleQ_Reset() {
 	qsim.X(qb[0])
 	qsim.Reset(qb...)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -184,7 +184,6 @@ func ExampleQ_Measure() {
 	q0 := qsim.Zero()
 	q1 := qsim.Zero()
 	q2 := qsim.Zero()
-
 	qsim.X(q0)
 
 	fmt.Println(qsim.Measure(q0))
@@ -200,6 +199,7 @@ func ExampleQ_Measure() {
 func ExampleQ_Measure_empty() {
 	qsim := q.New()
 	fmt.Println(qsim.NumQubits(), qsim.Amplitude())
+
 	m := qsim.Measure()
 	fmt.Println(m.NumQubits(), m.Amplitude())
 
@@ -215,7 +215,6 @@ func ExampleQ_M() {
 	q0 := qsim.Zero()
 	q1 := qsim.Zero()
 	q2 := qsim.Zero()
-
 	qsim.X(q0)
 
 	fmt.Println(qsim.M(q0))
@@ -239,8 +238,7 @@ func ExampleQ_Apply() {
 
 	qsim.G(h, q0)
 	qsim.Apply(cnot)
-
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -254,7 +252,7 @@ func ExampleQ_U() {
 	qb := qsim.Zero()
 
 	qsim.U(math.Pi, 0, math.Pi, qb)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -267,7 +265,7 @@ func ExampleQ_I() {
 	qb := qsim.Zero()
 
 	qsim.I(qb)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -280,7 +278,7 @@ func ExampleQ_X() {
 	qb := qsim.Zero()
 
 	qsim.X(qb)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -424,7 +422,7 @@ func ExampleQ_C() {
 	qsim.H(q0)
 	qsim.C(gate.X(), q0, q1) // qsim.CNOT(q0, q1)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -441,7 +439,7 @@ func ExampleQ_CU() {
 	qsim.H(q0)
 	qsim.CU(math.Pi, 0, math.Pi, q0, q1)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -458,7 +456,7 @@ func ExampleQ_CX() {
 	qsim.H(q0)
 	qsim.CX(q0, q1)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -493,7 +491,6 @@ func ExampleQ_CS() {
 	target := qsim.Plus()
 
 	qsim.CS(control, target)
-
 	for _, s := range qsim.State() {
 		fmt.Println(s)
 	}
@@ -517,7 +514,7 @@ func ExampleQ_MC() {
 		[]q.Qubit{a, b},
 	)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -532,8 +529,7 @@ func ExampleQ_CH() {
 	q1 := qsim.Zero()
 
 	qsim.H(q0).CH(q0, q1)
-
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -549,8 +545,7 @@ func ExampleQ_MCX() {
 	target := qsim.Zero()
 
 	qsim.MCX(control, target)
-
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -565,8 +560,7 @@ func ExampleQ_MCS() {
 	target := qsim.Plus()
 
 	qsim.MCS([]q.Qubit{c0, c1}, target)
-
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -587,7 +581,7 @@ func ExampleQ_CCZ() {
 	qsim.H(q1)
 	qsim.CCZ(q0, q1, q2)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -608,7 +602,7 @@ func ExampleQ_CCNOT() {
 	qsim.H(q1)
 	qsim.CCNOT(q0, q1, q2)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -623,10 +617,12 @@ func ExampleQ_CondX() {
 	qsim := q.New()
 	qb := qsim.Zero()
 
-	for _, b := range []bool{false, true} {
+	for _, b := range []bool{
+		false,
+		true,
+	} {
 		qsim.CondX(b, qb)
-
-		for _, s := range qsim.State() {
+		for _, s := range q.Trunc(qsim.State()) {
 			fmt.Println(s)
 		}
 	}
@@ -640,10 +636,12 @@ func ExampleQ_CondZ() {
 	qsim := q.New()
 	qb := qsim.One()
 
-	for _, b := range []bool{false, true} {
+	for _, b := range []bool{
+		false,
+		true,
+	} {
 		qsim.CondZ(b, qb)
-
-		for _, s := range qsim.State() {
+		for _, s := range q.Trunc(qsim.State()) {
 			fmt.Println(s)
 		}
 	}
@@ -657,10 +655,12 @@ func ExampleQ_Cond() {
 	qsim := q.New()
 	qb := qsim.Zero()
 
-	for _, b := range []bool{false, true} {
+	for _, b := range []bool{
+		false,
+		true,
+	} {
 		qsim.Cond(b, gate.X(), qb)
-
-		for _, s := range qsim.State() {
+		for _, s := range q.Trunc(qsim.State()) {
 			fmt.Println(s)
 		}
 	}
@@ -676,7 +676,7 @@ func ExampleQ_Swap() {
 	q1 := qsim.One()
 
 	qsim.Swap(q0, q1)
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
 	}
 
@@ -688,7 +688,7 @@ func ExampleQ_Qubit() {
 	qsim := q.New()
 	qsim.Zero()
 
-	for _, s := range qsim.Qubit().State() {
+	for _, s := range q.Trunc(qsim.Qubit().State()) {
 		fmt.Println(s)
 	}
 
@@ -763,6 +763,21 @@ func ExampleTop_all() {
 	// [111] ( 0.3536 0.0000i): 0.1250
 }
 
+func ExampleTrunc() {
+	qsim := q.New()
+	qsim.Zero()
+
+	states := qsim.State()
+	fmt.Println(len(states))
+	for _, s := range q.Trunc(states) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// 2
+	// [0] ( 1.0000 0.0000i): 1.0000
+}
+
 func Example_bell() {
 	qsim := q.New()
 	q0 := qsim.Zero()
@@ -781,19 +796,23 @@ func Example_bell() {
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 	// true
 }
 
 func Example_quantumTeleportation() {
 	qsim := q.New()
+	qsim.SetRand(rand.Const())
 	psi := qsim.New(1, 2)
 	q0 := qsim.Zero()
 	q1 := qsim.Zero()
 
-	for _, s := range qsim.State(psi) {
+	for _, s := range q.Trunc(qsim.State(psi)) {
 		fmt.Println(s)
 	}
+	fmt.Println(".")
 
 	qsim.H(q0)
 	qsim.CNOT(q0, q1)
@@ -806,13 +825,14 @@ func Example_quantumTeleportation() {
 	qsim.CondX(mx.IsOne(), q1)
 	qsim.CondZ(mz.IsOne(), q1)
 
-	for _, s := range qsim.State(q1) {
+	for _, s := range q.Trunc(qsim.State(q1)) {
 		fmt.Println(s)
 	}
 
 	// Output:
 	// [0] ( 0.4472 0.0000i): 0.2000
 	// [1] ( 0.8944 0.0000i): 0.8000
+	// .
 	// [0] ( 0.4472 0.0000i): 0.2000
 	// [1] ( 0.8944 0.0000i): 0.8000
 }
@@ -980,7 +1000,7 @@ func Example_eCC() {
 	qsim.CNOT(q0, q2)
 
 	fmt.Println("encoded:")
-	for _, s := range qsim.State(q0, []q.Qubit{q1, q2}) {
+	for _, s := range q.Trunc(qsim.State(q0, []q.Qubit{q1, q2})) {
 		fmt.Println(s)
 	}
 
@@ -988,7 +1008,7 @@ func Example_eCC() {
 	qsim.X(q0)
 
 	fmt.Println("flipped:")
-	for _, s := range qsim.State(q0, []q.Qubit{q1, q2}) {
+	for _, s := range q.Trunc(qsim.State(q0, []q.Qubit{q1, q2})) {
 		fmt.Println(s)
 	}
 
@@ -1009,7 +1029,7 @@ func Example_eCC() {
 	qsim.CondX(m3.IsZero() && m4.IsOne(), q2)
 
 	fmt.Println("corrected:")
-	for _, s := range qsim.State(q0, []q.Qubit{q1, q2}) {
+	for _, s := range q.Trunc(qsim.State(q0, []q.Qubit{q1, q2})) {
 		fmt.Println(s)
 	}
 
@@ -1037,13 +1057,13 @@ func Example_gateTeleportation() {
 	m0 := qsim.Measure(psi)
 	qsim.Cond(m0.IsOne(), gate.X(), a)
 	qsim.Cond(m0.IsOne(), gate.S(), a)
-	s0 := qsim.State(a)
+	s0 := q.Trunc(qsim.State(a))
 
 	{
 		qs := q.New()
 		qb := qs.New(1, 2)
 		qs.T(qb)
-		s1 := qs.State(qb)
+		s1 := q.Trunc(qs.State(qb))
 
 		fmt.Println(qubit.EqualUpToGlobalPhase(s0, s1))
 	}
@@ -1063,7 +1083,7 @@ func Example_any() {
 	qsim.G(h, q0)
 	qsim.C(x, q0, q1)
 
-	for _, s := range qsim.State() {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -1106,13 +1126,65 @@ func TestTop(t *testing.T) {
 
 	for _, c := range cases {
 		before := slices.Clone(c.in)
-
 		if got := q.Top(c.in, c.n); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 
 		if !qubit.Equal(c.in, before) {
 			t.Errorf("%s: input changed from %v to %v", c.name, before, c.in)
+		}
+	}
+}
+
+func TestTrunc(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []qubit.State
+		p    []float64
+		want []qubit.State
+	}{
+		{
+			name: "default keeps positive probabilities below machine epsilon",
+			in: []qubit.State{
+				qubit.NewState(0, "00"),
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+			want: []qubit.State{
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+		},
+		{
+			name: "explicit threshold excludes equal probabilities",
+			in: []qubit.State{
+				qubit.NewState(0.5i, "00"),
+				qubit.NewState(0.4, "01"),
+				qubit.NewState(0.75, "10"),
+			},
+			p: []float64{0.25},
+			want: []qubit.State{
+				qubit.NewState(0.75, "10"),
+			},
+		},
+		{
+			name: "explicit zero matches the default",
+			in: []qubit.State{
+				qubit.NewState(0, "00"),
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+			p: []float64{0},
+			want: []qubit.State{
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		if got := q.Trunc(c.in, c.p...); !qubit.Equal(got, c.want, 0, 0) {
+			t.Errorf("%s: Trunc(%#v, %v)=%#v, want=%#v", c.name, c.in, c.p, got, c.want)
 		}
 	}
 }
