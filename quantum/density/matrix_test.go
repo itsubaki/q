@@ -2248,6 +2248,24 @@ func TestDensityMatrix_Measure(t *testing.T) {
 			},
 		},
 		{
+			name: "subnormal probability spread across basis states",
+			rho:  density.New(qubit.Zeros(2)),
+			projector: observable.Projector(qubit.New(vector.New(
+				complex(math.Sqrt(4*math.SmallestNonzeroFloat64), 0),
+				0.8, 0.6, 0,
+			))),
+			atol: 1e-15,
+			rtol: 1e-12,
+			want: want{
+				Probability: 4 * math.SmallestNonzeroFloat64,
+				Trace:       1,
+				State: density.New(qubit.New(vector.New(
+					complex(math.Sqrt(4*math.SmallestNonzeroFloat64), 0),
+					0.8, 0.6, 0,
+				))),
+			},
+		},
+		{
 			name:      "subnormal probability with two qubits",
 			rho:       density.New(qubit.From("0+")).BitFlip(1e-310, 0),
 			projector: observable.Projector(qubit.One()).TensorProduct(gate.I()),
@@ -2337,14 +2355,40 @@ func TestDensityMatrix_Measure(t *testing.T) {
 			t.Errorf("%s: Measure trace=%v, want=%v", c.name, trace, c.want.Trace)
 		}
 
+		if got, want := post.Purity(), c.want.State.Purity(); !epsilon.IsCloseF64(got, want, 1e-14, c.rtol) {
+			t.Errorf("%s: Measure purity=%v, want=%v", c.name, got, want)
+		}
+
+		if got := post.Expect(c.projector); !epsilon.IsCloseF64(got, c.want.Trace, 1e-14, 0) {
+			t.Errorf("%s: repeated measurement probability=%v, want=%v", c.name, got, c.want.Trace)
+		}
+
 		if !post.Equal(c.want.State, c.atol, c.rtol) {
 			t.Errorf("%s: Measure returned state %v, want %v", c.name, post, c.want.State)
 		}
 	}
 }
 
+func TestDensityMatrix_Measure_nonProjector(t *testing.T) {
+	rho := density.New(qubit.One())
+	operator := gate.I().Mul(0.5)
+
+	p, post, err := rho.Measure(operator)
+	if err != nil {
+		t.Fatalf("Measure returned error %v, want nil", err)
+	}
+
+	if p != 0.25 {
+		t.Errorf("Measure(0.5 I) probability=%v, want=0.25", p)
+	}
+
+	if !post.Equal(rho) {
+		t.Errorf("Measure(0.5 I) changed the input state")
+	}
+}
+
 func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
-	for _, angle := range []float64{0.3, 0.6} {
+	for _, angle := range []float64{0.3, 0.6, 1.2} {
 		rho := density.New(qubit.Zero().RY(angle, 0))
 		projector := observable.Projector(qubit.One().RY(angle, 0))
 
@@ -2362,6 +2406,14 @@ func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
 		var wantTrace float64
 		if p > 0 {
 			wantTrace = 1
+
+			if got := post.Expect(projector); !epsilon.IsOneF64(got, 1e-14) {
+				t.Errorf("angle=%v: repeated measurement probability=%v, want=1", angle, got)
+			}
+
+			if got := post.Purity(); !epsilon.IsOneF64(got, 1e-14) {
+				t.Errorf("angle=%v: Measure purity=%v, want=1", angle, got)
+			}
 		}
 
 		if got := post.Trace(); !epsilon.IsCloseF64(got, wantTrace, 1e-14) {

@@ -261,22 +261,43 @@ func (m *DensityMatrix) Measure(observable *matrix.Matrix) (float64, *DensityMat
 	}
 
 	a := matrix.MatMul(observable, sqrtm.rho)
-	rho := matrix.MatMul(a, a.Dagger())
-	p := real(rho.Trace())
 
-	if p == 0 {
+	// For a projector P, P² = P. Reproject to remove components outside
+	// its range left by cancellation in P sqrt(rho).
+	rtol := 4 * float64(observable.Rows) * epsilon.MachineEpsilon
+	if observable.IsSquare() && observable.MatMul(observable).Equal(observable, 0, rtol) {
+		a = observable.MatMul(a)
+	}
+
+	// Scale before squaring so that subnormal probabilities do not
+	// destroy the relative weights of the post-measurement state.
+	var scale float64
+	for _, z := range a.Data {
+		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
+	}
+
+	if scale == 0 {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
 		}, nil
 	}
 
-	for i, z := range rho.Data {
-		rho.Data[i] = complex(real(z)/p, imag(z)/p)
+	for i, z := range a.Data {
+		a.Data[i] = complex(real(z)/scale, imag(z)/scale)
 	}
 
-	return p, &DensityMatrix{
-		rho: rho,
-	}, nil
+	rho := matrix.MatMul(a, a.Dagger())
+	tr := real(rho.Trace())
+	p := tr * scale * scale
+	if p == 0 {
+		return 0, &DensityMatrix{rho: matrix.ZeroLike(m.rho)}, nil
+	}
+
+	for i, z := range rho.Data {
+		rho.Data[i] = complex(real(z)/tr, imag(z)/tr)
+	}
+
+	return p, &DensityMatrix{rho: rho}, nil
 }
 
 // PartialTrace returns the density matrix obtained by tracing out the specified qubits.
