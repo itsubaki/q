@@ -275,6 +275,7 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
 	}
 
+	// All projected amplitudes are zero, so there is nothing to normalize.
 	if scale == 0 {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
@@ -288,15 +289,20 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 	rho := matrix.MatMul(a, a.Dagger())
 	tr := real(rho.Trace())
 	p := tr * scale * scale
+	// Restoring the original scale can underflow the probability to zero.
 	if p == 0 {
-		return 0, &DensityMatrix{rho: matrix.ZeroLike(m.rho)}, nil
+		return 0, &DensityMatrix{
+			rho: matrix.ZeroLike(m.rho),
+		}, nil
 	}
 
 	for i, z := range rho.Data {
 		rho.Data[i] = complex(real(z)/tr, imag(z)/tr)
 	}
 
-	return p, &DensityMatrix{rho: rho}, nil
+	return p, &DensityMatrix{
+		rho: rho,
+	}, nil
 }
 
 // PartialTrace returns the density matrix obtained by tracing out the specified qubits.
