@@ -995,7 +995,7 @@ func TestQubit_State(t *testing.T) {
 			}
 		}
 
-		if !qubit.EqualUpToGlobalPhase(before, after) {
+		if !qubit.Equivalent(before, after) {
 			t.Errorf("%s: State(%v) changed beyond the global phase %v", c.name, c.idx, phase)
 		}
 	}
@@ -1050,11 +1050,57 @@ func TestQubit_NumQubits(t *testing.T) {
 	}
 }
 
+func TestQubit_Equivalent(t *testing.T) {
+	a := qubit.New(vector.New(0, 1, 2i, 0))
+	b := qubit.New(vector.New(0, 3+4i, -8+6i, 0))
+	if !a.Equivalent(b) || !b.Equivalent(a) {
+		t.Error("global phase should not affect equivalence")
+	}
+
+	if a.Equal(b) {
+		t.Error("Equal should distinguish global phase")
+	}
+
+	if qubit.Plus().Equivalent(qubit.Minus()) {
+		t.Error("relative phase should affect equivalence")
+	}
+
+	if qubit.One().Equivalent(qubit.Ones(2)) {
+		t.Error("states of different dimensions should not be equivalent")
+	}
+
+	if !qubit.One().Z(0).Equivalent(qubit.One(), 0) {
+		t.Error("an exact sign change should pass with zero tolerance")
+	}
+}
+
+func TestQubit_EquivalentTolerance(t *testing.T) {
+	qb := qubit.New(vector.New(1i, 1e-3))
+	if qb.Equivalent(qubit.Zero()) || qb.IsZero() {
+		t.Error("unexpected equivalence at default tolerance")
+	}
+	if !qb.Equivalent(qubit.Zero(), 1e-3, 0) || !qb.IsZero(1e-3, 0) {
+		t.Error("expected equivalence within absolute tolerance")
+	}
+}
+
 func TestQubit_IsZero(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
 		want bool
 	}{
+		{
+			in:   qubit.New(vector.New(1i, 0)),
+			want: true,
+		},
+		{
+			in:   qubit.Plus(),
+			want: false,
+		},
+		{
+			in:   qubit.Zeros(2),
+			want: false,
+		},
 		{
 			in:   qubit.Zero(),
 			want: true,
@@ -1077,6 +1123,18 @@ func TestQubit_IsOne(t *testing.T) {
 		in   *qubit.Qubit
 		want bool
 	}{
+		{
+			in:   qubit.One().Z(0),
+			want: true,
+		},
+		{
+			in:   qubit.Plus(),
+			want: false,
+		},
+		{
+			in:   qubit.Ones(2),
+			want: false,
+		},
 		{
 			in:   qubit.Zero(),
 			want: false,

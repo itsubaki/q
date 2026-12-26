@@ -136,14 +136,14 @@ func (q *Qubit) Dim() int {
 	return len(q.state.Data)
 }
 
-// IsZero returns true if q is in the zero state.
+// IsZero returns true if q is in the single-qubit state |0> up to a global phase.
 func (q *Qubit) IsZero(tol ...float64) bool {
-	return q.Equal(Zero(), tol...)
+	return q.Equivalent(Zero(), tol...)
 }
 
-// IsOne returns true if q is in the one state.
+// IsOne returns true if q is in the single-qubit state |1> up to a global phase.
 func (q *Qubit) IsOne(tol ...float64) bool {
-	return q.Equal(One(), tol...)
+	return q.Equivalent(One(), tol...)
 }
 
 // Amplitude returns the amplitude of q.
@@ -676,6 +676,13 @@ func (q *Qubit) Clone() *Qubit {
 // Equal returns true if q and qb are equal.
 func (q *Qubit) Equal(qb *Qubit, tol ...float64) bool {
 	return q.state.Equal(qb.state, tol...)
+}
+
+// Equivalent returns true if q and qb are equal up to a global phase.
+// The tolerances apply to each amplitude after phase alignment.
+func (q *Qubit) Equivalent(qb *Qubit, tol ...float64) bool {
+	a, b := q.Amplitude(), qb.Amplitude()
+	return equivalent(a, b, func(v complex128) complex128 { return v }, tol...)
 }
 
 // BinaryString measures the quantum state and returns its binary string representation.

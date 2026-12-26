@@ -109,7 +109,7 @@ func TestEqual(t *testing.T) {
 	}
 }
 
-func TestEqualUpToGlobalPhase(t *testing.T) {
+func TestEquivalent(t *testing.T) {
 	cases := []struct {
 		s    []qubit.State
 		v    []qubit.State
@@ -156,9 +156,29 @@ func TestEqualUpToGlobalPhase(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got := qubit.EqualUpToGlobalPhase(c.s, c.v)
+		got := qubit.Equivalent(c.s, c.v)
 		if got != c.want {
-			t.Errorf("qubit.EqualUpToGlobalPhase(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
+			t.Errorf("qubit.Equivalent(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
 		}
+	}
+}
+
+func TestEquivalentTolerance(t *testing.T) {
+	s := []qubit.State{
+		qubit.NewState(1, "0"),
+		qubit.NewState(0, "1"),
+	}
+
+	v := []qubit.State{
+		qubit.NewState(complex(0, math.Sqrt(1-1e-6)), "0"),
+		qubit.NewState(1e-3, "1"),
+	}
+
+	if qubit.Equivalent(s, v) {
+		t.Error("unexpected equivalence at default tolerance")
+	}
+
+	if !qubit.Equivalent(s, v, 1e-3, 0) {
+		t.Error("expected equivalence within absolute tolerance")
 	}
 }

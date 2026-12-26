@@ -91,22 +91,47 @@ func Equal(s, v []State, tol ...float64) bool {
 	return true
 }
 
-// EqualUpToGlobalPhase returns true if s equals v up to global phase.
+// Equivalent returns true if s and v are equal up to a global phase.
 // Both states must be normalized and have matching basis labels in the same order.
-// The tolerances apply to the absolute value of the inner product.
-func EqualUpToGlobalPhase(s, v []State, tol ...float64) bool {
+// The tolerances apply to each amplitude after phase alignment.
+func Equivalent(s, v []State, tol ...float64) bool {
 	if len(s) != len(v) {
 		return false
 	}
 
-	var dot complex128
 	for i := range s {
 		if !slices.Equal(s[i].binaryString, v[i].binaryString) {
 			return false
 		}
-
-		dot += s[i].amp * cmplx.Conj(v[i].amp)
 	}
 
-	return epsilon.IsOneF64(cmplx.Abs(dot), tol...)
+	return equivalent(s, v, State.Amplitude, tol...)
+}
+
+func equivalent[T any](a, b []T, amp func(T) complex128, tol ...float64) bool {
+	if len(a) != len(b) || len(a) == 0 {
+		return false
+	}
+
+	var idx int
+	var largest float64
+	for i, v := range a {
+		if mag := cmplx.Abs(amp(v)); mag > largest {
+			idx, largest = i, mag
+		}
+	}
+
+	phase := amp(a[idx]) * cmplx.Conj(amp(b[idx]))
+	if phase == 0 {
+		return false
+	}
+	phase /= complex(cmplx.Abs(phase), 0)
+
+	for i := range a {
+		if !epsilon.IsClose(amp(a[i]), phase*amp(b[i]), tol...) {
+			return false
+		}
+	}
+
+	return true
 }
