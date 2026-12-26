@@ -42,7 +42,6 @@ func IsClose(a, b complex128, tol ...float64) bool {
 	diff := cmplx.Abs(a - b)
 	scale := math.Max(cmplx.Abs(a), cmplx.Abs(b))
 	if math.IsInf(diff, 1) || math.IsInf(scale, 1) {
-		// Allow for both subtraction and the magnitude of two components.
 		a, b, atol = a/4, b/4, atol/4
 		diff = cmplx.Abs(a - b)
 		scale = math.Max(cmplx.Abs(a), cmplx.Abs(b))
@@ -70,7 +69,6 @@ func IsCloseF64(a, b float64, tol ...float64) bool {
 	atol, rtol := Tol(tol...)
 	diff := math.Abs(a - b)
 	if math.IsInf(diff, 1) {
-		// Halving finite operands keeps their difference representable.
 		a, b, atol = a/2, b/2, atol/2
 		diff = math.Abs(a - b)
 	}

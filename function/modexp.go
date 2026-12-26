@@ -142,8 +142,6 @@ func InvCAdd(qsim *q.Q, control q.Qubit, a, b []q.Qubit, carry q.Qubit) {
 // The modular arithmetic and workspace guarantees apply only to this valid
 // input subspace. The preconditions are not checked at runtime.
 func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry, underflow q.Qubit) {
-	// xor flips the target bits selected by the classical constant value.
-	// For 0 <= value < 2^len(target), it maps target to target XOR value.
 	xor := func(qsim *q.Q, value int, target []q.Qubit) {
 		for i := range target {
 			if value&(1<<(len(target)-1-i)) != 0 {
@@ -155,13 +153,11 @@ func CModAdd(qsim *q.Q, a, N int, control q.Qubit, target, work []q.Qubit, carry
 	xor(qsim, a, work)
 	CAdd(qsim, control, work, target, carry)
 
-	// Subtract N and restore it if the result is negative.
 	xor(qsim, a^N, work)
 	InvCAdd(qsim, control, work, target, carry)
 	qsim.CCNOT(control, target[0], underflow)
 	CAdd(qsim, underflow, work, target, carry)
 
-	// Temporarily subtract a to recover the reduction decision and clear underflow.
 	xor(qsim, N^a, work)
 	InvCAdd(qsim, control, work, target, carry)
 	qsim.X(target[0])
