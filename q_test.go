@@ -1083,12 +1083,14 @@ func Example_any() {
 	qsim.G(h, q0)
 	qsim.C(x, q0, q1)
 
-	for _, s := range q.Trunc(qsim.State(), 1e-12) {
+	for _, s := range qsim.State() {
 		fmt.Println(s)
 	}
 
 	// Output:
 	// [00] ( 0.7071 0.0000i): 0.5000
+	// [01] ( 0.0000 0.0000i): 0.0000
+	// [10] ( 0.0000 0.0000i): 0.0000
 	// [11] ( 0.7071 0.0000i): 0.5000
 }
 
