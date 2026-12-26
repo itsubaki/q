@@ -89,7 +89,7 @@ func ExampleTensorProduct() {
 	for _, r := range gate.TensorProduct(gate.X(), 2, []int{1}).Seq2() {
 		fmt.Printf("%.4v\n", r)
 	}
-	fmt.Println()
+	fmt.Println(".")
 
 	for _, r := range gate.TensorProduct(gate.X(), 2, []int{0}).Seq2() {
 		fmt.Printf("%.4v\n", r)
@@ -100,7 +100,7 @@ func ExampleTensorProduct() {
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]
 	// [(0+0i) (0+0i) (0+0i) (1+0i)]
 	// [(0+0i) (0+0i) (1+0i) (0+0i)]
-	//
+	// .
 	// [(0+0i) (0+0i) (1+0i) (0+0i)]
 	// [(0+0i) (0+0i) (0+0i) (1+0i)]
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]

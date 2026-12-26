@@ -1096,36 +1096,58 @@ func TestQubit_IsOne(t *testing.T) {
 
 func TestQubit_U(t *testing.T) {
 	cases := []struct {
-		name  string
-		apply func() *qubit.Qubit
-		want  *qubit.Qubit
+		name        string
+		in          *qubit.Qubit
+		phi, lambda float64
+		want        *qubit.Qubit
 	}{
 		{
-			name: "Hadamard",
-			apply: func() *qubit.Qubit {
-				return qubit.Zero().U(math.Pi/2, 0, math.Pi, 0)
-			},
-			want: qubit.Plus(),
+			name:   "Hadamard",
+			in:     qubit.Zero(),
+			phi:    0,
+			lambda: math.Pi,
+			want:   qubit.Plus(),
 		},
 		{
-			name: "controlled Hadamard",
-			apply: func() *qubit.Qubit {
-				return qubit.From("+0").MCU(math.Pi/2, 0, math.Pi, []int{0}, 1)
-			},
-			want: qubit.From("+0").CH(0, 1),
+			name:   "large phase",
+			in:     qubit.Plus(),
+			phi:    1e16,
+			lambda: 1,
+			want:   qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
+		},
+	}
+
+	for _, c := range cases {
+		got := c.in.U(math.Pi/2, c.phi, c.lambda, 0)
+		if !got.Equal(c.want, 1e-12) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+
+		if p := number.Sum(got.Probability()); !epsilon.IsOneF64(p, 1e-12) {
+			t.Errorf("%s: total probability=%v, want=1", c.name, p)
+		}
+	}
+}
+
+func TestQubit_MCU(t *testing.T) {
+	cases := []struct {
+		name        string
+		in          *qubit.Qubit
+		phi, lambda float64
+		want        *qubit.Qubit
+	}{
+		{
+			name:   "controlled Hadamard",
+			in:     qubit.From("+0"),
+			phi:    0,
+			lambda: math.Pi,
+			want:   qubit.From("+0").CH(0, 1),
 		},
 		{
-			name: "U with large phase",
-			apply: func() *qubit.Qubit {
-				return qubit.Plus().U(math.Pi/2, 1e16, 1, 0)
-			},
-			want: qubit.Plus().Apply(gate.R(1), gate.RY(math.Pi/2), gate.R(1e16)),
-		},
-		{
-			name: "MCU with large phase",
-			apply: func() *qubit.Qubit {
-				return qubit.Pluses(2).MCU(math.Pi/2, 1e16, 1, []int{0}, 1)
-			},
+			name:   "large phase",
+			in:     qubit.Pluses(2),
+			phi:    1e16,
+			lambda: 1,
 			want: qubit.Pluses(2).Apply(
 				gate.CR(1, 2, 0, 1),
 				gate.C(gate.RY(math.Pi/2), 2, 0, 1),
@@ -1135,7 +1157,7 @@ func TestQubit_U(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		got := c.apply()
+		got := c.in.MCU(math.Pi/2, c.phi, c.lambda, []int{0}, 1)
 		if !got.Equal(c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
@@ -1147,85 +1169,100 @@ func TestQubit_U(t *testing.T) {
 }
 
 func TestQubit_S(t *testing.T) {
-	type want struct {
-		Once  *qubit.Qubit
-		Twice *qubit.Qubit
-	}
-
 	cases := []struct {
-		name  string
-		in    *qubit.Qubit
-		apply func(*qubit.Qubit) *qubit.Qubit
-		want  want
+		name   string
+		in     *qubit.Qubit
+		target int
+		once   *qubit.Qubit
+		twice  *qubit.Qubit
 	}{
 		{
-			name: "plus state",
-			in:   qubit.Plus(),
-			apply: func(qb *qubit.Qubit) *qubit.Qubit {
-				return qb.S(0)
-			},
-			want: want{
-				Once:  qubit.Plus().Apply(gate.S()),
-				Twice: qubit.Plus().Z(0),
-			},
+			name:   "plus state",
+			in:     qubit.Plus(),
+			target: 0,
+			once:   qubit.Plus().Apply(gate.S()),
+			twice:  qubit.Plus().Z(0),
 		},
 		{
-			name: "second qubit",
-			in:   qubit.Pluses(2),
-			apply: func(qb *qubit.Qubit) *qubit.Qubit {
-				return qb.S(1)
-			},
-			want: want{
-				Once:  qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
-				Twice: qubit.Pluses(2).Z(1),
-			},
-		},
-		{
-			name: "MCS without controls",
-			in:   qubit.Plus(),
-			apply: func(qb *qubit.Qubit) *qubit.Qubit {
-				return qb.MCS(nil, 0)
-			},
-			want: want{
-				Once:  qubit.Plus().S(0),
-				Twice: qubit.Plus().Z(0),
-			},
-		},
-		{
-			name: "CS",
-			in:   qubit.Pluses(2),
-			apply: func(qb *qubit.Qubit) *qubit.Qubit {
-				return qb.CS(1, 0)
-			},
-			want: want{
-				Once:  qubit.Pluses(2).Apply(gate.CS(2, 1, 0)),
-				Twice: qubit.Pluses(2).CZ(1, 0),
-			},
-		},
-		{
-			name: "MCS with two controls",
-			in:   qubit.Pluses(3),
-			apply: func(qb *qubit.Qubit) *qubit.Qubit {
-				return qb.MCS([]int{2, 0}, 1)
-			},
-			want: want{
-				Once:  qubit.Pluses(3).Apply(gate.MCS(3, []int{2, 0}, 1)),
-				Twice: qubit.Pluses(3).MCZ([]int{2, 0}, 1),
-			},
+			name:   "second qubit",
+			in:     qubit.Pluses(2),
+			target: 1,
+			once:   qubit.Pluses(2).Apply(gate.I().TensorProduct(gate.S())),
+			twice:  qubit.Pluses(2).Z(1),
 		},
 	}
 
 	for _, c := range cases {
-		if got := c.apply(c.in); got != c.in {
+		if got := c.in.S(c.target); got != c.in {
 			t.Errorf("%s: did not return receiver", c.name)
 		}
 
-		if !c.in.Equal(c.want.Once, 0) {
-			t.Errorf("%s: S got=%v, want=%v", c.name, c.in, c.want.Once)
+		if !c.in.Equal(c.once, 0) {
+			t.Errorf("%s: after one application: got=%v, want=%v", c.name, c.in, c.once)
 		}
 
-		if got := c.apply(c.in); !got.Equal(c.want.Twice, 0) {
-			t.Errorf("%s: S² got=%v, want=%v", c.name, got, c.want.Twice)
+		if got := c.in.S(c.target); !got.Equal(c.twice, 0) {
+			t.Errorf("%s: after two applications: got=%v, want=%v", c.name, got, c.twice)
+		}
+	}
+}
+
+func TestQubit_CS(t *testing.T) {
+	qb := qubit.Pluses(2)
+	once := qubit.Pluses(2).Apply(gate.CS(2, 1, 0))
+	twice := qubit.Pluses(2).CZ(1, 0)
+
+	if got := qb.CS(1, 0); got != qb {
+		t.Errorf("did not return receiver")
+	}
+
+	if !qb.Equal(once, 0) {
+		t.Errorf("after one application: got=%v, want=%v", qb, once)
+	}
+
+	if got := qb.CS(1, 0); !got.Equal(twice, 0) {
+		t.Errorf("after two applications: got=%v, want=%v", got, twice)
+	}
+}
+
+func TestQubit_MCS(t *testing.T) {
+	cases := []struct {
+		name    string
+		in      *qubit.Qubit
+		control []int
+		target  int
+		once    *qubit.Qubit
+		twice   *qubit.Qubit
+	}{
+		{
+			name:    "without controls",
+			in:      qubit.Plus(),
+			control: nil,
+			target:  0,
+			once:    qubit.Plus().S(0),
+			twice:   qubit.Plus().Z(0),
+		},
+		{
+			name:    "two controls",
+			in:      qubit.Pluses(3),
+			control: []int{2, 0},
+			target:  1,
+			once:    qubit.Pluses(3).Apply(gate.MCS(3, []int{2, 0}, 1)),
+			twice:   qubit.Pluses(3).MCZ([]int{2, 0}, 1),
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.in.MCS(c.control, c.target); got != c.in {
+			t.Errorf("%s: did not return receiver", c.name)
+		}
+
+		if !c.in.Equal(c.once, 0) {
+			t.Errorf("%s: after one application: got=%v, want=%v", c.name, c.in, c.once)
+		}
+
+		if got := c.in.MCS(c.control, c.target); !got.Equal(c.twice, 0) {
+			t.Errorf("%s: after two applications: got=%v, want=%v", c.name, got, c.twice)
 		}
 	}
 }
@@ -1353,14 +1390,16 @@ func TestQubit_Measure(t *testing.T) {
 	}
 }
 
-func TestQubit_MC(t *testing.T) {
-	cases := []struct {
-		in      string
-		g       *matrix.Matrix
-		control []int
-		target  []int
-		want    *qubit.Qubit
-	}{
+type mcCase struct {
+	in      string
+	g       *matrix.Matrix
+	control []int
+	target  []int
+	want    *qubit.Qubit
+}
+
+func mcCases() []mcCase {
+	return []mcCase{
 		{
 			in:      "10",
 			g:       gate.X(),
@@ -1391,11 +1430,18 @@ func TestQubit_MC(t *testing.T) {
 		},
 	}
 
-	for _, c := range cases {
+}
+
+func TestQubit_MC(t *testing.T) {
+	for _, c := range mcCases() {
 		if got := qubit.From(c.in).MC(c.g, c.control, c.target); !got.Equal(c.want) {
 			t.Errorf("qubit.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)
 		}
+	}
+}
 
+func TestQubit_Apply_MC(t *testing.T) {
+	for _, c := range mcCases() {
 		g := gate.MC(c.g, len(c.in), c.control, c.target)
 		if got := qubit.From(c.in).Apply(g); !got.Equal(c.want) {
 			t.Errorf("gate.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)

@@ -2438,7 +2438,6 @@ func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
 		var wantTrace float64
 		if p > 0 {
 			wantTrace = 1
-
 			if got := post.Expect(c.projector); !epsilon.IsOneF64(got, 1e-14) {
 				t.Errorf("%s: repeated measurement probability=%v, want=1", c.name, got)
 			}
