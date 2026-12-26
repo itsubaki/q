@@ -65,10 +65,6 @@ func (s State) String() string {
 
 // Equal returns true if s equals v.
 func (s State) Equal(v State, tol ...float64) bool {
-	if len(s.binaryString) != len(v.binaryString) {
-		return false
-	}
-
 	if !slices.Equal(s.binaryString, v.binaryString) {
 		return false
 	}
