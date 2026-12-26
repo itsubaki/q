@@ -2203,6 +2203,17 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		want       want
 	}{
 		{
+			name:      "roundoff at unit probability",
+			rho:       density.New(qubit.Zero().RY(0.1, 0)),
+			projector: observable.Projector(qubit.Zero().RY(0.1, 0)),
+			rtol:      1e-12,
+			want: want{
+				Probability: 1,
+				Trace:       1,
+				State:       density.New(qubit.Zero().RY(0.1, 0)),
+			},
+		},
+		{
 			name:      "exactly orthogonal basis states",
 			rho:       density.New(qubit.Zero()),
 			projector: observable.Projector(qubit.One()),
@@ -2341,6 +2352,10 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		if err != nil {
 			t.Errorf("%s: Measure returned error %v, want nil", c.name, err)
 			continue
+		}
+
+		if p < 0 || p > 1 {
+			t.Errorf("%s: Measure probability=%v, want in [0, 1]", c.name, p)
 		}
 
 		if !epsilon.IsCloseF64(p, c.want.Probability, 0, c.rtol) {

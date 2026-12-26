@@ -256,6 +256,12 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 //
 // A computed probability of zero returns a zero matrix. For any positive
 // probability, even one caused by roundoff, the returned state is normalized.
+// The returned probability is capped at 1 to account for roundoff.
+//
+// For very rare outcomes, roundoff can dominate the probability and distort
+// the relative weights within a projected subspace of dimension greater than one.
+// Computing the matrix square root can also treat tiny positive eigenvalues
+// as zero, causing Measure to return zero for an outcome with positive probability.
 func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatrix, error) {
 	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
 	sqrtm, err := m.Sqrt(0)
@@ -300,7 +306,7 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 		rho.Data[i] = complex(real(z)/tr, imag(z)/tr)
 	}
 
-	return p, &DensityMatrix{
+	return min(1, p), &DensityMatrix{
 		rho: rho,
 	}, nil
 }
