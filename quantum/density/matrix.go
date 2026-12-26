@@ -15,7 +15,7 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
-// ErrDimensionMismatch indicates that the input matrices have different dimensions.
+// ErrDimensionMismatch indicates that the inputs have different dimensions.
 var ErrDimensionMismatch = errors.New("dimension mismatch")
 
 // DensityMatrix represents a quantum state in the density matrix formalism.
@@ -25,23 +25,28 @@ type DensityMatrix struct {
 
 // New returns a density matrix constructed from a pure state represented by a qubit.
 func New(qb *qubit.Qubit) *DensityMatrix {
-	return NewMixed([]WeightedState{
-		{
-			Probability: 1.0,
-			Qubit:       qb,
-		},
-	})
+	return &DensityMatrix{
+		rho: qb.OuterProduct(qb),
+	}
 }
 
 // NewMixed returns a density matrix constructed from a set of states.
-func NewMixed(states []WeightedState) *DensityMatrix {
+// It returns ErrDimensionMismatch if the states have different dimensions.
+// An empty set returns a 0x0 matrix.
+func NewMixed(states []WeightedState) (*DensityMatrix, error) {
 	if len(states) == 0 {
 		return &DensityMatrix{
 			rho: matrix.New(),
-		}
+		}, nil
 	}
 
 	n := states[0].Qubit.Dim()
+	for _, s := range states[1:] {
+		if s.Qubit.Dim() != n {
+			return nil, ErrDimensionMismatch
+		}
+	}
+
 	rho := matrix.Zero(n, n)
 	for _, s := range Normalize(states) {
 		op := s.OuterProduct().Mul(complex(s.Probability, 0))
@@ -50,7 +55,7 @@ func NewMixed(states []WeightedState) *DensityMatrix {
 
 	return &DensityMatrix{
 		rho: rho,
-	}
+	}, nil
 }
 
 // At returns the value at (i, j).

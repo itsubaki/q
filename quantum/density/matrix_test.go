@@ -20,10 +20,13 @@ func Example_inf() {
 	const p = 0.001
 
 	rho := density.New(qubit.Zeros(2))
-	sigma := density.NewMixed([]density.WeightedState{
+	sigma, err := density.NewMixed([]density.WeightedState{
 		{Probability: p, Qubit: qubit.Zeros(2)},
 		{Probability: 1 - p, Qubit: qubit.Pluses(2)},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	d, err := rho.RelativeEntropy(sigma)
 	if err != nil {
@@ -101,10 +104,13 @@ func Example_nonCommutative() {
 }
 
 func Example_classical() {
-	rho := density.NewMixed([]density.WeightedState{
+	rho, err := density.NewMixed([]density.WeightedState{
 		{Probability: 0.5, Qubit: qubit.Zeros(3)},
 		{Probability: 0.5, Qubit: qubit.Ones(3)},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	for _, ob := range []*matrix.Matrix{
 		observable.Pauli("XXX"),
@@ -125,10 +131,13 @@ func Example_classical() {
 }
 
 func ExampleDensityMatrix_Expect() {
-	rho := density.NewMixed([]density.WeightedState{
+	rho, err := density.NewMixed([]density.WeightedState{
 		{Probability: 0.1, Qubit: qubit.Zero()},
 		{Probability: 0.9, Qubit: qubit.Plus()},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	fmt.Printf("X: %.2v\n", rho.Expect(observable.X()))
 	fmt.Printf("Y: %.2v\n", rho.Expect(observable.Y()))
@@ -203,10 +212,13 @@ func ExampleDensityMatrix_TensorProduct() {
 }
 
 func ExampleDensityMatrix_TraceOut() {
-	rho := density.NewMixed([]density.WeightedState{
+	rho, err := density.NewMixed([]density.WeightedState{
 		{Probability: 0.5, Qubit: qubit.From("00")},
 		{Probability: 0.5, Qubit: qubit.From("10")},
 	})
+	if err != nil {
+		panic(err)
+	}
 
 	s0 := rho.TraceOut(1)
 	s1 := rho.TraceOut(0)
@@ -423,35 +435,68 @@ func ExampleDensityMatrix_ApplyKraus() {
 func TestNewMixed(t *testing.T) {
 	cases := []struct {
 		s       []density.WeightedState
-		want    float64
+		want    *matrix.Matrix
 		wantErr error
 	}{
 		{
-			s:       []density.WeightedState{},
+			s:    []density.WeightedState{},
+			want: matrix.New(),
+		},
+		{
+			s: []density.WeightedState{
+				{Probability: 1, Qubit: qubit.Zero()},
+			},
+			want: observable.Projector(qubit.Zero()),
+		},
+		{
+			s: []density.WeightedState{
+				{Probability: 0.5, Qubit: qubit.Zero()},
+				{Probability: 0.5, Qubit: qubit.One()},
+			},
+			want: matrix.Identity(2).Mul(0.5),
+		},
+		{
+			s: []density.WeightedState{
+				{Probability: 0.5, Qubit: qubit.Zero()},
+				{Probability: 0.5, Qubit: qubit.Ones(2)},
+			},
 			wantErr: density.ErrDimensionMismatch,
 		},
 		{
 			s: []density.WeightedState{
-				{
-					Probability: 1,
-					Qubit:       qubit.Zero(),
-				},
+				{Probability: 0.5, Qubit: qubit.Ones(2)},
+				{Probability: 0.5, Qubit: qubit.Zero()},
 			},
-			want: 1,
+			wantErr: density.ErrDimensionMismatch,
 		},
 	}
 
 	for i, c := range cases {
-		p, _, err := density.NewMixed(c.s).Measure(observable.Projector(
-			qubit.Zero(),
-		))
+		got, err := density.NewMixed(c.s)
 		if !errors.Is(err, c.wantErr) {
-			t.Errorf("case %d: Measure after NewMixed: got %v, want %v", i, err, c.wantErr)
+			t.Errorf("case %d: NewMixed: got %v, want %v", i, err, c.wantErr)
 			continue
 		}
 
-		if !epsilon.IsCloseF64(p, c.want) {
-			t.Errorf("case %d: NewMixed got=%v, want=%v", i, p, c.want)
+		if err != nil {
+			if got != nil {
+				t.Errorf("case %d: NewMixed returned a non-nil matrix on error", i)
+			}
+			continue
+		}
+
+		rows, cols := got.Dim()
+		if rows != c.want.Rows || cols != c.want.Cols {
+			t.Errorf("case %d: got %dx%d, want %dx%d", i, rows, cols, c.want.Rows, c.want.Cols)
+			continue
+		}
+
+		for j, row := range got.Seq2() {
+			for k, z := range row {
+				if !epsilon.IsClose(z, c.want.At(j, k)) {
+					t.Errorf("case %d: got[%d,%d]=%v, want %v", i, j, k, z, c.want.At(j, k))
+				}
+			}
 		}
 	}
 }
@@ -490,7 +535,13 @@ func TestDensityMatrix_IsHermitian(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		got := density.NewMixed(c.s).IsHermitian()
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
+		got := rho.IsHermitian()
 		if got != c.want {
 			t.Errorf("case %d: IsHermitian got=%v, want=%v", i, got, c.want)
 		}
@@ -544,7 +595,13 @@ func TestDensityMatrix_Trace(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		got := density.NewMixed(c.s).Trace()
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
+		got := rho.Trace()
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("case %d: Trace got=%v, want=%v", i, got, c.want)
 		}
@@ -595,7 +652,12 @@ func TestDensityMatrix_Purity(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		rho := density.NewMixed(c.s)
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
 		if got := rho.Purity(); !epsilon.IsCloseF64(got, c.want.Purity) {
 			t.Errorf("case %d: Purity() = %v, want %v", i, got, c.want.Purity)
 		}
@@ -661,7 +723,12 @@ func TestDensityMatrix_Expect(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		rho := density.NewMixed(c.s)
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
 		if got := rho.Trace(); !epsilon.IsCloseF64(got, c.want.Trace) {
 			t.Errorf("case %d: Trace() = %v, want %v", i, got, c.want.Trace)
 		}
@@ -708,7 +775,13 @@ func TestDensityMatrix_Apply(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		got, _, err := density.NewMixed(c.s).
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
+		got, _, err := rho.
 			Apply(c.u).
 			Measure(observable.Projector(c.m))
 		if err != nil {
@@ -1032,8 +1105,14 @@ func TestDensityMatrix_TraceOut(t *testing.T) {
 	}
 
 	for i, c := range cases {
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
 		for _, s := range c.cs {
-			got := density.NewMixed(c.s).TraceOut(s.qb...)
+			got := rho.TraceOut(s.qb...)
 			if !equal(got, s.want) {
 				t.Errorf("case %d: TraceOut(%v) = %v, want %v", i, s.qb, got, s.want)
 			}
@@ -1617,6 +1696,14 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 		Squared  float64
 	}
 
+	smallBlock, err := density.NewMixed([]density.WeightedState{
+		{Probability: 1 - 0x1p-53, Qubit: qubit.Zeros(2)},
+		{Probability: 0x1p-53, Qubit: qubit.Zeros(2).H(0).CX(0, 1).X(1)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	cases := []struct {
 		name    string
 		rho     *density.DensityMatrix
@@ -1724,18 +1811,9 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			},
 		},
 		{
-			name: "small off-diagonal block contributes to fidelity",
-			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 1 - 0x1p-53,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0x1p-53,
-					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
-				},
-			}),
+			name:  "small off-diagonal block contributes to fidelity",
+			rho:   density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
+			sigma: smallBlock,
 			want: want{
 				Fidelity: math.Sqrt(0x1p-53),
 				Squared:  0x1p-53,
@@ -1956,7 +2034,13 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 	}
 
 	for i, c := range cases {
-		got, err := density.NewMixed(c.s).VonNeumannEntropy()
+		rho, err := density.NewMixed(c.s)
+		if err != nil {
+			t.Errorf("case %d: NewMixed: %v", i, err)
+			continue
+		}
+
+		got, err := rho.VonNeumannEntropy()
 		if err != nil {
 			t.Errorf("case %d: VonNeumannEntropy: %v", i, err)
 			continue
@@ -1969,6 +2053,54 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 }
 
 func TestDensityMatrix_RelativeEntropy(t *testing.T) {
+	diagonal, err := density.NewMixed([]density.WeightedState{
+		{Probability: 0.3, Qubit: qubit.Zero()},
+		{Probability: 0.7, Qubit: qubit.One()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	uniform, err := density.NewMixed([]density.WeightedState{
+		{Probability: 0.5, Qubit: qubit.Zero()},
+		{Probability: 0.5, Qubit: qubit.One()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	biased, err := density.NewMixed([]density.WeightedState{
+		{Probability: 0.75, Qubit: qubit.Zero()},
+		{Probability: 0.25, Qubit: qubit.One()},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	smallBlock, err := density.NewMixed([]density.WeightedState{
+		{Probability: 1 - 0x1p-53, Qubit: qubit.Zeros(2)},
+		{Probability: 0x1p-53, Qubit: qubit.Zeros(2).H(0).CX(0, 1).X(1)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	equalMixture, err := density.NewMixed([]density.WeightedState{
+		{Probability: 0.5, Qubit: qubit.Zeros(2)},
+		{Probability: 0.5, Qubit: qubit.Pluses(2)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	unequalMixture, err := density.NewMixed([]density.WeightedState{
+		{Probability: 0.02, Qubit: qubit.Zeros(2)},
+		{Probability: 0.98, Qubit: qubit.Pluses(2)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
 	cases := []struct {
 		name    string
 		rho     *density.DensityMatrix
@@ -1983,106 +2115,34 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  0,
 		},
 		{
-			name: "identical diagonal mixtures",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.3,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.7,
-					Qubit:       qubit.One(),
-				},
-			}),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.3,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.7,
-					Qubit:       qubit.One(),
-				},
-			}),
-			want: 0,
+			name:  "identical diagonal mixtures",
+			rho:   diagonal,
+			sigma: diagonal,
+			want:  0,
 		},
 		{
-			name: "zero and maximally mixed",
-			rho:  density.New(qubit.Zero()),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.One(),
-				},
-			}),
-			want: 1,
+			name:  "zero and maximally mixed",
+			rho:   density.New(qubit.Zero()),
+			sigma: uniform,
+			want:  1,
 		},
 		{
-			name: "plus and maximally mixed",
-			rho:  density.New(qubit.Plus()),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.One(),
-				},
-			}),
-			want: 1,
+			name:  "plus and maximally mixed",
+			rho:   density.New(qubit.Plus()),
+			sigma: uniform,
+			want:  1,
 		},
 		{
-			name: "uniform and biased mixtures",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.One(),
-				},
-			}),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.75,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.25,
-					Qubit:       qubit.One(),
-				},
-			}),
-			want: 0.5*math.Log2(0.5/0.75) + 0.5*math.Log2(0.5/0.25),
+			name:  "uniform and biased mixtures",
+			rho:   uniform,
+			sigma: biased,
+			want:  0.5*math.Log2(0.5/0.75) + 0.5*math.Log2(0.5/0.25),
 		},
 		{
-			name: "biased and uniform mixtures",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.75,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.25,
-					Qubit:       qubit.One(),
-				},
-			}),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.One(),
-				},
-			}),
-			want: 0.75*math.Log2(0.75/0.5) + 0.25*math.Log2(0.25/0.5),
+			name:  "biased and uniform mixtures",
+			rho:   biased,
+			sigma: uniform,
+			want:  0.75*math.Log2(0.75/0.5) + 0.25*math.Log2(0.25/0.5),
 		},
 		{
 			name:  "orthogonal pure states",
@@ -2091,17 +2151,8 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  math.Inf(1),
 		},
 		{
-			name: "mixed and pure states",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zero(),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.One(),
-				},
-			}),
+			name:  "mixed and pure states",
+			rho:   uniform,
 			sigma: density.New(qubit.Zero()),
 			want:  math.Inf(1),
 		},
@@ -2124,34 +2175,16 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  -math.Log2(1e-9),
 		},
 		{
-			name: "positive eigenvalue of a small off-diagonal block",
-			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 1 - 0x1p-53,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0x1p-53,
-					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
-				},
-			}),
-			want: -math.Log2(0x1p-53),
+			name:  "positive eigenvalue of a small off-diagonal block",
+			rho:   density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
+			sigma: smallBlock,
+			want:  -math.Log2(0x1p-53),
 		},
 		{
-			name: "null eigenvector of a small off-diagonal block",
-			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1).Z(0)),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 1 - 0x1p-53,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0x1p-53,
-					Qubit:       qubit.Zeros(2).H(0).CX(0, 1).X(1),
-				},
-			}),
-			want: math.Inf(1),
+			name:  "null eigenvector of a small off-diagonal block",
+			rho:   density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1).Z(0)),
+			sigma: smallBlock,
+			want:  math.Inf(1),
 		},
 		{
 			name:  "small weight outside support",
@@ -2178,33 +2211,15 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  1 + (1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9),
 		},
 		{
-			name: "equal mixture of nonorthogonal states",
-			rho:  density.New(qubit.Zeros(2)),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0.5,
-					Qubit:       qubit.Pluses(2),
-				},
-			}),
-			want: -0.75*math.Log2(0.75) - 0.25*math.Log2(0.25),
+			name:  "equal mixture of nonorthogonal states",
+			rho:   density.New(qubit.Zeros(2)),
+			sigma: equalMixture,
+			want:  -0.75*math.Log2(0.75) - 0.25*math.Log2(0.25),
 		},
 		{
-			name: "unequal mixture of nonorthogonal states",
-			rho:  density.New(qubit.Zeros(2)),
-			sigma: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 0.02,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0.98,
-					Qubit:       qubit.Pluses(2),
-				},
-			}),
+			name:  "unequal mixture of nonorthogonal states",
+			rho:   density.New(qubit.Zeros(2)),
+			sigma: unequalMixture,
 			// Diagonalize the restriction to |00> and (|01> + |10> + |11>)/sqrt(3).
 			want: 4.508214007356919,
 		},
@@ -2256,6 +2271,19 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		Probability float64
 		Trace       float64
 		State       *density.DensityMatrix
+	}
+
+	smallBlock, err := density.NewMixed([]density.WeightedState{
+		{Probability: 1 - 0x1p-53, Qubit: qubit.Zeros(2)},
+		{Probability: 0x1p-53, Qubit: qubit.Zeros(2).H(0).CX(0, 1).X(1)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	empty, err := density.NewMixed(nil)
+	if err != nil {
+		t.Fatal(err)
 	}
 
 	cases := []struct {
@@ -2377,19 +2405,7 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		},
 		{
 			name: "small off-diagonal block contributes to measurement probability",
-			rho: density.NewMixed([]density.WeightedState{
-				{
-					Probability: 1 - 0x1p-53,
-					Qubit:       qubit.Zeros(2),
-				},
-				{
-					Probability: 0x1p-53,
-					Qubit: qubit.Zeros(2).
-						H(0).
-						CX(0, 1).
-						X(1),
-				},
-			}),
+			rho:  smallBlock,
 			projector: observable.Projector(qubit.New(vector.New(
 				1e-4,
 				complex(math.Sqrt((1-1e-8)/2), 0),
@@ -2408,6 +2424,12 @@ func TestDensityMatrix_Measure(t *testing.T) {
 					0,
 				))),
 			},
+		},
+		{
+			name:      "empty density matrix",
+			rho:       empty,
+			projector: observable.Projector(qubit.Zero()),
+			wantErr:   density.ErrDimensionMismatch,
 		},
 		{
 			name:      "dimension mismatch (1 vs 2 qubits)",
