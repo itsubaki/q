@@ -2369,37 +2369,54 @@ func TestDensityMatrix_Measure(t *testing.T) {
 	}
 }
 
-func TestDensityMatrix_Measure_nonProjector(t *testing.T) {
-	rho := density.New(qubit.One())
-	operator := gate.I().Mul(0.5)
-
-	p, post, err := rho.Measure(operator)
-	if err != nil {
-		t.Fatalf("Measure returned error %v, want nil", err)
-	}
-
-	if p != 0.25 {
-		t.Errorf("Measure(0.5 I) probability=%v, want=0.25", p)
-	}
-
-	if !post.Equal(rho) {
-		t.Errorf("Measure(0.5 I) changed the input state")
-	}
-}
-
 func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
-	for _, angle := range []float64{0.3, 0.6, 1.2} {
-		rho := density.New(qubit.Zero().RY(angle, 0))
-		projector := observable.Projector(qubit.One().RY(angle, 0))
+	cases := []struct {
+		name      string
+		rank      int
+		rho       *density.DensityMatrix
+		projector *matrix.Matrix
+	}{
+		{
+			name:      "rank one at 0.3 radians",
+			rank:      1,
+			rho:       density.New(qubit.Zero().RY(0.3, 0)),
+			projector: observable.Projector(qubit.One().RY(0.3, 0)),
+		},
+		{
+			name:      "rank one at 0.6 radians",
+			rank:      1,
+			rho:       density.New(qubit.Zero().RY(0.6, 0)),
+			projector: observable.Projector(qubit.One().RY(0.6, 0)),
+		},
+		{
+			name:      "rank one at 1.2 radians",
+			rank:      1,
+			rho:       density.New(qubit.Zero().RY(1.2, 0)),
+			projector: observable.Projector(qubit.One().RY(1.2, 0)),
+		},
+		{
+			name: "rank two with cancellation in off-diagonal entries",
+			rank: 2,
+			rho: density.New(qubit.New(vector.New(
+				-0.8, 0, 0.6*complex(math.Cos(0.4), 0), 0.6*complex(math.Sin(0.4), 0),
+			))),
+			projector: observable.Projector(qubit.New(vector.New(
+				0.6, 0, 0.8*complex(math.Cos(0.4), 0), 0.8*complex(math.Sin(0.4), 0),
+			))).Add(observable.Projector(qubit.New(vector.New(
+				0, 0.8, -0.6*complex(math.Sin(0.4), 0), 0.6*complex(math.Cos(0.4), 0),
+			)))),
+		},
+	}
 
-		p, post, err := rho.Measure(projector)
+	for _, c := range cases {
+		p, post, err := c.rho.Measure(c.projector)
 		if err != nil {
-			t.Errorf("angle=%v: Measure returned error %v, want nil", angle, err)
+			t.Errorf("%s: Measure returned error %v, want nil", c.name, err)
 			continue
 		}
 
 		if p < 0 || !epsilon.IsCloseF64(p, 0, 1e-30, 0) {
-			t.Errorf("angle=%v: Measure probability=%v, want near zero", angle, p)
+			t.Errorf("%s: Measure probability=%v, want near zero", c.name, p)
 		}
 
 		// Floating-point cancellation may leave a small positive probability.
@@ -2407,21 +2424,23 @@ func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
 		if p > 0 {
 			wantTrace = 1
 
-			if got := post.Expect(projector); !epsilon.IsOneF64(got, 1e-14) {
-				t.Errorf("angle=%v: repeated measurement probability=%v, want=1", angle, got)
+			if got := post.Expect(c.projector); !epsilon.IsOneF64(got, 1e-14) {
+				t.Errorf("%s: repeated measurement probability=%v, want=1", c.name, got)
 			}
 
-			if got := post.Purity(); !epsilon.IsOneF64(got, 1e-14) {
-				t.Errorf("angle=%v: Measure purity=%v, want=1", angle, got)
+			// A state supported on a rank-r projector has purity in [1/r, 1].
+			minPurity := 1 / float64(c.rank)
+			if got := post.Purity(); !(minPurity-1e-14 <= got && got <= 1+1e-14) {
+				t.Errorf("%s: Measure purity=%v, want in [%v, 1]", c.name, got, minPurity)
 			}
 		}
 
 		if got := post.Trace(); !epsilon.IsCloseF64(got, wantTrace, 1e-14) {
-			t.Errorf("angle=%v: Measure probability=%v, trace=%v, want=%v", angle, p, got, wantTrace)
+			t.Errorf("%s: Measure probability=%v, trace=%v, want=%v", c.name, p, got, wantTrace)
 		}
 
 		if !post.IsHermitian(1e-14) {
-			t.Errorf("angle=%v: post-measurement state is not Hermitian", angle)
+			t.Errorf("%s: post-measurement state is not Hermitian", c.name)
 		}
 	}
 }

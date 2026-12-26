@@ -250,24 +250,23 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 	}
 }
 
-// Measure returns the probability and post-measurement density matrix.
+// Measure returns the probability and post-measurement density matrix
+// for the outcome represented by the orthogonal projector P.
+// The caller must ensure that P² = P and P† = P.
+//
 // A computed probability of zero returns a zero matrix. For any positive
 // probability, even one caused by roundoff, the returned state is normalized.
-func (m *DensityMatrix) Measure(observable *matrix.Matrix) (float64, *DensityMatrix, error) {
+func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatrix, error) {
 	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
 	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, nil, err
 	}
 
-	a := matrix.MatMul(observable, sqrtm.rho)
-
-	// For a projector P, P² = P. Reproject to remove components outside
-	// its range left by cancellation in P sqrt(rho).
-	rtol := 4 * float64(observable.Rows) * epsilon.MachineEpsilon
-	if observable.IsSquare() && observable.MatMul(observable).Equal(observable, 0, rtol) {
-		a = observable.MatMul(a)
-	}
+	// Reproject to remove components outside the range of P left by
+	// cancellation in P sqrt(rho). In exact arithmetic P² = P.
+	a := projector.MatMul(sqrtm.rho)
+	a = projector.MatMul(a)
 
 	// Scale before squaring so that subnormal probabilities do not
 	// destroy the relative weights of the post-measurement state.
