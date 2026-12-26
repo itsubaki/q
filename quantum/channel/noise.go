@@ -15,7 +15,6 @@ func Depolarizing(p float64, qb int) ChannelFunc {
 // Pauli returns a new quantum channel that applies a Pauli channel to the specified qubit.
 func Pauli(pX, pY, pZ float64, qb int) ChannelFunc {
 	return func(n int) *Channel {
-		// Roundoff can make the identity probability slightly negative.
 		pI := max(0, 1-(pX+pY+pZ))
 		e0 := gate.I().Mul(complex(math.Sqrt(pI), 0))
 		e1 := gate.X().Mul(complex(math.Sqrt(pX), 0))

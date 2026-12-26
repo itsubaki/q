@@ -420,7 +420,7 @@ func ExampleQ_C() {
 	q1 := qsim.Zero()
 
 	qsim.H(q0)
-	qsim.C(gate.X(), q0, q1) // qsim.CNOT(q0, q1)
+	qsim.C(gate.X(), q0, q1)
 
 	for _, s := range q.Trunc(qsim.State()) {
 		fmt.Println(s)
@@ -509,7 +509,7 @@ func ExampleQ_MC() {
 	b := qsim.Zero()
 
 	qsim.MC(
-		gate.Swap(2, 0, 1), // 4x4
+		gate.Swap(2, 0, 1),
 		[]q.Qubit{control},
 		[]q.Qubit{a, b},
 	)
@@ -1051,7 +1051,7 @@ func Example_gateTeleportation() {
 	a := qsim.Zero()
 
 	qsim.H(a)
-	qsim.T(a) // magic state
+	qsim.T(a)
 
 	qsim.CNOT(a, psi)
 	m0 := qsim.Measure(psi)

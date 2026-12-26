@@ -20,7 +20,6 @@ func Pow(a, r int) int {
 		return 0
 	}
 
-	// exponentiation by squaring
 	p := 1
 	for r > 0 {
 		if r&1 == 1 {
@@ -37,7 +36,6 @@ func Pow(a, r int) int {
 // BaseExp returns a and b such that a^b == N. If N is not a perfect power, it returns false.
 func BaseExp(N int) (int, int, bool) {
 	if N < 2 {
-		// 0^1 == 0, 1^1 == 1
 		return N, 1, true
 	}
 

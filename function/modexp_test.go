@@ -13,8 +13,8 @@ import (
 func ExampleCAdd() {
 	qsim := q.New()
 	control := qsim.One()
-	a := qsim.From("001") // a = 1
-	b := qsim.From("011") // b = 3
+	a := qsim.From("001")
+	b := qsim.From("011")
 	carry := qsim.Zero()
 
 	F.CAdd(qsim, control, a, b, carry)
@@ -29,8 +29,8 @@ func ExampleCAdd() {
 func ExampleInvCAdd() {
 	qsim := q.New()
 	control := qsim.One()
-	a := qsim.From("001") // a = 1
-	b := qsim.From("100") // b = 4
+	a := qsim.From("001")
+	b := qsim.From("100")
 	carry := qsim.Zero()
 
 	F.InvCAdd(qsim, control, a, b, carry)
@@ -45,7 +45,7 @@ func ExampleInvCAdd() {
 func ExampleCModAdd() {
 	qsim := q.New()
 	control := qsim.One()
-	target := qsim.From("0100") // 4, including a leading scratch bit
+	target := qsim.From("0100")
 
 	// workspace
 	work := qsim.Zeros(4)
@@ -64,8 +64,8 @@ func ExampleCModAdd() {
 func ExampleCModMulAdd() {
 	qsim := q.New()
 	control := qsim.One()
-	source := qsim.From("010")  // 2
-	target := qsim.From("0001") // 1
+	source := qsim.From("010")
+	target := qsim.From("0001")
 
 	// workspace
 	work := qsim.Zeros(4)
@@ -85,8 +85,8 @@ func ExampleCModMulAdd() {
 func ExampleInvCModMulAdd() {
 	qsim := q.New()
 	control := qsim.One()
-	source := qsim.From("010")  // 2
-	target := qsim.From("0000") // 0
+	source := qsim.From("010")
+	target := qsim.From("0000")
 
 	// workspace
 	work := qsim.Zeros(4)
@@ -106,7 +106,7 @@ func ExampleInvCModMulAdd() {
 func ExampleCModMul() {
 	qsim := q.New()
 	control := qsim.One()
-	target := qsim.From("100") // 4
+	target := qsim.From("100")
 	product := qsim.Zeros(4)
 
 	// workspace
@@ -131,7 +131,7 @@ func ExampleCModMul() {
 func ExampleCModExp2() {
 	qsim := q.New()
 	control := qsim.One()
-	target := qsim.From("010") // 2
+	target := qsim.From("010")
 
 	// workspace
 	product := qsim.Zeros(4)
@@ -160,7 +160,7 @@ func TestCAdd(t *testing.T) {
 		a       string
 		b       string
 		carry   string
-		want    []qubit.State // control, a, b, carry after controlled addition
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
@@ -264,8 +264,8 @@ func TestCAdd_superposition(t *testing.T) {
 			a:       "001",
 			b:       "011",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "011", "0"), // unchanged
-				qubit.NewState(1/math.Sqrt2, "1", "001", "100", "0"), // 1 + 3 = 4
+				qubit.NewState(1/math.Sqrt2, "0", "001", "011", "0"),
+				qubit.NewState(1/math.Sqrt2, "1", "001", "100", "0"),
 			},
 		},
 		{
@@ -294,8 +294,8 @@ func TestCAdd_superposition(t *testing.T) {
 			a:       "-",
 			b:       "1",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "1", "0", "1", "0"),  // 0 + 1 = 1
-				qubit.NewState(-1/math.Sqrt2, "1", "1", "0", "0"), // 1 + 1 = 0 (overflow)
+				qubit.NewState(1/math.Sqrt2, "1", "0", "1", "0"),
+				qubit.NewState(-1/math.Sqrt2, "1", "1", "0", "0"),
 			},
 		},
 	}
@@ -321,7 +321,7 @@ func TestInvCAdd(t *testing.T) {
 		a       string
 		b       string
 		carry   string
-		want    []qubit.State // control, a, b, carry after controlled subtraction
+		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
@@ -421,8 +421,8 @@ func TestInvCAdd_superposition(t *testing.T) {
 			name:    "control in superposition",
 			control: "+",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "100", "0"), // unchanged
-				qubit.NewState(1/math.Sqrt2, "1", "001", "011", "0"), // 4 - 1 = 3
+				qubit.NewState(1/math.Sqrt2, "0", "001", "100", "0"),
+				qubit.NewState(1/math.Sqrt2, "1", "001", "011", "0"),
 			},
 		},
 		{
@@ -625,7 +625,7 @@ func TestCModAdd_superposition(t *testing.T) {
 			target:  "0100",
 			want: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "0", "0100", "0000", "0", "0"),
-				qubit.NewState(1/math.Sqrt2, "1", "0010", "0000", "0", "0"), // (4 + 3) mod 5 = 2
+				qubit.NewState(1/math.Sqrt2, "1", "0010", "0000", "0", "0"),
 			},
 		},
 		{
@@ -640,10 +640,10 @@ func TestCModAdd_superposition(t *testing.T) {
 		{
 			name:    "reduced and unreduced branches",
 			control: "1",
-			target:  "00-0", // (|0> - |2>) / sqrt(2)
+			target:  "00-0",
 			want: []qubit.State{
-				qubit.NewState(-1/math.Sqrt2, "1", "0000", "0000", "0", "0"), // (2 + 3) mod 5 = 0
-				qubit.NewState(1/math.Sqrt2, "1", "0011", "0000", "0", "0"),  // (0 + 3) mod 5 = 3
+				qubit.NewState(-1/math.Sqrt2, "1", "0000", "0000", "0", "0"),
+				qubit.NewState(1/math.Sqrt2, "1", "0011", "0000", "0", "0"),
 			},
 		},
 		{
@@ -998,7 +998,7 @@ func TestCModExp2_superposition(t *testing.T) {
 		{
 			name:    "target in superposition with relative phase",
 			control: "1",
-			target:  "0-0", // (|0> - |2>) / sqrt(2)
+			target:  "0-0",
 			want: []qubit.State{
 				qubit.NewState(1/math.Sqrt2, "1", "000", "0000", "0000", "0", "0", "0"),
 				qubit.NewState(-1/math.Sqrt2, "1", "100", "0000", "0000", "0", "0", "0"),

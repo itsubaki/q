@@ -84,11 +84,11 @@ func Example_classical() {
 	})
 
 	for _, ob := range []*matrix.Matrix{
-		observable.Pauli("XXX"), // 0
-		observable.Pauli("ZZZ"), // 0
-		observable.Pauli("ZZI"), // 1
-		observable.Pauli("ZIZ"), // 1
-		observable.Pauli("IZZ"), // 1
+		observable.Pauli("XXX"),
+		observable.Pauli("ZZZ"),
+		observable.Pauli("ZZI"),
+		observable.Pauli("ZIZ"),
+		observable.Pauli("IZZ"),
 	} {
 		fmt.Println(rho.Expect(ob))
 	}
@@ -185,8 +185,8 @@ func ExampleDensityMatrix_TraceOut() {
 		{Probability: 0.5, Qubit: qubit.From("10")},
 	})
 
-	s0 := rho.TraceOut(1) // trace out qubit 1
-	s1 := rho.TraceOut(0) // trace out qubit 0
+	s0 := rho.TraceOut(1)
+	s1 := rho.TraceOut(0)
 
 	fmt.Printf("trace: %.2v, purity: %.2v\n", rho.Trace(), rho.Purity())
 	fmt.Printf("trace: %.2v, purity: %.2v\n", s0.Trace(), s0.Purity())

@@ -14,7 +14,6 @@ func ModInverse(a, N int) (int, bool) {
 		a += N
 	}
 
-	// Extended Euclidean algorithm, tracking the coefficient of a.
 	r, nextR, nextT := N, a, 1
 	var t int
 	for nextR != 0 {
@@ -45,7 +44,6 @@ func ModExp(a, r, N int) int {
 		return 0
 	}
 
-	// exponentiation by squaring
 	p := 1
 	for r > 0 {
 		if r&1 == 1 {

@@ -22,7 +22,6 @@ func New(v ...[]complex128) *matrix.Matrix {
 func U(theta, phi, lambda float64) *matrix.Matrix {
 	v := complex(theta/2, 0)
 	cos, sin := cmplx.Cos(v), cmplx.Sin(v)
-	// Adding the angles can lose the smaller angle or overflow.
 	e0 := cmplx.Exp(complex(0, phi))
 	e1 := cmplx.Exp(complex(0, lambda))
 	e2 := e0 * e1
@@ -42,7 +41,6 @@ func SU(theta, phi, lambda float64) *matrix.Matrix {
 // ABC returns alpha, A, B, C such that ABC = I, exp(i * alpha) * AXBXC = U(theta, phi, lambda).
 // The phase alpha is defined modulo 2*pi.
 func ABC(theta, phi, lambda float64) (float64, *matrix.Matrix, *matrix.Matrix, *matrix.Matrix) {
-	// Reduce large angles before adding or subtracting them. RZ has period 4*pi.
 	if math.Abs(phi) > 2*math.Pi {
 		phi = 2 * cmplx.Phase(cmplx.Exp(complex(0, phi/2)))
 	}
@@ -258,7 +256,6 @@ func MCS(n int, c []int, t int) *matrix.Matrix {
 
 // MCR returns a controlled-R gate.
 func MCR(theta float64, n int, c []int, t int) *matrix.Matrix {
-	// exp(i * theta)
 	e := cmplx.Exp(complex(0, theta))
 
 	var mask int
@@ -285,7 +282,6 @@ func MC(u *matrix.Matrix, n int, control, target []int) *matrix.Matrix {
 		cmask |= 1 << (n - 1 - c)
 	}
 
-	// Build the basis offsets from the least significant target to the most significant.
 	var tmask int
 	offsets := make([]int, 1<<len(target))
 	for j := range target {

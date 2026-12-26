@@ -118,8 +118,6 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix) (float64, error) {
 // Fidelity returns the fidelity between two density matrices.
 // The fidelity is defined as F(rho, sigma) = tr(sqrt(sqrt(rho) * sigma * sqrt(rho))).
 func (m *DensityMatrix) Fidelity(sigma *DensityMatrix) (float64, error) {
-	// The eigenvalues of [0 A; A† 0] are the singular values of A in
-	// positive and negative pairs. This avoids squaring small singular values.
 	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, err
@@ -166,7 +164,6 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix) (float64, error) {
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
-	// Diagonalize even small off-diagonal components before taking logarithms.
 	_, d, err := spectrum(m.rho, 0)
 	if err != nil {
 		return 0, err
@@ -190,13 +187,11 @@ func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
 // zero, where n is the matrix dimension. This heuristic can miss tiny
 // weights or report +Inf for nearly singular states due to roundoff.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
-	// Diagonalize even small off-diagonal components before computing log(sigma).
 	v, d, err := spectrum(sigma.rho, 0)
 	if err != nil {
 		return 0, err
 	}
 
-	// Allow a factor of two for eigenvector roundoff, then square for probability.
 	eps := 2 * float64(d.Rows) * epsilon.MachineEpsilon
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
@@ -263,25 +258,19 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 // Computing the matrix square root can also treat tiny positive eigenvalues
 // as zero, causing Measure to return zero for an outcome with positive probability.
 func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatrix, error) {
-	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
 	sqrtm, err := m.Sqrt(0)
 	if err != nil {
 		return 0, nil, err
 	}
 
-	// Reproject to remove components outside the range of P left by
-	// cancellation in P sqrt(rho). In exact arithmetic P² = P.
 	a := projector.MatMul(sqrtm.rho)
 	a = projector.MatMul(a)
 
-	// Scale before squaring so that subnormal probabilities do not
-	// destroy the relative weights of the post-measurement state.
 	var scale float64
 	for _, z := range a.Data {
 		scale = max(scale, math.Abs(real(z)), math.Abs(imag(z)))
 	}
 
-	// All projected amplitudes are zero, so there is nothing to normalize.
 	if scale == 0 {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
@@ -295,7 +284,6 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 	rho := matrix.MatMul(a, a.Dagger())
 	tr := real(rho.Trace())
 	p := tr * scale * scale
-	// Restoring the original scale can underflow the probability to zero.
 	if p == 0 {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
@@ -318,7 +306,6 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	n := m.NumQubits()
 
-	// mask for the qubits to be traced out
 	var mask int
 	for _, q := range qb {
 		mask |= 1 << (n - 1 - q)
@@ -483,7 +470,6 @@ func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...
 
 // sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
 func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, error) {
-	// A root of size atol corresponds to an eigenvalue of size atol².
 	atol, rtol := epsilon.Tol(tol...)
 	v, d, err := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
 	if err != nil {
