@@ -234,6 +234,50 @@ func TestCAdd(t *testing.T) {
 			carry:   "0",
 			want:    []qubit.State{qubit.NewState(1, "10")},
 		},
+		{
+			name:    "control in superposition",
+			control: "+",
+			a:       "001",
+			b:       "011",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00010110"),
+				qubit.NewState(1/math.Sqrt2, "10011000"),
+			},
+		},
+		{
+			name:    "control relative phase is preserved",
+			control: "-",
+			a:       "001",
+			b:       "011",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00010110"),
+				qubit.NewState(-1/math.Sqrt2, "10011000"),
+			},
+		},
+		{
+			name:    "control zero preserves input superposition",
+			control: "0",
+			a:       "-",
+			b:       "1",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "0010"),
+				qubit.NewState(-1/math.Sqrt2, "0110"),
+			},
+		},
+		{
+			name:    "control one adds input superposition",
+			control: "1",
+			a:       "-",
+			b:       "1",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "1010"),
+				qubit.NewState(-1/math.Sqrt2, "1100"),
+			},
+		},
 	}
 
 	for _, c := range cases {
@@ -245,70 +289,6 @@ func TestCAdd(t *testing.T) {
 
 		F.CAdd(qsim, control[0], a, b, carry[0])
 		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestCAdd_superposition(t *testing.T) {
-	cases := []struct {
-		name    string
-		control string
-		a       string
-		b       string
-		want    []qubit.State
-	}{
-		{
-			name:    "control in superposition",
-			control: "+",
-			a:       "001",
-			b:       "011",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "011", "0"),
-				qubit.NewState(1/math.Sqrt2, "1", "001", "100", "0"),
-			},
-		},
-		{
-			name:    "control relative phase is preserved",
-			control: "-",
-			a:       "001",
-			b:       "011",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "011", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "001", "100", "0"),
-			},
-		},
-		{
-			name:    "control zero preserves input superposition",
-			control: "0",
-			a:       "-",
-			b:       "1",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "0", "1", "0"),
-				qubit.NewState(-1/math.Sqrt2, "0", "1", "1", "0"),
-			},
-		},
-		{
-			name:    "control one adds input superposition",
-			control: "1",
-			a:       "-",
-			b:       "1",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "1", "0", "1", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "1", "0", "0"),
-			},
-		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		control := qsim.From(c.control)
-		a := qsim.From(c.a)
-		b := qsim.From(c.b)
-		carry := qsim.Zero()
-
-		F.CAdd(qsim, control[0], a, b, carry)
-		if got := q.Trunc(qsim.State(control[0], a, b, carry)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -395,6 +375,28 @@ func TestInvCAdd(t *testing.T) {
 			carry:   "0",
 			want:    []qubit.State{qubit.NewState(1, "10")},
 		},
+		{
+			name:    "control in superposition",
+			control: "+",
+			a:       "001",
+			b:       "100",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00011000"),
+				qubit.NewState(1/math.Sqrt2, "10010110"),
+			},
+		},
+		{
+			name:    "relative phase is preserved",
+			control: "-",
+			a:       "001",
+			b:       "100",
+			carry:   "0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00011000"),
+				qubit.NewState(-1/math.Sqrt2, "10010110"),
+			},
+		},
 	}
 
 	for _, c := range cases {
@@ -406,44 +408,6 @@ func TestInvCAdd(t *testing.T) {
 
 		F.InvCAdd(qsim, control[0], a, b, carry[0])
 		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestInvCAdd_superposition(t *testing.T) {
-	cases := []struct {
-		name    string
-		control string
-		want    []qubit.State
-	}{
-		{
-			name:    "control in superposition",
-			control: "+",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "100", "0"),
-				qubit.NewState(1/math.Sqrt2, "1", "001", "011", "0"),
-			},
-		},
-		{
-			name:    "relative phase is preserved",
-			control: "-",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "001", "100", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "001", "011", "0"),
-			},
-		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		control := qsim.From(c.control)
-		a := qsim.From("001")
-		b := qsim.From("100")
-		carry := qsim.Zero()
-
-		F.InvCAdd(qsim, control[0], a, b, carry)
-		if got := q.Trunc(qsim.State(control[0], a, b, carry)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -592,6 +556,50 @@ func TestCModAdd(t *testing.T) {
 			target:  "001",
 			want:    []qubit.State{qubit.NewState(1, "100000000")},
 		},
+		{
+			name:    "control in superposition",
+			a:       3,
+			N:       5,
+			control: "+",
+			target:  "0100",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00100000000"),
+				qubit.NewState(1/math.Sqrt2, "10010000000"),
+			},
+		},
+		{
+			name:    "control relative phase is preserved",
+			a:       3,
+			N:       5,
+			control: "-",
+			target:  "0100",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00100000000"),
+				qubit.NewState(-1/math.Sqrt2, "10010000000"),
+			},
+		},
+		{
+			name:    "reduced and unreduced branches",
+			a:       3,
+			N:       5,
+			control: "1",
+			target:  "00-0",
+			want: []qubit.State{
+				qubit.NewState(-1/math.Sqrt2, "10000000000"),
+				qubit.NewState(1/math.Sqrt2, "10011000000"),
+			},
+		},
+		{
+			name:    "control zero preserves target superposition",
+			a:       3,
+			N:       5,
+			control: "0",
+			target:  "00-0",
+			want: []qubit.State{
+				qubit.NewState(1/math.Sqrt2, "00000000000"),
+				qubit.NewState(-1/math.Sqrt2, "00010000000"),
+			},
+		},
 	}
 
 	for _, c := range cases {
@@ -605,70 +613,7 @@ func TestCModAdd(t *testing.T) {
 		underflow := qsim.Zero()
 
 		F.CModAdd(qsim, c.a, c.N, control[0], target, work, carry, underflow)
-
 		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestCModAdd_superposition(t *testing.T) {
-	cases := []struct {
-		name    string
-		control string
-		target  string
-		want    []qubit.State
-	}{
-		{
-			name:    "control in superposition",
-			control: "+",
-			target:  "0100",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "0100", "0000", "0", "0"),
-				qubit.NewState(1/math.Sqrt2, "1", "0010", "0000", "0", "0"),
-			},
-		},
-		{
-			name:    "control relative phase is preserved",
-			control: "-",
-			target:  "0100",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "0100", "0000", "0", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "0010", "0000", "0", "0"),
-			},
-		},
-		{
-			name:    "reduced and unreduced branches",
-			control: "1",
-			target:  "00-0",
-			want: []qubit.State{
-				qubit.NewState(-1/math.Sqrt2, "1", "0000", "0000", "0", "0"),
-				qubit.NewState(1/math.Sqrt2, "1", "0011", "0000", "0", "0"),
-			},
-		},
-		{
-			name:    "control zero preserves target superposition",
-			control: "0",
-			target:  "00-0",
-			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "0000", "0000", "0", "0"),
-				qubit.NewState(-1/math.Sqrt2, "0", "0010", "0000", "0", "0"),
-			},
-		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		control := qsim.From(c.control)
-		target := qsim.From(c.target)
-
-		// workspace
-		work := qsim.Zeros(4)
-		carry := qsim.Zero()
-		underflow := qsim.Zero()
-
-		F.CModAdd(qsim, 3, 5, control[0], target, work, carry, underflow)
-		if got := q.Trunc(qsim.State(control[0], target, work, carry, underflow)); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -828,7 +773,6 @@ func TestInvCModMulAdd_roundTrip(t *testing.T) {
 
 		F.CModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
 		F.InvCModMulAdd(qsim, 2, 5, control[0], source, target, work, carry, underflow, mulControl)
-
 		if got := q.Trunc(qsim.State()); !qubit.Equal(got, q.Trunc(c.want)) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
@@ -922,86 +866,62 @@ func TestCModExp2(t *testing.T) {
 		name    string
 		j       int
 		control string
+		target  string
 		want    []qubit.State
 	}{
 		{
 			name:    "control zero",
 			j:       0,
 			control: "0",
+			target:  "010",
 			want:    []qubit.State{qubit.NewState(1, "001000000000000")},
 		},
 		{
 			name:    "first power",
 			j:       0,
 			control: "1",
+			target:  "010",
 			want:    []qubit.State{qubit.NewState(1, "110000000000000")},
 		},
 		{
 			name:    "squared power",
 			j:       1,
 			control: "1",
+			target:  "010",
 			want:    []qubit.State{qubit.NewState(1, "101100000000000")},
 		},
 		{
 			name:    "identity power",
 			j:       2,
 			control: "1",
+			target:  "010",
 			want:    []qubit.State{qubit.NewState(1, "101000000000000")},
 		},
 		{
 			name:    "larger exponent",
 			j:       6,
 			control: "1",
+			target:  "010",
 			want:    []qubit.State{qubit.NewState(1, "101000000000000")},
 		},
-	}
-
-	for _, c := range cases {
-		qsim := q.New()
-		control := qsim.From(c.control)
-		target := qsim.From("010")
-
-		// workspace
-		product := qsim.Zeros(4)
-		work := qsim.Zeros(4)
-		carry := qsim.Zero()
-		underflow := qsim.Zero()
-		mulControl := qsim.Zero()
-
-		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
-			t.Errorf("%s: error: %v", c.name, err)
-			continue
-		}
-
-		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
-			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
-		}
-	}
-}
-
-func TestCModExp2_superposition(t *testing.T) {
-	cases := []struct {
-		name    string
-		control string
-		target  string
-		want    []qubit.State
-	}{
 		{
 			name:    "control in superposition with relative phase",
+			j:       0,
 			control: "-",
 			target:  "010",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "0", "010", "0000", "0000", "0", "0", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "100", "0000", "0000", "0", "0", "0"),
+				qubit.NewState(1/math.Sqrt2, "001000000000000"),
+				qubit.NewState(-1/math.Sqrt2, "110000000000000"),
 			},
 		},
 		{
 			name:    "target in superposition with relative phase",
+			j:       0,
 			control: "1",
 			target:  "0-0",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "1", "000", "0000", "0000", "0", "0", "0"),
-				qubit.NewState(-1/math.Sqrt2, "1", "100", "0000", "0000", "0", "0", "0"),
+				qubit.NewState(1/math.Sqrt2, "100000000000000"),
+				qubit.NewState(-1/math.Sqrt2, "110000000000000"),
 			},
 		},
 	}
@@ -1018,12 +938,12 @@ func TestCModExp2_superposition(t *testing.T) {
 		underflow := qsim.Zero()
 		mulControl := qsim.Zero()
 
-		if err := F.CModExp2(qsim, 2, 0, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
+		if err := F.CModExp2(qsim, 2, c.j, 5, control[0], target, product, work, carry, underflow, mulControl); err != nil {
 			t.Errorf("%s: error: %v", c.name, err)
 			continue
 		}
 
-		if got := q.Trunc(qsim.State(control[0], target, product, work, carry, underflow, mulControl)); !qubit.Equal(got, q.Trunc(c.want)) {
+		if got := q.Trunc(qsim.State()); !qubit.Equal(got, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}

@@ -5,6 +5,7 @@ import (
 	"math"
 	"testing"
 
+	"github.com/itsubaki/q/math/vector"
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
@@ -68,6 +69,7 @@ func TestEqual(t *testing.T) {
 	cases := []struct {
 		s    []qubit.State
 		v    []qubit.State
+		tol  []float64
 		want bool
 	}{
 		{
@@ -99,26 +101,25 @@ func TestEqual(t *testing.T) {
 			},
 			want: false,
 		},
+		{
+			s:    []qubit.State{qubit.NewState(0, "0")},
+			v:    []qubit.State{qubit.NewState(1e-4, "0")},
+			tol:  []float64{1e-3, 0},
+			want: true,
+		},
+		{
+			s:    []qubit.State{qubit.NewState(0, "0")},
+			v:    []qubit.State{qubit.NewState(1e-4, "0")},
+			tol:  []float64{0, 1e-3},
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
-		got := qubit.Equal(c.s, c.v)
+		got := qubit.Equal(c.s, c.v, c.tol...)
 		if got != c.want {
-			t.Errorf("qubit.Equal(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
+			t.Errorf("qubit.Equal(%v, %v, %v) = %v, want %v", c.s, c.v, c.tol, got, c.want)
 		}
-	}
-}
-
-func TestEqualTolerance(t *testing.T) {
-	a := []qubit.State{qubit.NewState(0, "0")}
-	b := []qubit.State{qubit.NewState(1e-4, "0")}
-
-	if !qubit.Equal(a, b, 1e-3, 0) {
-		t.Error("expected equality within absolute tolerance")
-	}
-
-	if qubit.Equal(a, b, 0, 1e-3) {
-		t.Error("relative tolerance alone should not match zero")
 	}
 }
 
@@ -126,6 +127,7 @@ func TestEquivalent(t *testing.T) {
 	cases := []struct {
 		s    []qubit.State
 		v    []qubit.State
+		tol  []float64
 		want bool
 	}{
 		{
@@ -166,32 +168,38 @@ func TestEquivalent(t *testing.T) {
 			v:    qubit.Minus().State(),
 			want: false,
 		},
+		{
+			s:    qubit.New(vector.New(1.000002, 1, 1, 1)).State(),
+			v:    qubit.New(vector.New(1, 1.000001+8e-6i, 1-8e-6i, 1)).State(),
+			want: true,
+		},
+		{
+			s: qubit.Zero().State(),
+			v: []qubit.State{
+				qubit.NewState(complex(0, math.Sqrt(1-1e-6)), "0"),
+				qubit.NewState(1e-3, "1"),
+			},
+			want: false,
+		},
+		{
+			s: qubit.Zero().State(),
+			v: []qubit.State{
+				qubit.NewState(complex(0, math.Sqrt(1-1e-6)), "0"),
+				qubit.NewState(1e-3, "1"),
+			},
+			tol:  []float64{1e-3, 0},
+			want: true,
+		},
 	}
 
 	for _, c := range cases {
-		got := qubit.Equivalent(c.s, c.v)
+		got := qubit.Equivalent(c.s, c.v, c.tol...)
 		if got != c.want {
-			t.Errorf("qubit.Equivalent(%v, %v) = %v, want %v", c.s, c.v, got, c.want)
+			t.Errorf("qubit.Equivalent(%v, %v, %v) = %v, want %v", c.s, c.v, c.tol, got, c.want)
 		}
-	}
-}
 
-func TestEquivalentTolerance(t *testing.T) {
-	s := []qubit.State{
-		qubit.NewState(1, "0"),
-		qubit.NewState(0, "1"),
-	}
-
-	v := []qubit.State{
-		qubit.NewState(complex(0, math.Sqrt(1-1e-6)), "0"),
-		qubit.NewState(1e-3, "1"),
-	}
-
-	if qubit.Equivalent(s, v) {
-		t.Error("unexpected equivalence at default tolerance")
-	}
-
-	if !qubit.Equivalent(s, v, 1e-3, 0) {
-		t.Error("expected equivalence within absolute tolerance")
+		if got := qubit.Equivalent(c.v, c.s, c.tol...); got != c.want {
+			t.Errorf("qubit.Equivalent(%v, %v, %v) = %v, want %v", c.v, c.s, c.tol, got, c.want)
+		}
 	}
 }

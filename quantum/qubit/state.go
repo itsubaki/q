@@ -108,7 +108,8 @@ func equivalent[T any](a, b []T, amp func(T) complex128, tol ...float64) bool {
 	var idx int
 	var largest float64
 	for i, v := range a {
-		if mag := cmplx.Abs(amp(v)); mag > largest {
+		mag := cmplx.Abs(amp(v)) * cmplx.Abs(amp(b[i]))
+		if mag > largest {
 			idx, largest = i, mag
 		}
 	}

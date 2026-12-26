@@ -1051,42 +1051,73 @@ func TestQubit_NumQubits(t *testing.T) {
 }
 
 func TestQubit_Equivalent(t *testing.T) {
-	a := qubit.New(vector.New(0, 1, 2i, 0))
-	b := qubit.New(vector.New(0, 3+4i, -8+6i, 0))
-	if !a.Equivalent(b) || !b.Equivalent(a) {
-		t.Error("global phase should not affect equivalence")
+	cases := []struct {
+		name string
+		a, b *qubit.Qubit
+		tol  []float64
+		want bool
+	}{
+		{
+			name: "global phase",
+			a:    qubit.New(vector.New(0, 1, 2i, 0)),
+			b:    qubit.New(vector.New(0, 3+4i, -8+6i, 0)),
+			want: true,
+		},
+		{
+			name: "relative phase",
+			a:    qubit.Plus(),
+			b:    qubit.Minus(),
+			want: false,
+		},
+		{
+			name: "different dimensions",
+			a:    qubit.One(),
+			b:    qubit.Ones(2),
+			want: false,
+		},
+		{
+			name: "exact sign change",
+			a:    qubit.One().Z(0),
+			b:    qubit.One(),
+			tol:  []float64{0},
+			want: true,
+		},
+		{
+			name: "different peak amplitudes near the tolerance boundary",
+			a:    qubit.New(vector.New(1, 1, 1, 1)),
+			b:    qubit.New(vector.New(1, 1.000001+8e-6i, 1-8e-6i, 1)),
+			want: false,
+		},
+		{
+			name: "outside default tolerance",
+			a:    qubit.New(vector.New(1i, 1e-3)),
+			b:    qubit.Zero(),
+			want: false,
+		},
+		{
+			name: "within absolute tolerance",
+			a:    qubit.New(vector.New(1i, 1e-3)),
+			b:    qubit.Zero(),
+			tol:  []float64{1e-3, 0},
+			want: true,
+		},
 	}
 
-	if a.Equal(b) {
-		t.Error("Equal should distinguish global phase")
-	}
+	for _, c := range cases {
+		if got := c.a.Equivalent(c.b, c.tol...); got != c.want {
+			t.Errorf("%s: a.Equivalent(b) = %v, want %v", c.name, got, c.want)
+		}
 
-	if qubit.Plus().Equivalent(qubit.Minus()) {
-		t.Error("relative phase should affect equivalence")
-	}
-
-	if qubit.One().Equivalent(qubit.Ones(2)) {
-		t.Error("states of different dimensions should not be equivalent")
-	}
-
-	if !qubit.One().Z(0).Equivalent(qubit.One(), 0) {
-		t.Error("an exact sign change should pass with zero tolerance")
-	}
-}
-
-func TestQubit_EquivalentTolerance(t *testing.T) {
-	qb := qubit.New(vector.New(1i, 1e-3))
-	if qb.Equivalent(qubit.Zero()) || qb.IsZero() {
-		t.Error("unexpected equivalence at default tolerance")
-	}
-	if !qb.Equivalent(qubit.Zero(), 1e-3, 0) || !qb.IsZero(1e-3, 0) {
-		t.Error("expected equivalence within absolute tolerance")
+		if got := c.b.Equivalent(c.a, c.tol...); got != c.want {
+			t.Errorf("%s: b.Equivalent(a) = %v, want %v", c.name, got, c.want)
+		}
 	}
 }
 
 func TestQubit_IsZero(t *testing.T) {
 	cases := []struct {
 		in   *qubit.Qubit
+		tol  []float64
 		want bool
 	}{
 		{
@@ -1109,11 +1140,20 @@ func TestQubit_IsZero(t *testing.T) {
 			in:   qubit.One(),
 			want: false,
 		},
+		{
+			in:   qubit.New(vector.New(1i, 1e-3)),
+			want: false,
+		},
+		{
+			in:   qubit.New(vector.New(1i, 1e-3)),
+			tol:  []float64{1e-3, 0},
+			want: true,
+		},
 	}
 
 	for _, c := range cases {
-		if got := c.in.IsZero(); got != c.want {
-			t.Errorf("%v.IsZero() = %v, want %v", c.in, got, c.want)
+		if got := c.in.IsZero(c.tol...); got != c.want {
+			t.Errorf("%v.IsZero(%v) = %v, want %v", c.in, c.tol, got, c.want)
 		}
 	}
 }
@@ -1566,34 +1606,50 @@ func TestQubit_String(t *testing.T) {
 
 func TestTensorProduct(t *testing.T) {
 	cases := []struct {
-		in   *qubit.Qubit
+		in   []*qubit.Qubit
 		want *qubit.Qubit
 	}{
 		{
-			in:   qubit.One(),
+			in:   []*qubit.Qubit{},
+			want: qubit.Zeros(0),
+		},
+		{
+			in: []*qubit.Qubit{
+				qubit.One(),
+				qubit.One(),
+				qubit.One(),
+			},
 			want: qubit.Ones(3),
 		},
 		{
-			in:   qubit.Plus(),
+			in: []*qubit.Qubit{
+				qubit.Plus(),
+				qubit.Plus(),
+				qubit.Plus(),
+			},
 			want: qubit.Pluses(3),
 		},
 	}
 
 	for _, c := range cases {
-		qb := c.in.Clone()
-		if got := qubit.TensorProduct(c.in, c.in, c.in); !got.Equal(c.want) {
-			t.Errorf("got=%v, want=%v", got, c.want)
+		before := make([]*qubit.Qubit, len(c.in))
+		for i, qb := range c.in {
+			before[i] = qb.Clone()
 		}
 
-		if !c.in.Equal(qb) {
-			t.Errorf("input changed from %v to %v", qb, c.in)
+		got := qubit.TensorProduct(c.in...)
+		if !got.Equal(c.want) {
+			t.Errorf("qubit.TensorProduct(%v) = %v, want %v", before, got, c.want)
 		}
-	}
-}
 
-func TestTensorProduct_empty(t *testing.T) {
-	want := qubit.Zeros(0)
-	if got := qubit.TensorProduct(); got.NumQubits() != 0 || !got.Equal(want) {
-		t.Errorf("qubit.TensorProduct() = %v, want %v", got, want)
+		if got.NumQubits() != c.want.NumQubits() {
+			t.Errorf("qubit.TensorProduct(%v).NumQubits() = %d, want %d", before, got.NumQubits(), c.want.NumQubits())
+		}
+
+		for i, qb := range c.in {
+			if !qb.Equal(before[i]) {
+				t.Errorf("qubit.TensorProduct changed input %d from %v to %v", i, before[i], qb)
+			}
+		}
 	}
 }
