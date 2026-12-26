@@ -1065,7 +1065,7 @@ func Example_gateTeleportation() {
 		qs.T(qb)
 		s1 := q.Trunc(qs.State(qb))
 
-		fmt.Println(qubit.EqualUpToGlobalPhase(s0, s1))
+		fmt.Println(qubit.Equivalent(s0, s1))
 	}
 
 	// Output:
