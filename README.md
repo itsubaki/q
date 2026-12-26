@@ -26,7 +26,7 @@ q1 := qsim.Zero()
 qsim.H(q0)
 qsim.CNOT(q0, q1)
 
-for _, s := range qsim.State() {
+for _, s := range q.Trunc(qsim.State()) {
 	fmt.Println(s)
 }
 
@@ -37,7 +37,7 @@ m0 := qsim.Measure(q0)
 m1 := qsim.Measure(q1)
 fmt.Println(m0.Equal(m1)) // true
 
-for _, s := range qsim.State() {
+for _, s := range q.Trunc(qsim.State()) {
 	fmt.Println(s)
 }
 
@@ -58,7 +58,7 @@ q1 := qsim.Zero()
 
 // |psi> is normalized.
 // |psi> = a|0> + b|1>, where |a|^2 = 0.2 and |b|^2 = 0.8
-for _, s := range qsim.State(psi) {
+for _, s := range q.Trunc(qsim.State(psi)) {
 	fmt.Println(s)
 }
 
@@ -79,7 +79,7 @@ qsim.CondX(mx.IsOne(), q1)
 qsim.CondZ(mz.IsOne(), q1)
 
 // Bob obtains the |psi> state in q1
-for _, s := range qsim.State(q1) {
+for _, s := range q.Trunc(qsim.State(q1)) {
 	fmt.Println(s)
 }
 
@@ -217,7 +217,7 @@ q1 := qsim.Zero()
 qsim.G(h, q0)
 qsim.C(x, q0, q1)
 
-for _, s := range qsim.State() {
+for _, s := range q.Trunc(qsim.State(), 1e-12) {
 	fmt.Println(s)
 }
 

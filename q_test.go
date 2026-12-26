@@ -252,7 +252,7 @@ func ExampleQ_U() {
 	qb := qsim.Zero()
 
 	qsim.U(math.Pi, 0, math.Pi, qb)
-	for _, s := range q.Trunc(qsim.State()) {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -439,7 +439,7 @@ func ExampleQ_CU() {
 	qsim.H(q0)
 	qsim.CU(math.Pi, 0, math.Pi, q0, q1)
 
-	for _, s := range q.Trunc(qsim.State()) {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -763,6 +763,21 @@ func ExampleTop_all() {
 	// [111] ( 0.3536 0.0000i): 0.1250
 }
 
+func ExampleTrunc() {
+	qsim := q.New()
+	qsim.Zero()
+
+	states := qsim.State()
+	fmt.Println(len(states))
+	for _, s := range q.Trunc(states) {
+		fmt.Println(s)
+	}
+
+	// Output:
+	// 2
+	// [0] ( 1.0000 0.0000i): 1.0000
+}
+
 func Example_bell() {
 	qsim := q.New()
 	q0 := qsim.Zero()
@@ -1068,7 +1083,7 @@ func Example_any() {
 	qsim.G(h, q0)
 	qsim.C(x, q0, q1)
 
-	for _, s := range q.Trunc(qsim.State()) {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 
@@ -1117,6 +1132,59 @@ func TestTop(t *testing.T) {
 
 		if !qubit.Equal(c.in, before) {
 			t.Errorf("%s: input changed from %v to %v", c.name, before, c.in)
+		}
+	}
+}
+
+func TestTrunc(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []qubit.State
+		p    []float64
+		want []qubit.State
+	}{
+		{
+			name: "default keeps positive probabilities below machine epsilon",
+			in: []qubit.State{
+				qubit.NewState(0, "00"),
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+			want: []qubit.State{
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+		},
+		{
+			name: "explicit threshold excludes equal probabilities",
+			in: []qubit.State{
+				qubit.NewState(0.5i, "00"),
+				qubit.NewState(0.4, "01"),
+				qubit.NewState(0.75, "10"),
+			},
+			p: []float64{0.25},
+			want: []qubit.State{
+				qubit.NewState(0.75, "10"),
+			},
+		},
+		{
+			name: "explicit zero matches the default",
+			in: []qubit.State{
+				qubit.NewState(0, "00"),
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+			p: []float64{0},
+			want: []qubit.State{
+				qubit.NewState(0x1p-27, "01"),
+				qubit.NewState(0x1p-26, "10"),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		if got := q.Trunc(c.in, c.p...); !qubit.Equal(got, c.want, 0, 0) {
+			t.Errorf("%s: Trunc(%#v, %v)=%#v, want=%#v", c.name, c.in, c.p, got, c.want)
 		}
 	}
 }

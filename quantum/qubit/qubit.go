@@ -707,9 +707,8 @@ func (q *Qubit) String() string {
 	return q.state.String()
 }
 
-// State returns the state of the qubit at the given index.
-// If no index is provided, it returns the state vector of all qubits.
-// It omits amplitudes whose magnitude is close to zero.
+// State returns all basis states in index order, including zero amplitudes.
+// Each index group selects bits for a label. By default, the label includes all qubits.
 func (q *Qubit) State(idx ...[]int) []State {
 	n := q.NumQubits()
 	if len(idx) < 1 {

@@ -3,6 +3,8 @@ package qubit_test
 import (
 	"fmt"
 	"math"
+	"math/cmplx"
+	"slices"
 	"testing"
 
 	"github.com/itsubaki/q/math/epsilon"
@@ -924,6 +926,79 @@ func ExampleQubit_Rand() {
 	// 0.6769530468231688
 	// 0.9850412088603281
 	// 0.98505615011337
+}
+
+func TestQubit_State(t *testing.T) {
+	cases := []struct {
+		name string
+		in   *vector.Vector
+		idx  [][]int
+		want [][]string
+	}{
+		{
+			name: "equal amplitudes",
+			in:   vector.New(1, 1),
+			want: [][]string{{"0"}, {"1"}},
+		},
+		{
+			name: "small real amplitude",
+			in:   vector.New(1, 1.2e-8),
+			want: [][]string{{"0"}, {"1"}},
+		},
+		{
+			name: "small imaginary component",
+			in:   vector.New(1, 2e-8+5e-9i),
+			want: [][]string{{"0"}, {"1"}},
+		},
+		{
+			name: "tiny amplitude",
+			in:   vector.New(1, 9e-9),
+			want: [][]string{{"0"}, {"1"}},
+		},
+		{
+			name: "zero amplitude",
+			in:   vector.New(1, 0),
+			want: [][]string{{"0"}, {"1"}},
+		},
+		{
+			name: "selected bits preserve repeated labels and zero amplitudes",
+			in:   vector.New(0, 1, 0, 1),
+			idx:  [][]int{{1}},
+			want: [][]string{{"0"}, {"1"}, {"0"}, {"1"}},
+		},
+	}
+
+	for _, c := range cases {
+		qb := qubit.New(c.in)
+		amps := qb.Amplitude()
+		phase := cmplx.Exp(1i * math.Pi / 4)
+		rotated := qubit.New(c.in.Mul(phase))
+
+		before := qb.State(c.idx...)
+		after := rotated.State(c.idx...)
+		if len(before) != len(c.want) || len(after) != len(c.want) {
+			t.Errorf("%s: State(%v) counts before=%d, after=%d, want=%d", c.name, c.idx, len(before), len(after), len(c.want))
+			continue
+		}
+
+		for i, label := range c.want {
+			if got := before[i].BinaryString(); !slices.Equal(got, label) {
+				t.Errorf("%s: State(%v)[%d].BinaryString()=%v, want=%v", c.name, c.idx, i, got, label)
+			}
+
+			if got := before[i].Amplitude(); got != amps[i] {
+				t.Errorf("%s: State(%v)[%d].Amplitude()=%v, want=%v", c.name, c.idx, i, got, amps[i])
+			}
+
+			if got, want := after[i].Amplitude(), amps[i]*phase; !epsilon.IsClose(got, want, 0, 1e-12) {
+				t.Errorf("%s: rotated State(%v)[%d].Amplitude()=%v, want=%v", c.name, c.idx, i, got, want)
+			}
+		}
+
+		if !qubit.EqualUpToGlobalPhase(before, after) {
+			t.Errorf("%s: State(%v) changed beyond the global phase %v", c.name, c.idx, phase)
+		}
+	}
 }
 
 func TestBloch(t *testing.T) {

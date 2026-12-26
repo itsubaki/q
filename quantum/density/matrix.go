@@ -213,7 +213,6 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 		return math.Inf(1), nil
 	}
 
-	// Apply the tolerance only after subtracting the two terms.
 	logsig := matrix.MatMul(v, d, v.Dagger())
 	a, err := m.VonNeumannEntropy()
 	if err != nil {

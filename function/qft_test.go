@@ -42,7 +42,7 @@ func ExampleInvQFT() {
 	F.QFT(qsim, q0, q1, q2)
 	F.InvQFT(qsim, q0, q1, q2)
 
-	for _, s := range q.Trunc(qsim.State()) {
+	for _, s := range q.Trunc(qsim.State(), 1e-12) {
 		fmt.Println(s)
 	}
 

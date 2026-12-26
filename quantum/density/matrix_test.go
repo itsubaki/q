@@ -7,6 +7,7 @@ import (
 
 	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
+	"github.com/itsubaki/q/math/vector"
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/density"
 	"github.com/itsubaki/q/quantum/gate"
@@ -1662,7 +1663,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			},
 		},
 		{
-			name:  "nearly orthogonal states above the default tolerance",
+			name:  "nearly orthogonal states with overlap near 1e-8",
 			rho:   density.New(qubit.Zero().RY(0.23, 0)),
 			sigma: density.New(qubit.One().RY(0.23000002020000002, 0)),
 			want: want{
@@ -1671,7 +1672,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			},
 		},
 		{
-			name:  "small overlap with zero tolerance",
+			name:  "small overlap near 1e-9",
 			rho:   density.New(qubit.Zero().RY(0.3, 0)),
 			sigma: density.New(qubit.One().RY(0.300000003, 0)),
 			want: want{
@@ -1680,7 +1681,7 @@ func TestDensityMatrix_Fidelity(t *testing.T) {
 			},
 		},
 		{
-			name: "small off-diagonal block above the default fidelity tolerance",
+			name: "small off-diagonal block contributes to fidelity",
 			rho:  density.New(qubit.Zeros(2).H(0).CX(0, 1).X(1)),
 			sigma: density.NewMixed([]density.WeightedState{
 				{
@@ -2099,7 +2100,7 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  0,
 		},
 		{
-			name:  "tolerance applies only to the final result",
+			name:  "small eigenvalue contributes to relative entropy",
 			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
 			sigma: density.New(qubit.Zero()).BitFlip(0.5),
 			want:  1 + (1-1e-9)*math.Log2(1-1e-9) + 1e-9*math.Log2(1e-9),
@@ -2158,6 +2159,160 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 
 		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestDensityMatrix_Measure(t *testing.T) {
+	type want struct {
+		Probability float64
+		Trace       float64
+		State       *density.DensityMatrix
+	}
+
+	cases := []struct {
+		name       string
+		rho        *density.DensityMatrix
+		projector  *matrix.Matrix
+		atol, rtol float64
+		want       want
+	}{
+		{
+			name:      "negative roundoff for orthogonal states",
+			rho:       density.New(qubit.Zero().RY(0.3, 0)),
+			projector: observable.Projector(qubit.One().RY(0.3, 0)),
+			rtol:      1e-12,
+			want: want{
+				Probability: 0,
+				Trace:       0,
+				State:       density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+			},
+		},
+		{
+			name:      "positive roundoff for orthogonal states",
+			rho:       density.New(qubit.Zero().RY(0.6, 0)),
+			projector: observable.Projector(qubit.One().RY(0.6, 0)),
+			rtol:      1e-12,
+			want: want{
+				Probability: 0,
+				Trace:       0,
+				State:       density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+			},
+		},
+		{
+			name:      "projector with imaginary off-diagonal entries",
+			rho:       density.New(qubit.Plus().S(0)),
+			projector: observable.Projector(qubit.Plus().S(0)),
+			rtol:      1e-12,
+			want: want{
+				Probability: 1,
+				Trace:       1,
+				State:       density.New(qubit.Plus().S(0)),
+			},
+		},
+		{
+			name:      "subnormal probability",
+			rho:       density.New(qubit.Zero()).BitFlip(1e-310),
+			projector: observable.Projector(qubit.One()),
+			rtol:      1e-12,
+			want: want{
+				Probability: 1e-310,
+				Trace:       1,
+				State:       density.New(qubit.One()),
+			},
+		},
+		{
+			name:      "subnormal probability with two qubits",
+			rho:       density.New(qubit.From("0+")).BitFlip(1e-310, 0),
+			projector: observable.Projector(qubit.One()).TensorProduct(gate.I()),
+			rtol:      1e-12,
+			want: want{
+				Probability: 1e-310,
+				Trace:       1,
+				State:       density.New(qubit.From("1+")),
+			},
+		},
+		{
+			name:      "nearly orthogonal real states",
+			rho:       density.New(qubit.Zero().RY(0.6, 0)),
+			projector: observable.Projector(qubit.One().RY(0.6000001, 0)),
+			rtol:      1e-8,
+			atol:      1e-8,
+			want: want{
+				Probability: math.Pow(math.Sin(5e-8), 2),
+				Trace:       1,
+				State:       density.New(qubit.One().RY(0.6000001, 0)),
+			},
+		},
+		{
+			name:      "nearly orthogonal complex states",
+			rho:       density.New(qubit.Zero().RX(0.6, 0)),
+			projector: observable.Projector(qubit.One().RX(0.600001, 0)),
+			rtol:      1e-8,
+			atol:      1e-8,
+			want: want{
+				Probability: math.Pow(math.Sin(5e-7), 2),
+				Trace:       1,
+				State:       density.New(qubit.One().RX(0.600001, 0)),
+			},
+		},
+		{
+			name: "small off-diagonal block contributes to measurement probability",
+			rho: density.NewMixed([]density.WeightedState{
+				{
+					Probability: 1 - 0x1p-53,
+					Qubit:       qubit.Zeros(2),
+				},
+				{
+					Probability: 0x1p-53,
+					Qubit: qubit.Zeros(2).
+						H(0).
+						CX(0, 1).
+						X(1),
+				},
+			}),
+			projector: observable.Projector(qubit.New(vector.New(
+				1e-4,
+				complex(math.Sqrt((1-1e-8)/2), 0),
+				complex(math.Sqrt((1-1e-8)/2), 0),
+				0,
+			))),
+			atol: 1e-14,
+			rtol: 1e-12,
+			want: want{
+				Probability: (1-0x1p-53)*1e-8 + 0x1p-53*(1-1e-8),
+				Trace:       1,
+				State: density.New(qubit.New(vector.New(
+					1e-4,
+					complex(math.Sqrt((1-1e-8)/2), 0),
+					complex(math.Sqrt((1-1e-8)/2), 0),
+					0,
+				))),
+			},
+		},
+	}
+
+	for _, c := range cases {
+		p, post, err := c.rho.Measure(c.projector)
+		if err != nil {
+			t.Errorf("%s: Measure returned error %v, want nil", c.name, err)
+			continue
+		}
+
+		if !epsilon.IsCloseF64(p, c.want.Probability, 0, c.rtol) {
+			t.Errorf("%s: Measure probability=%v, want=%v", c.name, p, c.want.Probability)
+		}
+
+		if !post.IsHermitian(1e-14) {
+			t.Errorf("%s: post-measurement state is not Hermitian", c.name)
+		}
+
+		if trace := post.Trace(); !epsilon.IsCloseF64(trace, c.want.Trace, 1e-14) {
+			t.Errorf("%s: Measure trace=%v, want=%v", c.name, trace, c.want.Trace)
+		}
+
+		if !post.Equal(c.want.State, c.atol, c.rtol) {
+			t.Errorf("%s: Measure returned state %v, want %v", c.name, post, c.want.State)
 		}
 	}
 }
