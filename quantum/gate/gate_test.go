@@ -116,7 +116,7 @@ func ExampleSU() {
 	su := gate.SU(math.Pi/4, math.Pi/2, math.Pi/8)
 
 	fmt.Printf("%.4f\n", det(u))
-	fmt.Printf("%.4f\n", det(su)) // det(su) should be 1
+	fmt.Printf("%.4f\n", det(su))
 
 	usud := matrix.MatMul(u, su.Dagger())
 	fmt.Println(usud.Mul(1 / usud.Data[0]).Equal(gate.I()))

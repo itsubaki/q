@@ -864,23 +864,23 @@ func Example_povm() {
 	}
 
 	{
-		q0 := qubit.Zero().Apply(E1) // E1|0>
-		q1 := qubit.Zero().Apply(E2) // E2|0>
-		q2 := qubit.Zero().Apply(E3) // E3|0>
+		q0 := qubit.Zero().Apply(E1)
+		q1 := qubit.Zero().Apply(E2)
+		q2 := qubit.Zero().Apply(E3)
 
-		fmt.Printf("%.4v\n", q0.InnerProduct(qubit.Zero())) // <0|E1|0>
-		fmt.Printf("%.4v\n", q1.InnerProduct(qubit.Zero())) // <0|E2|0>
-		fmt.Printf("%.4v\n", q2.InnerProduct(qubit.Zero())) // <0|E3|0>
+		fmt.Printf("%.4v\n", q0.InnerProduct(qubit.Zero()))
+		fmt.Printf("%.4v\n", q1.InnerProduct(qubit.Zero()))
+		fmt.Printf("%.4v\n", q2.InnerProduct(qubit.Zero()))
 	}
 
 	{
-		q0 := qubit.Plus().Apply(E1) // E1|+>
-		q1 := qubit.Plus().Apply(E2) // E2|+>
-		q2 := qubit.Plus().Apply(E3) // E3|+>
+		q0 := qubit.Plus().Apply(E1)
+		q1 := qubit.Plus().Apply(E2)
+		q2 := qubit.Plus().Apply(E3)
 
-		fmt.Printf("%.4v\n", q0.InnerProduct(qubit.Plus())) // <+|E1|+>
-		fmt.Printf("%.4v\n", q1.InnerProduct(qubit.Plus())) // <+|E2|+>
-		fmt.Printf("%.4v\n", q2.InnerProduct(qubit.Plus())) // <+|E3|+>
+		fmt.Printf("%.4v\n", q0.InnerProduct(qubit.Plus()))
+		fmt.Printf("%.4v\n", q1.InnerProduct(qubit.Plus()))
+		fmt.Printf("%.4v\n", q2.InnerProduct(qubit.Plus()))
 	}
 
 	// Output:

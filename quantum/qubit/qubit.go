@@ -15,7 +15,7 @@ import (
 type Qubit struct {
 	n     int
 	state *vector.Vector
-	rand  func() float64 // Random number generator
+	rand  func() float64
 }
 
 // New returns a new qubit.
@@ -269,7 +269,7 @@ func (q *Qubit) Z(idx int) *Qubit {
 
 // H applies H gate.
 func (q *Qubit) H(idx int) *Qubit {
-	sqrt2 := complex(1/math.Sqrt2, 0) // avoid runtime.complex128div
+	sqrt2 := complex(1/math.Sqrt2, 0)
 
 	stride := 1 << (q.NumQubits() - 1 - idx)
 	for i := 0; i < q.Dim(); i += 2 * stride {
@@ -446,7 +446,6 @@ func (q *Qubit) MCX(control []int, target int) *Qubit {
 	}
 	tmask := 1 << (n - 1 - target)
 
-	// iterate over all states
 	for i := range q.Dim() {
 		if (i & cmask) != cmask {
 			continue
@@ -457,7 +456,6 @@ func (q *Qubit) MCX(control []int, target int) *Qubit {
 			continue
 		}
 
-		// swap
 		q.state.Data[i], q.state.Data[j] = q.state.Data[j], q.state.Data[i]
 	}
 
@@ -479,7 +477,6 @@ func (q *Qubit) MCH(control []int, target int) *Qubit {
 	}
 	tmask := 1 << (n - 1 - target)
 
-	// iterate over all states
 	sqrt2 := complex(1/math.Sqrt2, 0)
 	for i := range q.Dim() {
 		if (i & cmask) != cmask {
@@ -542,7 +539,6 @@ func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
 		tmask |= bit
 	}
 
-	// Map local basis indices to state-vector offsets in the given target order.
 	dim := 1 << k
 	offsets := make([]int, dim)
 	for j, t := range target {
@@ -560,7 +556,6 @@ func (q *Qubit) MC(g *matrix.Matrix, control, target []int) *Qubit {
 			continue
 		}
 
-		// Save the entire block before writing any output amplitudes.
 		for i, offset := range offsets {
 			input[i] = q.state.Data[base|offset]
 		}
@@ -636,7 +631,6 @@ func (q *Qubit) Measure(idx int) *Qubit {
 		q.Normalize()
 	}
 
-	// Account for roundoff in the total probability before sampling.
 	if q.rand() < prob[0]/(prob[0]+prob[1]) {
 		collapse(q, 0)
 		return Zero()
@@ -648,8 +642,6 @@ func (q *Qubit) Measure(idx int) *Qubit {
 
 // Normalize normalizes q.
 func (q *Qubit) Normalize() *Qubit {
-	// Scale components before squaring. Even the magnitude of a complex
-	// amplitude can overflow when both components are finite.
 	var scale float64
 	for _, a := range q.state.Data {
 		scale = max(scale, math.Abs(real(a)), math.Abs(imag(a)))

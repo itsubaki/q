@@ -15,7 +15,6 @@ func ContinuedFraction(x float64, tol ...float64) []int {
 		return []int{0}
 	}
 
-	// Use exact remainders so their magnitudes strictly decrease.
 	r := new(big.Rat).SetFloat64(x)
 	n, d := r.Num(), r.Denom()
 	rem := new(big.Int)

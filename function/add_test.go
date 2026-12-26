@@ -45,8 +45,8 @@ func ExampleAdd() {
 	b := qsim.Zeros(3)
 	carry := qsim.Zero()
 
-	qsim.X(a[2])       // a = 1
-	qsim.X(b[1], b[2]) // b = 3
+	qsim.X(a[2])
+	qsim.X(b[1], b[2])
 
 	F.Add(qsim, a, b, carry)
 	for _, s := range q.Trunc(qsim.State(a, b, carry)) {
@@ -59,8 +59,8 @@ func ExampleAdd() {
 
 func ExampleInvAdd() {
 	qsim := q.New()
-	a := qsim.From("001") // a = 1
-	b := qsim.From("100") // b = 4
+	a := qsim.From("001")
+	b := qsim.From("100")
 	carry := qsim.Zero()
 
 	F.InvAdd(qsim, a, b, carry)
@@ -134,7 +134,7 @@ func TestAdd(t *testing.T) {
 		a     string
 		b     string
 		carry string
-		want  []qubit.State // a, b, carry after addition
+		want  []qubit.State
 	}{
 		{
 			name:  "zero plus zero",
@@ -205,8 +205,8 @@ func TestAdd(t *testing.T) {
 			b:     "1",
 			carry: "0",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "010"), // 0 + 1 = 1
-				qubit.NewState(1/math.Sqrt2, "100"), // 1 + 1 = 0 (overflow)
+				qubit.NewState(1/math.Sqrt2, "010"),
+				qubit.NewState(1/math.Sqrt2, "100"),
 			},
 		},
 		{
@@ -225,8 +225,8 @@ func TestAdd(t *testing.T) {
 			b:     "0+",
 			carry: "0",
 			want: []qubit.State{
-				qubit.NewState(1/math.Sqrt2, "01010"), // 1 + 0 = 1
-				qubit.NewState(1/math.Sqrt2, "01100"), // 1 + 1 = 2
+				qubit.NewState(1/math.Sqrt2, "01010"),
+				qubit.NewState(1/math.Sqrt2, "01100"),
 			},
 		},
 	}
@@ -250,7 +250,7 @@ func TestInvAdd(t *testing.T) {
 		a     string
 		b     string
 		carry string
-		want  []qubit.State // a, b, carry after subtraction
+		want  []qubit.State
 	}{
 		{
 			name:  "zero minus zero",

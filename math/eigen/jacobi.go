@@ -26,8 +26,6 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	n := a.Rows
 	v, ak := matrix.Identity(n), a.Clone()
 
-	// Scale the full norm to avoid overflow. With absolute tolerance alone,
-	// scaling by a large diagonal entry can erase small off-diagonal entries.
 	scale := 1.0
 	if rtol != 0 {
 		for _, z := range a.Data {
@@ -93,8 +91,6 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 		return
 	}
 
-	// Scale subnormal pivots before computing their phase and angle.
-	// Multiplication by 2^52 makes even the smallest float64 normal.
 	x, y := real(a.At(p, p)), real(a.At(q, q))
 	mag := cmplx.Abs(z)
 	scale := 1.0
@@ -104,13 +100,11 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 		mag = cmplx.Abs(z)
 	}
 
-	// Use the smaller rotation, with |tan(theta)| <= 1.
 	delta := y/2 - x/2
 	if scale > 1 {
 		delta = (y - x) * (scale / 2)
 	}
 
-	// Keep the ratio at most 1 to avoid overflow in the quotient and sum.
 	var t float64
 	if math.Abs(delta) > mag {
 		ratio := mag / math.Abs(delta)
@@ -128,7 +122,6 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 	cos := complex(1/math.Sqrt(1+t*t), 0)
 	sin := complex(t, 0) * cos * phase
 
-	// construct the Givens rotation matrix.
 	for i := range a.Rows {
 		if i == p || i == q {
 			continue
@@ -141,14 +134,12 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 		a.Set(q, i, cmplx.Conj(a.At(i, q)))
 	}
 
-	// update the diagonal elements.
 	shift := t * mag / scale
 	a.Set(p, p, complex(x-shift, 0))
 	a.Set(q, q, complex(y+shift, 0))
 	a.Set(p, q, 0)
 	a.Set(q, p, 0)
 
-	// update the eigenvector matrix.
 	for i := range a.Rows {
 		vip, viq := v.At(i, p), v.At(i, q)
 		v.Set(i, p, cos*vip-cmplx.Conj(sin)*viq)

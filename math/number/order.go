@@ -12,7 +12,6 @@ func FindOrder(a, N int, m float64, tol ...float64) (int, int, float64, bool) {
 	for i := range c {
 		p, q, v := Convergent(c[:i+1])
 		if q < 0 {
-			// Keep the denominator positive without overflowing either integer.
 			if p == math.MinInt || q == math.MinInt {
 				break
 			}
