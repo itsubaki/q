@@ -193,30 +193,26 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 	}
 
 	eps := 2 * float64(d.Rows) * epsilon.MachineEpsilon
+	var cross float64
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
+		w := weight(m.rho, v, i)
 		if lambda > 0 {
-			d.Set(i, i, complex(math.Log2(lambda), 0))
+			cross -= w * math.Log2(lambda)
 			continue
 		}
 
-		if overlap(m.rho, v, i) <= eps*eps {
-			d.Set(i, i, 0)
-			continue
+		if w > eps*eps {
+			return math.Inf(1), nil
 		}
-
-		return math.Inf(1), nil
 	}
 
-	logsig := matrix.MatMul(v, d, v.Dagger())
-	a, err := m.VonNeumannEntropy()
+	entropy, err := m.VonNeumannEntropy()
 	if err != nil {
 		return 0, err
 	}
 
-	b := matrix.MatMul(m.rho, logsig)
-	entropy := -a - real(b.Trace())
-	return max(0, entropy), nil
+	return max(0, cross-entropy), nil
 }
 
 // Sqrt returns the square root of the density matrix.
@@ -493,16 +489,16 @@ func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix,
 
 	for i := range d.Rows {
 		if real(d.At(i, i)) <= float64(d.Rows)*epsilon.MachineEpsilon {
-			d.Set(i, i, complex(overlap(a, v, i), 0))
+			d.Set(i, i, complex(weight(a, v, i), 0))
 		}
 	}
 
 	return v, d, nil
 }
 
-// overlap computes v† rho v for column idx. Scale the roundoff threshold
+// weight computes v† rho v for column idx. Scale the roundoff threshold
 // by the terms in the sum so a tiny weight without cancellation survives.
-func overlap(rho, vectors *matrix.Matrix, idx int) float64 {
+func weight(rho, vectors *matrix.Matrix, idx int) float64 {
 	var sum, scale float64
 	for i := range rho.Rows {
 		vi := cmplx.Conj(vectors.At(i, idx))
