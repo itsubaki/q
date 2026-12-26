@@ -15,6 +15,28 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
+func Example_inf() {
+	const p = 0.001
+
+	rho := density.New(qubit.Zeros(2))
+	sigma := density.NewMixed([]density.WeightedState{
+		{Probability: p, Qubit: qubit.Zeros(2)},
+		{Probability: 1 - p, Qubit: qubit.Pluses(2)},
+	})
+
+	d, err := rho.RelativeEntropy(sigma)
+	if err != nil {
+		panic(err)
+	}
+
+	// Expected: 7.782258462539674
+	// but got +Inf
+	fmt.Println(d)
+
+	// Output:
+	// +Inf
+}
+
 func Example_channel() {
 	p, post, err := density.New(qubit.One()).
 		AmplitudeDamping(0.9).
