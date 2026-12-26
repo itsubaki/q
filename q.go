@@ -90,44 +90,33 @@ func (q *Q) Minus() Qubit {
 	return qb
 }
 
-// Zeros returns n qubits in the zero state.
-func (q *Q) Zeros(n int) []Qubit {
+func makeQubits(n int, f func() Qubit) []Qubit {
 	qb := make([]Qubit, n)
-	for i := range n {
-		qb[i] = q.Zero()
+	for i := range qb {
+		qb[i] = f()
 	}
 
 	return qb
+}
+
+// Zeros returns n qubits in the zero state.
+func (q *Q) Zeros(n int) []Qubit {
+	return makeQubits(n, q.Zero)
 }
 
 // Ones returns n qubits in the one state.
 func (q *Q) Ones(n int) []Qubit {
-	qb := make([]Qubit, n)
-	for i := range n {
-		qb[i] = q.One()
-	}
-
-	return qb
+	return makeQubits(n, q.One)
 }
 
 // Pluses returns n qubits in the plus state.
 func (q *Q) Pluses(n int) []Qubit {
-	qb := make([]Qubit, n)
-	for i := range n {
-		qb[i] = q.Plus()
-	}
-
-	return qb
+	return makeQubits(n, q.Plus)
 }
 
 // Minuses returns n qubits in the minus state.
 func (q *Q) Minuses(n int) []Qubit {
-	qb := make([]Qubit, n)
-	for i := range n {
-		qb[i] = q.Minus()
-	}
-
-	return qb
+	return makeQubits(n, q.Minus)
 }
 
 // From returns a new qubit from a binary string.

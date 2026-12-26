@@ -109,6 +109,19 @@ func TestEqual(t *testing.T) {
 	}
 }
 
+func TestEqualTolerance(t *testing.T) {
+	a := []qubit.State{qubit.NewState(0, "0")}
+	b := []qubit.State{qubit.NewState(1e-4, "0")}
+
+	if !qubit.Equal(a, b, 1e-3, 0) {
+		t.Error("expected equality within absolute tolerance")
+	}
+
+	if qubit.Equal(a, b, 0, 1e-3) {
+		t.Error("relative tolerance alone should not match zero")
+	}
+}
+
 func TestEquivalent(t *testing.T) {
 	cases := []struct {
 		s    []qubit.State

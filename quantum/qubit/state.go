@@ -78,17 +78,9 @@ func (s State) Equal(v State, tol ...float64) bool {
 
 // Equal returns true if s and v are equal.
 func Equal(s, v []State, tol ...float64) bool {
-	if len(s) != len(v) {
-		return false
-	}
-
-	for i := range s {
-		if !s[i].Equal(v[i], tol...) {
-			return false
-		}
-	}
-
-	return true
+	return slices.EqualFunc(s, v, func(a, b State) bool {
+		return a.Equal(b, tol...)
+	})
 }
 
 // Equivalent returns true if s and v are equal up to a global phase.
