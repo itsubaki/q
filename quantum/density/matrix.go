@@ -179,7 +179,7 @@ func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
 		}
 	}
 
-	return entropy, nil
+	return max(0, entropy), nil
 }
 
 // RelativeEntropy returns the quantum relative entropy.
@@ -220,7 +220,8 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 	}
 
 	b := matrix.MatMul(m.rho, logsig)
-	return (-a) - real(b.Trace()), nil
+	entropy := -a - real(b.Trace())
+	return max(0, entropy), nil
 }
 
 // Sqrt returns the square root of the density matrix.
@@ -250,6 +251,8 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 }
 
 // Measure returns the probability and post-measurement density matrix.
+// A computed probability of zero returns a zero matrix. For any positive
+// probability, even one caused by roundoff, the returned state is normalized.
 func (m *DensityMatrix) Measure(observable *matrix.Matrix) (float64, *DensityMatrix, error) {
 	// Form P rho P as A A† to preserve Hermiticity even for rare outcomes.
 	sqrtm, err := m.Sqrt(0)
@@ -261,16 +264,7 @@ func (m *DensityMatrix) Measure(observable *matrix.Matrix) (float64, *DensityMat
 	rho := matrix.MatMul(a, a.Dagger())
 	p := real(rho.Trace())
 
-	// Estimate cancellation in tr(rho P) using the original state.
-	var scale float64
-	for i := range m.rho.Rows {
-		for j := range m.rho.Cols {
-			scale += cmplx.Abs(m.rho.At(i, j) * observable.At(j, i))
-		}
-	}
-
-	eps := float64(m.rho.Rows) * epsilon.MachineEpsilon
-	if p <= eps*scale {
+	if p == 0 {
 		return 0, &DensityMatrix{
 			rho: matrix.ZeroLike(m.rho),
 		}, nil

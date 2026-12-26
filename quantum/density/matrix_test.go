@@ -1469,6 +1469,16 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			want:  math.Sin(5e-5),
 		},
 		{
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Zero().RY(2e-10, 0)),
+			want:  math.Sin(1e-10),
+		},
+		{
+			rho:   density.New(qubit.Zero()),
+			sigma: density.New(qubit.Zero()).BitFlip(1e-10),
+			want:  1e-10,
+		},
+		{
 			rho: density.New(qubit.Zeros(2)).BitFlip(0.5, 1),
 			sigma: density.New(qubit.Zeros(2)).
 				BitFlip(0.5, 1).
@@ -1511,7 +1521,7 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			continue
 		}
 
-		if !epsilon.IsCloseF64(dAB, c.want) {
+		if !epsilon.IsCloseF64(dAB, c.want, 1e-15, 1e-12) {
 			t.Errorf("case %d: TraceDistance(rho, sigma)=%v, want=%v", i, dAB, c.want)
 		}
 
@@ -1521,11 +1531,11 @@ func TestDensityMatrix_TraceDistance(t *testing.T) {
 			continue
 		}
 
-		if !epsilon.IsCloseF64(dBA, c.want) {
+		if !epsilon.IsCloseF64(dBA, c.want, 1e-15, 1e-12) {
 			t.Errorf("case %d: TraceDistance(sigma, rho)=%v, want=%v", i, dBA, c.want)
 		}
 
-		if !epsilon.IsCloseF64(dAB, dBA) {
+		if !epsilon.IsCloseF64(dAB, dBA, 1e-15, 1e-12) {
 			t.Errorf("case %d: gotAB=%v, gotBA=%v", i, dAB, dBA)
 		}
 	}
@@ -1771,6 +1781,15 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 			s: []density.WeightedState{
 				{
 					Probability: 1,
+					Qubit:       qubit.Zero().RY(0.15, 0),
+				},
+			},
+			want: 0,
+		},
+		{
+			s: []density.WeightedState{
+				{
+					Probability: 1,
 					Qubit:       qubit.Zero(),
 				},
 			},
@@ -1897,7 +1916,7 @@ func TestDensityMatrix_VonNeumannEntropy(t *testing.T) {
 			continue
 		}
 
-		if !epsilon.IsCloseF64(got, c.want, epsilon.MachineEpsilon, 1e-12) {
+		if got < 0 || !epsilon.IsCloseF64(got, c.want, epsilon.MachineEpsilon, 1e-12) {
 			t.Errorf("case %d: VonNeumannEntropy got=%v, want=%v", i, got, c.want)
 		}
 	}
@@ -2100,6 +2119,12 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			want:  0,
 		},
 		{
+			name:  "identical pure states with roundoff",
+			rho:   density.New(qubit.Zero().RY(0.05, 0)),
+			sigma: density.New(qubit.Zero().RY(0.05, 0)),
+			want:  0,
+		},
+		{
 			name:  "small eigenvalue contributes to relative entropy",
 			rho:   density.New(qubit.Zero()).BitFlip(1e-9),
 			sigma: density.New(qubit.Zero()).BitFlip(0.5),
@@ -2157,7 +2182,7 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 			continue
 		}
 
-		if !epsilon.IsCloseF64(got, c.want, 1e-12) {
+		if got < 0 || !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
@@ -2178,9 +2203,9 @@ func TestDensityMatrix_Measure(t *testing.T) {
 		want       want
 	}{
 		{
-			name:      "negative roundoff for orthogonal states",
-			rho:       density.New(qubit.Zero().RY(0.3, 0)),
-			projector: observable.Projector(qubit.One().RY(0.3, 0)),
+			name:      "exactly orthogonal basis states",
+			rho:       density.New(qubit.Zero()),
+			projector: observable.Projector(qubit.One()),
 			rtol:      1e-12,
 			want: want{
 				Probability: 0,
@@ -2189,14 +2214,15 @@ func TestDensityMatrix_Measure(t *testing.T) {
 			},
 		},
 		{
-			name:      "positive roundoff for orthogonal states",
-			rho:       density.New(qubit.Zero().RY(0.6, 0)),
-			projector: observable.Projector(qubit.One().RY(0.6, 0)),
-			rtol:      1e-12,
+			name:      "positive probability below machine epsilon after cancellation",
+			rho:       density.New(qubit.Plus()),
+			projector: observable.Projector(qubit.Minus().RY(1e-8, 0)),
+			atol:      1e-7,
+			rtol:      1e-7,
 			want: want{
-				Probability: 0,
-				Trace:       0,
-				State:       density.New(qubit.Zero()).ApplyKraus(matrix.Zero(2, 2)),
+				Probability: math.Pow(math.Sin(5e-9), 2),
+				Trace:       1,
+				State:       density.New(qubit.Minus().RY(1e-8, 0)),
 			},
 		},
 		{
@@ -2313,6 +2339,37 @@ func TestDensityMatrix_Measure(t *testing.T) {
 
 		if !post.Equal(c.want.State, c.atol, c.rtol) {
 			t.Errorf("%s: Measure returned state %v, want %v", c.name, post, c.want.State)
+		}
+	}
+}
+
+func TestDensityMatrix_Measure_orthogonalRoundoff(t *testing.T) {
+	for _, angle := range []float64{0.3, 0.6} {
+		rho := density.New(qubit.Zero().RY(angle, 0))
+		projector := observable.Projector(qubit.One().RY(angle, 0))
+
+		p, post, err := rho.Measure(projector)
+		if err != nil {
+			t.Errorf("angle=%v: Measure returned error %v, want nil", angle, err)
+			continue
+		}
+
+		if p < 0 || !epsilon.IsCloseF64(p, 0, 1e-30, 0) {
+			t.Errorf("angle=%v: Measure probability=%v, want near zero", angle, p)
+		}
+
+		// Floating-point cancellation may leave a small positive probability.
+		var wantTrace float64
+		if p > 0 {
+			wantTrace = 1
+		}
+
+		if got := post.Trace(); !epsilon.IsCloseF64(got, wantTrace, 1e-14) {
+			t.Errorf("angle=%v: Measure probability=%v, trace=%v, want=%v", angle, p, got, wantTrace)
+		}
+
+		if !post.IsHermitian(1e-14) {
+			t.Errorf("angle=%v: post-measurement state is not Hermitian", angle)
 		}
 	}
 }
