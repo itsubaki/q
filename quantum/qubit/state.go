@@ -92,7 +92,8 @@ func Equal(s, v []State, tol ...float64) bool {
 }
 
 // EqualUpToGlobalPhase returns true if s equals v up to global phase.
-// Both states must be normalized.
+// Both states must be normalized and have matching basis labels in the same order.
+// The tolerances apply to the absolute value of the inner product.
 func EqualUpToGlobalPhase(s, v []State, tol ...float64) bool {
 	if len(s) != len(v) {
 		return false
