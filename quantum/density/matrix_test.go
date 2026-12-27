@@ -39,6 +39,31 @@ func ExampleDensityMatrix_RelativeEntropy() {
 	// 7.7822584625
 }
 
+func Example_inf() {
+	const p = 1e-9
+
+	rho := density.New(qubit.Zeros(2))
+	sigma, err := density.NewMixed([]density.WeightedState{
+		{Probability: p, Qubit: qubit.Zeros(2)},
+		{Probability: 1 - p, Qubit: qubit.Pluses(2)},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	d, err := rho.RelativeEntropy(sigma)
+	if err != nil {
+		panic(err)
+	}
+
+	// Expected: 22.734293
+	// But the support threshold treats this tiny weight as zero, so the result is +Inf.
+	fmt.Println(d)
+
+	// Output:
+	// +Inf
+}
+
 func Example_channel() {
 	p, post, err := density.New(qubit.One()).
 		AmplitudeDamping(0.9).
