@@ -64,6 +64,42 @@ func Example_inf() {
 	// +Inf
 }
 
+func Example_unitary() {
+	const p = 0x1p-52
+
+	rho := density.New(qubit.Zero())
+	sigma, err := density.NewMixed([]density.WeightedState{
+		{Probability: p, Qubit: qubit.Zero()},
+		{Probability: 1 - p, Qubit: qubit.One()},
+	})
+	if err != nil {
+		panic(err)
+	}
+
+	for _, u := range []*matrix.Matrix{gate.I(), gate.H()} {
+		r, s := rho.Apply(u), sigma.Apply(u)
+
+		d, err := r.RelativeEntropy(s)
+		if err != nil {
+			panic(err)
+		}
+
+		f, err := r.Fidelity(s)
+		if err != nil {
+			panic(err)
+		}
+
+		// Expected
+		// 52 1.4901161193847656e-08
+		// 52 1.4901161193847656e-08
+		fmt.Println(d, f)
+	}
+
+	// Output:
+	// 52 1.4901161193847656e-08
+	// +Inf 0
+}
+
 func Example_channel() {
 	p, post, err := density.New(qubit.One()).
 		AmplitudeDamping(0.9).
