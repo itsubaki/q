@@ -200,7 +200,7 @@ func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
 // If supp(m) is not contained in supp(sigma), it returns +Inf.
 //
 // Support is estimated numerically. For each computed null eigenvector of
-// sigma, weights in m up to (2*n*epsilon.MachineEpsilon)^2 are treated as
+// sigma, weights in m up to n*epsilon.MachineEpsilon are treated as
 // zero, where n is the matrix dimension. This heuristic can miss tiny
 // weights or report +Inf for nearly singular states due to roundoff.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
@@ -213,7 +213,7 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 		return 0, err
 	}
 
-	eps := 2 * float64(d.Rows) * epsilon.MachineEpsilon
+	eps := float64(d.Rows) * epsilon.MachineEpsilon
 	var cross float64
 	for i := range d.Rows {
 		lambda := real(d.At(i, i))
@@ -223,7 +223,7 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 			continue
 		}
 
-		if w > eps*eps {
+		if w > eps {
 			return math.Inf(1), nil
 		}
 	}

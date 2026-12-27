@@ -16,7 +16,7 @@ import (
 	"github.com/itsubaki/q/quantum/qubit"
 )
 
-func Example_inf() {
+func ExampleDensityMatrix_RelativeEntropy() {
 	const p = 0.001
 
 	rho := density.New(qubit.Zeros(2))
@@ -33,12 +33,10 @@ func Example_inf() {
 		panic(err)
 	}
 
-	// Expected: 7.782258462539674
-	// but got +Inf
-	fmt.Println(d)
+	fmt.Printf("%.10f\n", d)
 
 	// Output:
-	// +Inf
+	// 7.7822584625
 }
 
 func Example_channel() {
@@ -2310,15 +2308,27 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 		},
 		{
 			name:  "weight below the support threshold",
-			rho:   density.New(qubit.Zero()).BitFlip(1e-32),
+			rho:   density.New(qubit.Zero()).BitFlip(1e-28),
 			sigma: density.New(qubit.Zero()),
 			want:  0,
 		},
 		{
+			name:  "weight at the two-qubit support threshold",
+			rho:   density.New(qubit.Zeros(2)).BitFlip(4*epsilon.MachineEpsilon, 0),
+			sigma: density.New(qubit.Zeros(2)),
+			want:  0,
+		},
+		{
 			name:  "weight above the support threshold",
-			rho:   density.New(qubit.Zero()).BitFlip(1e-28),
+			rho:   density.New(qubit.Zero()).BitFlip(3 * epsilon.MachineEpsilon),
 			sigma: density.New(qubit.Zero()),
 			want:  math.Inf(1),
+		},
+		{
+			name:  "same weight below the two-qubit support threshold",
+			rho:   density.New(qubit.Zeros(2)).BitFlip(3*epsilon.MachineEpsilon, 0),
+			sigma: density.New(qubit.Zeros(2)),
+			want:  0,
 		},
 		{
 			name:    "dimension mismatch (1 vs 2 qubits)",
