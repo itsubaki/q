@@ -22,7 +22,6 @@ func ComposeFunc(fn ...ChannelFunc) ChannelFunc {
 		ch := make([]*Channel, len(fn))
 		for i, f := range fn {
 			ch[i] = f(n)
-
 			if ops := ch[i].Kraus; len(ops) > 0 {
 				n = number.Log2(ops[0].Rows)
 			}

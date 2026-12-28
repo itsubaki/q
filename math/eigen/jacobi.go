@@ -24,7 +24,8 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 	}
 
 	n := a.Rows
-	v, ak := matrix.Identity(n), a.Clone()
+	v := matrix.Identity(n)
+	ak := a.Clone()
 
 	scale := 1.0
 	if rtol != 0 {
@@ -35,6 +36,7 @@ func Jacobi(a *matrix.Matrix, sweeps int, tol ...float64) (vectors *matrix.Matri
 
 	off := offDiagNorm(ak, scale)
 	threshold := atol
+
 	if rtol != 0 {
 		norm := off
 		for i := range n {
@@ -94,6 +96,7 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 	x, y := real(a.At(p, p)), real(a.At(q, q))
 	mag := cmplx.Abs(z)
 	scale := 1.0
+
 	if mag < 0x1p-1022 {
 		scale = 0x1p52
 		z *= complex(scale, 0)
@@ -164,6 +167,7 @@ func sort(v, d *matrix.Matrix) {
 		x := d.At(i, i)
 		d.Set(i, i, d.At(k, k))
 		d.Set(k, k, x)
+
 		for row := range v.Rows {
 			r := v.Row(row)
 			r[i], r[k] = r[k], r[i]

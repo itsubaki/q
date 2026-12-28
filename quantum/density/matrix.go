@@ -216,8 +216,9 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 	eps := float64(d.Rows) * epsilon.MachineEpsilon
 	var cross float64
 	for i := range d.Rows {
-		lambda := real(d.At(i, i))
 		w := weight(m.rho, v, i)
+
+		lambda := real(d.At(i, i))
 		if lambda > 0 {
 			cross -= w * math.Log2(lambda)
 			continue
@@ -284,8 +285,7 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 		return 0, nil, err
 	}
 
-	a := projector.MatMul(sqrtm.rho)
-	a = projector.MatMul(a)
+	a := projector.MatMul(projector.MatMul(sqrtm.rho))
 
 	var scale float64
 	for _, z := range a.Data {
