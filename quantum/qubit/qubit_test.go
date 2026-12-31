@@ -1143,12 +1143,15 @@ func TestEquivalentWithinTolerance(t *testing.T) {
 	for _, c := range cases {
 		a, b := c.a, c.b
 		s, v := a.State(), b.State()
+
 		if a.Equal(b) != c.equal || qubit.Equal(s, v) != c.equal {
 			t.Errorf("%s: expected Equal to return %v", c.name, c.equal)
 		}
+
 		if !a.Equivalent(b) || !b.Equivalent(a) {
 			t.Errorf("%s: expected equivalent qubits", c.name)
 		}
+
 		if !qubit.Equivalent(s, v) || !qubit.Equivalent(v, s) {
 			t.Errorf("%s: expected equivalent states", c.name)
 		}

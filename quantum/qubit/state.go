@@ -114,9 +114,11 @@ func equivalent[T any](a, b []T, amp func(T) complex128, tol ...float64) bool {
 	for i := range a {
 		phase += amp(a[i]) * cmplx.Conj(amp(b[i]))
 	}
+
 	if phase == 0 {
 		return false
 	}
+
 	phase /= complex(cmplx.Abs(phase), 0)
 
 	for i := range a {
