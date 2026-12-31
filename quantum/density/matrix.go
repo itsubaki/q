@@ -115,7 +115,7 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix) (float64, error) {
 		return 0, ErrDimensionMismatch
 	}
 
-	_, d, err := eigen.Jacobi(m.rho.Sub(sigma.rho), 100)
+	_, d, err := eigen.Jacobi(m.rho.Sub(sigma.rho))
 	if err != nil {
 		return 0, err
 	}
@@ -156,7 +156,7 @@ func (m *DensityMatrix) Fidelity(sigma *DensityMatrix) (float64, error) {
 		}
 	}
 
-	_, d, err := eigen.Jacobi(h, 100)
+	_, d, err := eigen.Jacobi(h)
 	if err != nil {
 		return 0, err
 	}
@@ -507,7 +507,7 @@ func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, err
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
 // near the numerical noise floor for cancellation before taking logs or roots.
 func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, error) {
-	v, d, err := eigen.Jacobi(a, 100, tol...)
+	v, d, err := eigen.Jacobi(a, eigen.WithTolerances(tol...))
 	if err != nil {
 		return nil, nil, err
 	}

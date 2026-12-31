@@ -18,7 +18,7 @@ func Example_sqrt() {
 		[]complex128{1, 0},
 	)
 
-	v, d, err := eigen.Jacobi(x, 10)
+	v, d, err := eigen.Jacobi(x, eigen.WithSweeps(10))
 	if err != nil {
 		panic(err)
 	}
@@ -48,7 +48,7 @@ func ExampleJacobi_notConverged() {
 		[]complex128{1i, 4 - 1i, -1},
 	)
 
-	_, _, err := eigen.Jacobi(a, 1)
+	_, _, err := eigen.Jacobi(a, eigen.WithSweeps(1))
 	fmt.Println(err)
 
 	// Output:
@@ -202,7 +202,10 @@ func TestJacobi(t *testing.T) {
 			t.Errorf("%s: input is not Hermitian", c.name)
 		}
 
-		v, d, err := eigen.Jacobi(c.in, c.sweeps, c.tol...)
+		v, d, err := eigen.Jacobi(c.in,
+			eigen.WithSweeps(c.sweeps),
+			eigen.WithTolerances(c.tol...),
+		)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -293,7 +296,10 @@ func TestJacobi_convergence(t *testing.T) {
 	}
 
 	for _, c := range cases {
-		if _, _, err := eigen.Jacobi(c.in, c.sweeps, c.tol...); !errors.Is(err, c.want) {
+		if _, _, err := eigen.Jacobi(c.in,
+			eigen.WithSweeps(c.sweeps),
+			eigen.WithTolerances(c.tol...),
+		); !errors.Is(err, c.want) {
 			t.Errorf("in=%v, tol=%v, got=%v, want=%v", c.in, c.tol, err, c.want)
 		}
 	}
@@ -350,11 +356,17 @@ func TestJacobi_mixedScales(t *testing.T) {
 			[]complex128{0, 1e-30, 0},
 		)
 
-		if _, _, err := eigen.Jacobi(a, 0, c.tol...); !errors.Is(err, c.want.InitialErr) {
+		if _, _, err := eigen.Jacobi(a,
+			eigen.WithSweeps(0),
+			eigen.WithTolerances(c.tol...),
+		); !errors.Is(err, c.want.InitialErr) {
 			t.Errorf("%s: before first sweep got=%v, want=%v", c.name, err, c.want.InitialErr)
 		}
 
-		_, d, err := eigen.Jacobi(a, 1, c.tol...)
+		_, d, err := eigen.Jacobi(a,
+			eigen.WithSweeps(1),
+			eigen.WithTolerances(c.tol...),
+		)
 		if err != nil {
 			t.Errorf("%s: %v", c.name, err)
 			continue
@@ -395,7 +407,9 @@ func TestJacobi_scale(t *testing.T) {
 			[]complex128{-2i, -1},
 		)
 
-		v, d, err := eigen.Jacobi(a.Mul(complex(c.scale, 0)), 10)
+		v, d, err := eigen.Jacobi(a.Mul(complex(c.scale, 0)),
+			eigen.WithSweeps(10),
+		)
 		if err != nil {
 			t.Errorf("scale=%v: Jacobi returned %v", c.scale, err)
 			continue
@@ -428,7 +442,9 @@ func BenchmarkJacobi(b *testing.B) {
 
 			b.ResetTimer()
 			for range b.N {
-				if _, _, err := eigen.Jacobi(a, 100); err != nil {
+				if _, _, err := eigen.Jacobi(a,
+					eigen.WithSweeps(100),
+				); err != nil {
 					b.Fatal(err)
 				}
 			}
