@@ -1086,7 +1086,7 @@ func TestQubit_Equivalent(t *testing.T) {
 			name: "different peak amplitudes near the tolerance boundary",
 			a:    qubit.New(vector.New(1, 1, 1, 1)),
 			b:    qubit.New(vector.New(1, 1.000001+8e-6i, 1-8e-6i, 1)),
-			want: false,
+			want: true,
 		},
 		{
 			name: "outside default tolerance",
@@ -1110,6 +1110,47 @@ func TestQubit_Equivalent(t *testing.T) {
 
 		if got := c.b.Equivalent(c.a, c.tol...); got != c.want {
 			t.Errorf("%s: b.Equivalent(a) = %v, want %v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestEquivalentWithinTolerance(t *testing.T) {
+	cases := []struct {
+		name  string
+		a, b  *qubit.Qubit
+		equal bool
+	}{
+		{
+			name:  "small Z rotation",
+			a:     qubit.Plus(),
+			b:     qubit.Plus().RZ(1.5e-5, 0),
+			equal: true,
+		},
+		{
+			name:  "already equal before phase alignment",
+			a:     qubit.Pluses(2),
+			b:     qubit.New(vector.New(1+8e-6i, 1+8e-6i, 1+8e-6i, 1-8e-6i)),
+			equal: true,
+		},
+		{
+			name:  "global phase and small Z rotation",
+			a:     qubit.Plus(),
+			b:     qubit.Plus().RZ(1.5e-5, 0).Apply(gate.I().Mul(1i)),
+			equal: false,
+		},
+	}
+
+	for _, c := range cases {
+		a, b := c.a, c.b
+		s, v := a.State(), b.State()
+		if a.Equal(b) != c.equal || qubit.Equal(s, v) != c.equal {
+			t.Errorf("%s: expected Equal to return %v", c.name, c.equal)
+		}
+		if !a.Equivalent(b) || !b.Equivalent(a) {
+			t.Errorf("%s: expected equivalent qubits", c.name)
+		}
+		if !qubit.Equivalent(s, v) || !qubit.Equivalent(v, s) {
+			t.Errorf("%s: expected equivalent states", c.name)
 		}
 	}
 }

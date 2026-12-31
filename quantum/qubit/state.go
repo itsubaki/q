@@ -81,7 +81,8 @@ func Equal(s, v []State, tol ...float64) bool {
 
 // Equivalent returns true if s and v are equal up to a global phase.
 // Both states must be normalized and have matching basis labels in the same order.
-// The tolerances apply to each amplitude after phase alignment.
+// Amplitudes are compared first as given, then after aligning the global
+// phase using the inner product. Tolerances apply to each amplitude.
 func Equivalent(s, v []State, tol ...float64) bool {
 	if len(s) != len(v) {
 		return false
@@ -101,16 +102,18 @@ func equivalent[T any](a, b []T, amp func(T) complex128, tol ...float64) bool {
 		return false
 	}
 
-	var idx int
-	var largest float64
-	for i, v := range a {
-		mag := cmplx.Abs(amp(v)) * cmplx.Abs(amp(b[i]))
-		if mag > largest {
-			idx, largest = i, mag
-		}
+	// Phase alignment can increase the error of an individual amplitude.
+	if slices.EqualFunc(a, b, func(x, y T) bool {
+		return epsilon.IsClose(amp(x), amp(y), tol...)
+	}) {
+		return true
 	}
 
-	phase := amp(a[idx]) * cmplx.Conj(amp(b[idx]))
+	// The phase of <b|a> minimizes the L2 distance between a and phase*b.
+	var phase complex128
+	for i := range a {
+		phase += amp(a[i]) * cmplx.Conj(amp(b[i]))
+	}
 	if phase == 0 {
 		return false
 	}
