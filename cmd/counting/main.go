@@ -61,8 +61,10 @@ func controlledG(qsim *q.Q, r, s []q.Qubit, c, a q.Qubit) {
 func main() {
 	// flags
 	var t, top int
+	var cpuprofile string
 	flag.IntVar(&t, "t", 7, "positive number of precision bits")
 	flag.IntVar(&top, "top", 8, "top results")
+	flag.StringVar(&cpuprofile, "cpuprofile", "", "write CPU profile to file")
 	flag.Parse()
 
 	// validate inputs
@@ -71,20 +73,22 @@ func main() {
 		return
 	}
 
-	f, err := os.Create("cpu.prof")
-	if err != nil {
-		panic(err)
-	}
-	defer func() {
-		if err := f.Close(); err != nil {
-			fmt.Println(err)
+	if cpuprofile != "" {
+		f, err := os.Create(cpuprofile)
+		if err != nil {
+			panic(err)
 		}
-	}()
+		defer func() {
+			if err := f.Close(); err != nil {
+				fmt.Println(err)
+			}
+		}()
 
-	if err := pprof.StartCPUProfile(f); err != nil {
-		panic(err)
+		if err := pprof.StartCPUProfile(f); err != nil {
+			panic(err)
+		}
+		defer pprof.StopCPUProfile()
 	}
-	defer pprof.StopCPUProfile()
 
 	// quantum simulator
 	qsim := q.New()
