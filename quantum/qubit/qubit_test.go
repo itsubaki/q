@@ -1532,39 +1532,42 @@ func TestQubit_Measure(t *testing.T) {
 	}
 }
 
-type mcCase struct {
-	in      string
-	g       *matrix.Matrix
-	control []int
-	target  []int
-	want    *qubit.Qubit
-}
-
-func mcCases() []mcCase {
-	return []mcCase{
+func TestQubit_MC(t *testing.T) {
+	cases := []struct {
+		name    string
+		in      *qubit.Qubit
+		g       *matrix.Matrix
+		control []int
+		target  []int
+		want    *qubit.Qubit
+	}{
 		{
-			in:      "10",
+			name:    "controlled X",
+			in:      qubit.From("10"),
 			g:       gate.X(),
 			control: []int{0},
 			target:  []int{1},
 			want:    qubit.From("11"),
 		},
 		{
-			in:      "010",
+			name:    "CX with inactive control",
+			in:      qubit.From("010"),
 			g:       gate.CX(2, 0, 1),
 			control: []int{0},
 			target:  []int{1, 2},
 			want:    qubit.From("010"),
 		},
 		{
-			in:      "110",
+			name:    "CX with active control",
+			in:      qubit.From("110"),
 			g:       gate.CX(2, 0, 1),
 			control: []int{0},
 			target:  []int{1, 2},
 			want:    qubit.From("111"),
 		},
 		{
-			in:      "110",
+			name:    "CX with reversed targets",
+			in:      qubit.From("110"),
 			g:       gate.CX(2, 0, 1),
 			control: []int{0},
 			target:  []int{2, 1},
@@ -1572,21 +1575,49 @@ func mcCases() []mcCase {
 		},
 	}
 
-}
-
-func TestQubit_MC(t *testing.T) {
-	for _, c := range mcCases() {
-		if got := qubit.From(c.in).MC(c.g, c.control, c.target); !got.Equal(c.want) {
-			t.Errorf("qubit.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)
+	for _, c := range cases {
+		if got := c.in.MC(c.g, c.control, c.target); !got.Equal(c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
 
 func TestQubit_Apply_MC(t *testing.T) {
-	for _, c := range mcCases() {
-		g := gate.MC(c.g, len(c.in), c.control, c.target)
-		if got := qubit.From(c.in).Apply(g); !got.Equal(c.want) {
-			t.Errorf("gate.MC input=%s target=%v: got=%v, want=%v", c.in, c.target, got, c.want)
+	cases := []struct {
+		name string
+		in   *qubit.Qubit
+		g    *matrix.Matrix
+		want *qubit.Qubit
+	}{
+		{
+			name: "controlled X",
+			in:   qubit.From("10"),
+			g:    gate.MC(gate.X(), 2, []int{0}, []int{1}),
+			want: qubit.From("11"),
+		},
+		{
+			name: "CX with inactive control",
+			in:   qubit.From("010"),
+			g:    gate.MC(gate.CX(2, 0, 1), 3, []int{0}, []int{1, 2}),
+			want: qubit.From("010"),
+		},
+		{
+			name: "CX with active control",
+			in:   qubit.From("110"),
+			g:    gate.MC(gate.CX(2, 0, 1), 3, []int{0}, []int{1, 2}),
+			want: qubit.From("111"),
+		},
+		{
+			name: "CX with reversed targets",
+			in:   qubit.From("110"),
+			g:    gate.MC(gate.CX(2, 0, 1), 3, []int{0}, []int{2, 1}),
+			want: qubit.From("110"),
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.in.Apply(c.g); !got.Equal(c.want) {
+			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
 		}
 	}
 }
