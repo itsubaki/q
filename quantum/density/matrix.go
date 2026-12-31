@@ -135,12 +135,13 @@ func (m *DensityMatrix) Fidelity(sigma *DensityMatrix) (float64, error) {
 		return 0, ErrDimensionMismatch
 	}
 
-	sqrtm, err := m.Sqrt(0)
+	var atol, rtol float64
+	sqrtm, err := m.Sqrt(atol, rtol)
 	if err != nil {
 		return 0, err
 	}
 
-	sqrts, err := sigma.Sqrt(0)
+	sqrts, err := sigma.Sqrt(atol, rtol)
 	if err != nil {
 		return 0, err
 	}
@@ -181,7 +182,8 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix) (float64, error) {
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
-	_, d, err := spectrum(m.rho, 0)
+	var atol, rtol float64
+	_, d, err := spectrum(m.rho, atol, rtol)
 	if err != nil {
 		return 0, err
 	}
@@ -208,7 +210,8 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 		return 0, ErrDimensionMismatch
 	}
 
-	v, d, err := spectrum(sigma.rho, 0)
+	var atol, rtol float64
+	v, d, err := spectrum(sigma.rho, atol, rtol)
 	if err != nil {
 		return 0, err
 	}
@@ -235,18 +238,6 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 	}
 
 	return max(0, cross-entropy), nil
-}
-
-// Sqrt returns the square root of the density matrix.
-func (m *DensityMatrix) Sqrt(tol ...float64) (*DensityMatrix, error) {
-	v, d, err := sqrt(m.rho, tol...)
-	if err != nil {
-		return nil, err
-	}
-
-	return &DensityMatrix{
-		rho: matrix.MatMul(v, d, v.Dagger()),
-	}, nil
 }
 
 // TensorProduct returns the tensor product of two density matrices.
@@ -280,7 +271,8 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 		return 0, nil, ErrDimensionMismatch
 	}
 
-	sqrtm, err := m.Sqrt(0)
+	var atol, rtol float64
+	sqrtm, err := m.Sqrt(atol, rtol)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -489,10 +481,22 @@ func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...
 	return m.ApplyChannelFunc(fn...)
 }
 
-// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
-func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, error) {
+// Sqrt returns the square root of the density matrix.
+func (m *DensityMatrix) Sqrt(tol ...float64) (*DensityMatrix, error) {
 	atol, rtol := epsilon.Tol(tol...)
-	v, d, err := spectrum(a, 0, min(epsilon.MachineEpsilon, atol*atol, rtol))
+	v, d, err := sqrt(m.rho, atol, rtol)
+	if err != nil {
+		return nil, err
+	}
+
+	return &DensityMatrix{
+		rho: matrix.MatMul(v, d, v.Dagger()),
+	}, nil
+}
+
+// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
+func sqrt(a *matrix.Matrix, atol, rtol float64) (*matrix.Matrix, *matrix.Matrix, error) {
+	v, d, err := spectrum(a, atol*atol, rtol)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -506,8 +510,8 @@ func sqrt(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, err
 
 // spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
 // near the numerical noise floor for cancellation before taking logs or roots.
-func spectrum(a *matrix.Matrix, tol ...float64) (*matrix.Matrix, *matrix.Matrix, error) {
-	v, d, err := eigen.Jacobi(a, eigen.WithTolerances(tol...))
+func spectrum(a *matrix.Matrix, atol, rtol float64) (*matrix.Matrix, *matrix.Matrix, error) {
+	v, d, err := eigen.Jacobi(a, eigen.WithTolerances(atol, rtol))
 	if err != nil {
 		return nil, nil, err
 	}
