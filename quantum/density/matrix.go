@@ -5,12 +5,12 @@ import (
 	"iter"
 	"math"
 	"math/bits"
-	"math/cmplx"
 
 	"github.com/itsubaki/q/math/eigen"
 	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/math/number"
+	"github.com/itsubaki/q/math/svd"
 	"github.com/itsubaki/q/quantum/channel"
 	"github.com/itsubaki/q/quantum/qubit"
 )
@@ -20,13 +20,15 @@ var ErrDimensionMismatch = errors.New("dimension mismatch")
 
 // DensityMatrix represents a quantum state in the density matrix formalism.
 type DensityMatrix struct {
-	rho *matrix.Matrix
+	rho    *matrix.Matrix
+	factor *matrix.Matrix // X such that rho = X X†, retains small probabilities after rotation
 }
 
 // New returns a density matrix constructed from a pure state represented by a qubit.
 func New(qb *qubit.Qubit) *DensityMatrix {
 	return &DensityMatrix{
-		rho: qb.OuterProduct(qb),
+		rho:    qb.OuterProduct(qb),
+		factor: matrix.New(qb.Amplitude()).Transpose(),
 	}
 }
 
@@ -36,7 +38,8 @@ func New(qb *qubit.Qubit) *DensityMatrix {
 func NewMixed(states []WeightedState) (*DensityMatrix, error) {
 	if len(states) == 0 {
 		return &DensityMatrix{
-			rho: matrix.New(),
+			rho:    matrix.New(),
+			factor: matrix.New(),
 		}, nil
 	}
 
@@ -48,13 +51,20 @@ func NewMixed(states []WeightedState) (*DensityMatrix, error) {
 	}
 
 	rho := matrix.Zero(n, n)
-	for _, s := range Normalize(states) {
+	x := matrix.Zero(n, len(states))
+	for j, s := range Normalize(states) {
+		scale := complex(math.Sqrt(s.Probability), 0)
+		for i, z := range s.Qubit.Amplitude() {
+			x.Set(i, j, scale*z)
+		}
+
 		op := s.OuterProduct().Mul(complex(s.Probability, 0))
 		rho = rho.Add(op)
 	}
 
 	return &DensityMatrix{
-		rho: rho,
+		rho:    rho,
+		factor: compact(x),
 	}, nil
 }
 
@@ -63,9 +73,15 @@ func (m *DensityMatrix) At(i, j int) complex128 {
 	return m.rho.At(i, j)
 }
 
-// Seq2 returns a sequence of rows.
+// Seq2 returns copies of the rows so callers cannot invalidate the factor.
 func (m *DensityMatrix) Seq2() iter.Seq2[int, []complex128] {
-	return m.rho.Seq2()
+	return func(yield func(int, []complex128) bool) {
+		for i, row := range m.rho.Seq2() {
+			if !yield(i, append([]complex128(nil), row...)) {
+				return
+			}
+		}
+	}
 }
 
 // Dim returns the dimension of the density matrix.
@@ -135,39 +151,18 @@ func (m *DensityMatrix) Fidelity(sigma *DensityMatrix) (float64, error) {
 		return 0, ErrDimensionMismatch
 	}
 
-	var atol, rtol float64
-	sqrtm, err := m.Sqrt(atol, rtol)
+	// For rho = X X† and sigma = Y Y†, F is the trace norm of X† Y.
+	_, s, _, err := svd.Jacobi(m.factor.Dagger().MatMul(sigma.factor))
 	if err != nil {
 		return 0, err
 	}
 
-	sqrts, err := sigma.Sqrt(atol, rtol)
-	if err != nil {
-		return 0, err
+	var f float64
+	for _, sv := range s {
+		f += sv
 	}
 
-	a := matrix.MatMul(sqrtm.rho, sqrts.rho)
-	n := a.Rows
-	h := matrix.Zero(2*n, 2*n)
-	for i := range n {
-		for j := range n {
-			z := a.At(i, j)
-			h.Set(i, n+j, z)
-			h.Set(n+j, i, cmplx.Conj(z))
-		}
-	}
-
-	_, d, err := eigen.Jacobi(h)
-	if err != nil {
-		return 0, err
-	}
-
-	var tr float64
-	for i := range d.Rows {
-		tr += math.Abs(real(d.At(i, i)))
-	}
-
-	return 0.5 * tr, nil
+	return f, nil
 }
 
 // FidelitySquared returns the squared fidelity between two density matrices.
@@ -182,54 +177,54 @@ func (m *DensityMatrix) FidelitySquared(sigma *DensityMatrix) (float64, error) {
 
 // VonNeumannEntropy returns the von Neumann entropy of the density matrix.
 func (m *DensityMatrix) VonNeumannEntropy() (float64, error) {
-	var atol, rtol float64
-	_, d, err := spectrum(m.rho, atol, rtol)
+	_, s, _, err := svd.Jacobi(m.factor)
 	if err != nil {
 		return 0, err
 	}
 
+	if len(s) == 1 && math.Abs(s[0]-1) <= float64(m.rho.Rows)*epsilon.MachineEpsilon {
+		return 0, nil
+	}
+
 	var entropy float64
-	for i := range d.Rows {
-		if lambda := real(d.At(i, i)); lambda > 0 {
-			entropy -= lambda * math.Log2(lambda)
-		}
+	for _, sv := range s {
+		entropy -= 2 * sv * sv * math.Log2(sv)
 	}
 
 	return max(0, entropy), nil
 }
 
-// RelativeEntropy returns the quantum relative entropy.
-// If supp(m) is not contained in supp(sigma), it returns +Inf.
-//
-// Support is estimated numerically. For each computed null eigenvector of
-// sigma, weights in m up to n*epsilon.MachineEpsilon are treated as
-// zero, where n is the matrix dimension. This heuristic can miss tiny
-// weights or report +Inf for nearly singular states due to roundoff.
+// RelativeEntropy returns the quantum relative entropy in bits.
+// It returns +Inf if the total weight outside the support of sigma
+// exceeds n times machine epsilon, where n is the matrix dimension.
+// Support is estimated from the weighted state vectors. Very nearly
+// dependent vectors may be indistinguishable from dependent ones.
 func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 	if !m.rho.EqualDim(sigma.rho) {
 		return 0, ErrDimensionMismatch
 	}
 
-	var atol, rtol float64
-	v, d, err := spectrum(sigma.rho, atol, rtol)
+	u, s, _, err := svd.Jacobi(sigma.factor)
 	if err != nil {
 		return 0, err
 	}
 
-	eps := float64(d.Rows) * epsilon.MachineEpsilon
-	var cross float64
-	for i := range d.Rows {
-		w := weight(m.rho, v, i)
-
-		lambda := real(d.At(i, i))
-		if lambda > 0 {
-			cross -= w * math.Log2(lambda)
-			continue
-		}
-
-		if w > eps {
+	// For rho = X X† the squared row norms of U† X give the weights
+	// in sigma's eigenbasis. Compute the residual directly to avoid
+	// subtracting nearly equal probabilities.
+	proj := u.Dagger().MatMul(m.factor)
+	if u.Cols < u.Rows {
+		residual := m.factor.Sub(u.MatMul(proj))
+		outside := squaredNorm(residual.Data)
+		if outside > float64(u.Rows)*epsilon.MachineEpsilon {
 			return math.Inf(1), nil
 		}
+	}
+
+	var cross float64
+	for i, sv := range s {
+		w := squaredNorm(proj.Row(i))
+		cross -= 2 * w * math.Log2(sv)
 	}
 
 	entropy, err := m.VonNeumannEntropy()
@@ -243,14 +238,16 @@ func (m *DensityMatrix) RelativeEntropy(sigma *DensityMatrix) (float64, error) {
 // TensorProduct returns the tensor product of two density matrices.
 func (m *DensityMatrix) TensorProduct(n *DensityMatrix) *DensityMatrix {
 	return &DensityMatrix{
-		rho: m.rho.TensorProduct(n.rho),
+		rho:    m.rho.TensorProduct(n.rho),
+		factor: m.factor.TensorProduct(n.factor),
 	}
 }
 
 // Clone returns a copy of m.
 func (m *DensityMatrix) Clone() *DensityMatrix {
 	return &DensityMatrix{
-		rho: m.rho.Clone(),
+		rho:    m.rho.Clone(),
+		factor: m.factor.Clone(),
 	}
 }
 
@@ -264,20 +261,12 @@ func (m *DensityMatrix) Clone() *DensityMatrix {
 //
 // For very rare outcomes, roundoff can dominate the probability and distort
 // the relative weights within a projected subspace of dimension greater than one.
-// Computing the matrix square root can also treat tiny positive eigenvalues
-// as zero, causing Measure to return zero for an outcome with positive probability.
 func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatrix, error) {
 	if !m.rho.EqualDim(projector) {
 		return 0, nil, ErrDimensionMismatch
 	}
 
-	var atol, rtol float64
-	sqrtm, err := m.Sqrt(atol, rtol)
-	if err != nil {
-		return 0, nil, err
-	}
-
-	a := projector.MatMul(projector.MatMul(sqrtm.rho))
+	a := projector.MatMul(projector.MatMul(m.factor))
 
 	var scale float64
 	for _, z := range a.Data {
@@ -286,7 +275,8 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 
 	if scale == 0 {
 		return 0, &DensityMatrix{
-			rho: matrix.ZeroLike(m.rho),
+			rho:    matrix.ZeroLike(m.rho),
+			factor: matrix.Zero(m.rho.Rows, 0),
 		}, nil
 	}
 
@@ -299,7 +289,8 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 	p := tr * scale * scale
 	if p == 0 {
 		return 0, &DensityMatrix{
-			rho: matrix.ZeroLike(m.rho),
+			rho:    matrix.ZeroLike(m.rho),
+			factor: matrix.Zero(m.rho.Rows, 0),
 		}, nil
 	}
 
@@ -308,7 +299,8 @@ func (m *DensityMatrix) Measure(projector *matrix.Matrix) (float64, *DensityMatr
 	}
 
 	return min(1, p), &DensityMatrix{
-		rho: rho,
+		rho:    rho,
+		factor: a.Mul(complex(1/math.Sqrt(tr), 0)),
 	}, nil
 }
 
@@ -327,8 +319,11 @@ func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	p, q := m.Dim()
 	d := 1 << (n - bits.OnesCount(uint(mask)))
 	rho := matrix.Zero(d, d)
+	x := matrix.Zero(d, p/d*m.factor.Cols)
 	for i := range p {
 		ti, ki := split(i, n, mask)
+		copy(x.Row(ki)[ti*m.factor.Cols:], m.factor.Row(i))
+
 		for j := range q {
 			tj, kj := split(j, n, mask)
 			if ti != tj {
@@ -340,7 +335,8 @@ func (m *DensityMatrix) PartialTrace(qb ...int) *DensityMatrix {
 	}
 
 	return &DensityMatrix{
-		rho: rho,
+		rho:    rho,
+		factor: compact(x),
 	}
 }
 
@@ -449,16 +445,23 @@ func (m *DensityMatrix) ApplyKraus(ops ...*matrix.Matrix) *DensityMatrix {
 
 	n := ops[0].Rows
 	rho := matrix.Zero(n, n)
-	for _, k := range ops {
+	x := matrix.Zero(n, len(ops)*m.factor.Cols)
+	for j, k := range ops {
+		for i, row := range k.MatMul(m.factor).Seq2() {
+			copy(x.Row(i)[j*m.factor.Cols:], row)
+		}
+
 		rho = rho.Add(matrix.MatMul(k, m.rho, k.Dagger()))
 	}
 
 	return &DensityMatrix{
-		rho: rho,
+		rho:    rho,
+		factor: compact(x),
 	}
 }
 
-// Equal returns true if the density matrices are equal.
+// Equal compares the stored matrix entries. Two matrices can round to the
+// same entries while their factors retain different small probabilities.
 func (m *DensityMatrix) Equal(sigma *DensityMatrix, tol ...float64) bool {
 	return m.rho.Equal(sigma.rho, tol...)
 }
@@ -481,68 +484,27 @@ func (m *DensityMatrix) applyChannelFunc(f func(int) channel.ChannelFunc, qb ...
 	return m.ApplyChannelFunc(fn...)
 }
 
-// Sqrt returns the square root of the density matrix.
+// Sqrt returns the positive square root of the density matrix.
+// Optional absolute and relative tolerances control Jacobi rotations.
+// A single value sets both tolerances. By default rotations continue
+// to the relative precision of the column inner products.
 func (m *DensityMatrix) Sqrt(tol ...float64) (*DensityMatrix, error) {
-	atol, rtol := epsilon.Tol(tol...)
-	v, d, err := sqrt(m.rho, atol, rtol)
+	x, s, _, err := svd.Jacobi(m.factor, svd.WithTolerances(tol...))
 	if err != nil {
 		return nil, err
 	}
 
+	// If X = U S V†, the square root of X X† is U S U†.
+	for _, row := range x.Seq2() {
+		for j := range row {
+			row[j] *= complex(math.Sqrt(s[j]), 0)
+		}
+	}
+
 	return &DensityMatrix{
-		rho: matrix.MatMul(v, d, v.Dagger()),
+		rho:    x.MatMul(x.Dagger()),
+		factor: x,
 	}, nil
-}
-
-// sqrt returns v and diagonal d such that sqrt(a) = v * d * v†.
-func sqrt(a *matrix.Matrix, atol, rtol float64) (*matrix.Matrix, *matrix.Matrix, error) {
-	v, d, err := spectrum(a, atol*atol, rtol)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	d.Fdiag(func(lambda complex128) complex128 {
-		return complex(math.Sqrt(real(lambda)), 0)
-	})
-
-	return v, d, nil
-}
-
-// spectrum diagonalizes a positive semidefinite matrix. Check eigenvalues
-// near the numerical noise floor for cancellation before taking logs or roots.
-func spectrum(a *matrix.Matrix, atol, rtol float64) (*matrix.Matrix, *matrix.Matrix, error) {
-	v, d, err := eigen.Jacobi(a, eigen.WithTolerances(atol, rtol))
-	if err != nil {
-		return nil, nil, err
-	}
-
-	for i := range d.Rows {
-		if real(d.At(i, i)) <= float64(d.Rows)*epsilon.MachineEpsilon {
-			d.Set(i, i, complex(weight(a, v, i), 0))
-		}
-	}
-
-	return v, d, nil
-}
-
-// weight computes v† rho v for column idx. Scale the roundoff threshold
-// by the terms in the sum so a tiny weight without cancellation survives.
-func weight(rho, vectors *matrix.Matrix, idx int) float64 {
-	var sum, scale float64
-	for i := range rho.Rows {
-		vi := cmplx.Conj(vectors.At(i, idx))
-		for j := range rho.Cols {
-			term := vi * rho.At(i, j) * vectors.At(j, idx)
-			sum += real(term)
-			scale += cmplx.Abs(term)
-		}
-	}
-
-	if sum <= float64(rho.Rows)*epsilon.MachineEpsilon*scale {
-		return 0
-	}
-
-	return sum
 }
 
 // split separates the bits of x into two integers according to mask.
@@ -581,4 +543,35 @@ func split(x, n, mask int) (int, int) {
 	}
 
 	return trace, kept
+}
+
+// Each column of x is a state scaled by the square root of its probability.
+// Compress wide ensembles so repeated channels do not multiply storage.
+func compact(x *matrix.Matrix) *matrix.Matrix {
+	if x.Cols <= x.Rows {
+		return x
+	}
+
+	u, s, _, err := svd.Jacobi(x)
+	if err != nil {
+		// Keep the original ensemble if rotations fail.
+		return x
+	}
+
+	for _, row := range u.Seq2() {
+		for j := range row {
+			row[j] *= complex(s[j], 0)
+		}
+	}
+
+	return u
+}
+
+func squaredNorm(v []complex128) float64 {
+	var sum float64
+	for _, z := range v {
+		sum += real(z)*real(z) + imag(z)*imag(z)
+	}
+
+	return sum
 }
