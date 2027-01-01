@@ -16,7 +16,7 @@ var ErrNotConverged = errors.New("Jacobi method did not converge")
 // ||offdiag(A)||_F <= atol + rtol * ||A||_F, using the original norm of A.
 // The defaults are zero absolute tolerance and float64 machine epsilon
 // for relative tolerance. One argument sets both, as in epsilon.Tol.
-func Jacobi(a *matrix.Matrix, options ...JacobiOption) (vectors *matrix.Matrix, lambdas *matrix.Matrix, err error) {
+func Jacobi(a *matrix.Matrix, options ...JacobiOption) (vectors *matrix.Matrix, lambdas []float64, err error) {
 	opts := DefaultJacobiOptions()
 	for _, opt := range options {
 		opt(&opts)
@@ -66,9 +66,9 @@ func Jacobi(a *matrix.Matrix, options ...JacobiOption) (vectors *matrix.Matrix, 
 		return nil, nil, ErrNotConverged
 	}
 
-	d := matrix.ZeroLike(ak)
+	d := make([]float64, n)
 	for i := range n {
-		d.Set(i, i, ak.At(i, i))
+		d[i] = real(ak.At(i, i))
 	}
 
 	sort(v, d)
@@ -153,11 +153,11 @@ func rotate(a, v *matrix.Matrix, p, q int) {
 }
 
 // Selection sort swaps at most n-1 whole eigenvector columns.
-func sort(v, d *matrix.Matrix) {
-	for i := range d.Rows {
+func sort(v *matrix.Matrix, d []float64) {
+	for i := range d {
 		k := i
-		for j := i + 1; j < d.Rows; j++ {
-			if real(d.At(j, j)) < real(d.At(k, k)) {
+		for j := i + 1; j < len(d); j++ {
+			if d[j] < d[k] {
 				k = j
 			}
 		}
@@ -166,9 +166,7 @@ func sort(v, d *matrix.Matrix) {
 			continue
 		}
 
-		x := d.At(i, i)
-		d.Set(i, i, d.At(k, k))
-		d.Set(k, k, x)
+		d[i], d[k] = d[k], d[i]
 
 		for row := range v.Rows {
 			r := v.Row(row)

@@ -53,6 +53,16 @@ func ZeroLike(m *Matrix) *Matrix {
 	}
 }
 
+// Diag returns a square matrix with the real values in d on its diagonal.
+func Diag(d []float64) *Matrix {
+	m := Zero(len(d), len(d))
+	for i, v := range d {
+		m.Set(i, i, complex(v, 0))
+	}
+
+	return m
+}
+
 // Identity returns an identity matrix.
 func Identity(size int) *Matrix {
 	m := Zero(size, size)

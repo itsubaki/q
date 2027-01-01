@@ -24,12 +24,7 @@ func ExampleJacobi() {
 
 	fmt.Println(s)
 
-	d := matrix.Zero(len(s), len(s))
-	for i, z := range s {
-		d.Set(i, i, complex(z, 0))
-	}
-
-	fmt.Println(matrix.MatMul(u, d, v.Dagger()).Equal(x))
+	fmt.Println(matrix.MatMul(u, matrix.Diag(s), v.Dagger()).Equal(x))
 
 	// Output:
 	// [3 2]
@@ -171,16 +166,13 @@ func TestJacobi(t *testing.T) {
 				t.Errorf("Jacobi: V†V = %v, want identity", got)
 			}
 
-			d := matrix.Zero(rank, rank)
 			for i, z := range s {
 				if !(z > 0) || (i > 0 && z > s[i-1]) {
 					t.Fatalf("Jacobi: got %v, want positive singular values in descending order", s)
 				}
-
-				d.Set(i, i, complex(z, 0))
 			}
 
-			if got := matrix.MatMul(u, d, v.Dagger()); !got.Equal(original, 1e-13) {
+			if got := matrix.MatMul(u, matrix.Diag(s), v.Dagger()); !got.Equal(original, 1e-13) {
 				t.Errorf("Jacobi: U diag(s) V† = %v, want %v", got, original)
 			}
 		})
