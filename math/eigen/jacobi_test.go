@@ -6,13 +6,14 @@ import (
 	"math"
 	"math/cmplx"
 	"math/rand/v2"
+	"slices"
 	"testing"
 
 	"github.com/itsubaki/q/math/eigen"
 	"github.com/itsubaki/q/math/matrix"
 )
 
-func Example_sqrt() {
+func ExampleJacobi_sqrt() {
 	x := matrix.New(
 		[]complex128{0, 1},
 		[]complex128{1, 0},
@@ -23,11 +24,10 @@ func Example_sqrt() {
 		panic(err)
 	}
 
-	d.Fdiag(func(v complex128) complex128 {
-		return cmplx.Pow(v, 0.5)
-	})
+	root := matrix.Diag(d)
+	root.Fdiag(cmplx.Sqrt)
 
-	sqrtx := matrix.MatMul(v, d, v.Dagger())
+	sqrtx := matrix.MatMul(v, root, v.Dagger())
 	for _, row := range sqrtx.Seq2() {
 		fmt.Printf("%.3f\n", row)
 	}
@@ -62,7 +62,7 @@ func TestJacobi(t *testing.T) {
 		sweeps int
 		tol    []float64
 		in     *matrix.Matrix
-		want   *matrix.Matrix
+		want   []float64
 	}{
 		{
 			name:   "identity",
@@ -140,10 +140,7 @@ func TestJacobi(t *testing.T) {
 				[]complex128{1e-9, 0},
 				[]complex128{0, -1e-12},
 			),
-			want: matrix.New(
-				[]complex128{-1e-12, 0},
-				[]complex128{0, 1e-9},
-			),
+			want: []float64{-1e-12, 1e-9},
 		},
 		{
 			name:   "diagonal entries of different sizes",
@@ -160,10 +157,7 @@ func TestJacobi(t *testing.T) {
 				[]complex128{0, complex(x, x)},
 				[]complex128{complex(x, -x), 0},
 			),
-			want: matrix.New(
-				[]complex128{-x, 0},
-				[]complex128{0, x},
-			),
+			want: []float64{-x, x},
 		},
 		{
 			name:   "subnormal complex phase",
@@ -172,10 +166,7 @@ func TestJacobi(t *testing.T) {
 				[]complex128{0, complex(3*x, 4*x)},
 				[]complex128{complex(3*x, -4*x), 0},
 			),
-			want: matrix.New(
-				[]complex128{-5 * x, 0},
-				[]complex128{0, 5 * x},
-			),
+			want: []float64{-5 * x, 5 * x},
 		},
 		{
 			name:   "denominator overflow",
@@ -211,25 +202,24 @@ func TestJacobi(t *testing.T) {
 			continue
 		}
 
-		for i := 1; i < d.Rows; i++ {
-			if real(d.At(i-1, i-1)) > real(d.At(i, i)) {
-				t.Errorf("%s: unsorted eigenvalues: %v", c.name, d)
-			}
+		if len(d) != c.in.Rows {
+			t.Errorf("%s: Jacobi returned %d eigenvalues, want %d", c.name, len(d), c.in.Rows)
+			continue
+		}
+
+		if !slices.IsSorted(d) {
+			t.Errorf("%s: unsorted eigenvalues: %v", c.name, d)
 		}
 
 		if !v.IsUnitary(1e-14) {
 			t.Errorf("%s: v * v^dagger does not equal I", c.name)
 		}
 
-		if !d.IsDiagonal() {
-			t.Errorf("%s: d is not diagonal", c.name)
-		}
-
-		if c.want != nil && !d.Equal(c.want, 0) {
+		if c.want != nil && !slices.Equal(d, c.want) {
 			t.Errorf("%s: got=%v, want=%v", c.name, d, c.want)
 		}
 
-		if !matrix.MatMul(v, d, v.Dagger()).Equal(c.in, 1e-14) {
+		if !matrix.MatMul(v, matrix.Diag(d), v.Dagger()).Equal(c.in, 1e-14) {
 			t.Errorf("%s: v * d * v^dagger does not equal a", c.name)
 		}
 	}
@@ -308,7 +298,7 @@ func TestJacobi_convergence(t *testing.T) {
 func TestJacobi_mixedScales(t *testing.T) {
 	type want struct {
 		InitialErr  error
-		Eigenvalues [3]complex128
+		Eigenvalues []float64
 	}
 
 	cases := []struct {
@@ -321,7 +311,7 @@ func TestJacobi_mixedScales(t *testing.T) {
 			tol:  []float64{0},
 			want: want{
 				InitialErr:  eigen.ErrNotConverged,
-				Eigenvalues: [3]complex128{-1e-30, 1e-30, 1e300},
+				Eigenvalues: []float64{-1e-30, 1e-30, 1e300},
 			},
 		},
 		{
@@ -329,7 +319,7 @@ func TestJacobi_mixedScales(t *testing.T) {
 			tol:  []float64{1e-31, 0},
 			want: want{
 				InitialErr:  eigen.ErrNotConverged,
-				Eigenvalues: [3]complex128{-1e-30, 1e-30, 1e300},
+				Eigenvalues: []float64{-1e-30, 1e-30, 1e300},
 			},
 		},
 		{
@@ -337,14 +327,14 @@ func TestJacobi_mixedScales(t *testing.T) {
 			tol:  []float64{2e-30, 0},
 			want: want{
 				InitialErr:  nil,
-				Eigenvalues: [3]complex128{0, 0, 1e300},
+				Eigenvalues: []float64{0, 0, 1e300},
 			},
 		},
 		{
 			name: "within default relative tolerance",
 			want: want{
 				InitialErr:  nil,
-				Eigenvalues: [3]complex128{0, 0, 1e300},
+				Eigenvalues: []float64{0, 0, 1e300},
 			},
 		},
 	}
@@ -372,10 +362,8 @@ func TestJacobi_mixedScales(t *testing.T) {
 			continue
 		}
 
-		for i, want := range c.want.Eigenvalues {
-			if got := d.At(i, i); got != want {
-				t.Errorf("%s: eigenvalue %d got=%v, want=%v", c.name, i, got, want)
-			}
+		if !slices.Equal(d, c.want.Eigenvalues) {
+			t.Errorf("%s: Jacobi eigenvalues got=%v, want=%v", c.name, d, c.want.Eigenvalues)
 		}
 	}
 }
@@ -415,7 +403,7 @@ func TestJacobi_scale(t *testing.T) {
 			continue
 		}
 
-		scaled := d.Mul(complex(1/c.scale, 0))
+		scaled := matrix.Diag(d).Mul(complex(1/c.scale, 0))
 		if !scaled.Equal(c.want, 1e-14) {
 			t.Errorf("scale=%v, got=%v, want=%v", c.scale, scaled, c.want)
 		}

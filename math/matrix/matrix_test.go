@@ -56,6 +56,17 @@ func ExampleZero() {
 	// [(0+0i) (0+0i) (0+0i) (0+0i)]
 }
 
+func ExampleDiag() {
+	d := matrix.Diag([]float64{-1, 2})
+	for _, row := range d.Seq2() {
+		fmt.Println(row)
+	}
+
+	// Output:
+	// [(-1+0i) (0+0i)]
+	// [(0+0i) (2+0i)]
+}
+
 func ExampleMatrix_Seq2() {
 	m := matrix.New(
 		[]complex128{1, 1},
@@ -370,6 +381,37 @@ func ExampleMatrix_TensorProduct() {
 	// [(0+0i) (0+0i) (1+0i) (0+0i)]
 	// [(0+0i) (1+0i) (0+0i) (0+0i)]
 	// [(1+0i) (0+0i) (0+0i) (0+0i)]
+}
+
+func TestDiag(t *testing.T) {
+	cases := []struct {
+		in   []float64
+		want *matrix.Matrix
+	}{
+		{
+			in:   nil,
+			want: matrix.Zero(0, 0),
+		},
+		{
+			in:   []float64{2},
+			want: matrix.New([]complex128{2}),
+		},
+		{
+			in: []float64{3, 0, -0.5},
+			want: matrix.New(
+				[]complex128{3, 0, 0},
+				[]complex128{0, 0, 0},
+				[]complex128{0, 0, -0.5},
+			),
+		},
+	}
+
+	for _, c := range cases {
+		got := matrix.Diag(c.in)
+		if !got.Equal(c.want, 0) {
+			t.Errorf("Diag(%v): got %v, want %v", c.in, got, c.want)
+		}
+	}
 }
 
 func TestMatrix_Row(t *testing.T) {

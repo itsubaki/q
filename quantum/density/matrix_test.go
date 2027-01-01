@@ -21,8 +21,14 @@ func ExampleDensityMatrix_RelativeEntropy() {
 
 	rho := density.New(qubit.Zeros(2))
 	sigma, err := density.NewMixed([]density.WeightedState{
-		{Probability: p, Qubit: qubit.Zeros(2)},
-		{Probability: 1 - p, Qubit: qubit.Pluses(2)},
+		{
+			Probability: p,
+			Qubit:       qubit.Zeros(2),
+		},
+		{
+			Probability: 1 - p,
+			Qubit:       qubit.Pluses(2),
+		},
 	})
 	if err != nil {
 		panic(err)
@@ -39,13 +45,19 @@ func ExampleDensityMatrix_RelativeEntropy() {
 	// 7.7822584625
 }
 
-func Example_inf() {
+func ExampleDensityMatrix_RelativeEntropy_nearlySingular() {
 	const p = 1e-9
 
 	rho := density.New(qubit.Zeros(2))
 	sigma, err := density.NewMixed([]density.WeightedState{
-		{Probability: p, Qubit: qubit.Zeros(2)},
-		{Probability: 1 - p, Qubit: qubit.Pluses(2)},
+		{
+			Probability: p,
+			Qubit:       qubit.Zeros(2),
+		},
+		{
+			Probability: 1 - p,
+			Qubit:       qubit.Pluses(2),
+		},
 	})
 	if err != nil {
 		panic(err)
@@ -56,21 +68,25 @@ func Example_inf() {
 		panic(err)
 	}
 
-	// Expected: 22.734293
-	// But the support threshold treats this tiny weight as zero, so the result is +Inf.
-	fmt.Println(d)
+	fmt.Printf("%.6f\n", d)
 
 	// Output:
-	// +Inf
+	// 22.734293
 }
 
-func Example_unitary() {
+func ExampleDensityMatrix_RelativeEntropy_unitary() {
 	const p = 0x1p-52
 
 	rho := density.New(qubit.Zero())
 	sigma, err := density.NewMixed([]density.WeightedState{
-		{Probability: p, Qubit: qubit.Zero()},
-		{Probability: 1 - p, Qubit: qubit.One()},
+		{
+			Probability: p,
+			Qubit:       qubit.Zero(),
+		},
+		{
+			Probability: 1 - p,
+			Qubit:       qubit.One(),
+		},
 	})
 	if err != nil {
 		panic(err)
@@ -89,15 +105,12 @@ func Example_unitary() {
 			panic(err)
 		}
 
-		// Expected
-		// 52 1.4901161193847656e-08
-		// 52 1.4901161193847656e-08
-		fmt.Println(d, f)
+		fmt.Printf("%.6f %.8g\n", d, f)
 	}
 
 	// Output:
-	// 52 1.4901161193847656e-08
-	// +Inf 0
+	// 52.000000 1.4901161e-08
+	// 52.000000 1.4901161e-08
 }
 
 func Example_channel() {
@@ -491,6 +504,38 @@ func ExampleDensityMatrix_ApplyKraus() {
 	// true
 }
 
+func TestNew_inputIsolation(t *testing.T) {
+	qb := qubit.Zero()
+	rho := density.New(qb)
+
+	qb.X(0)
+
+	if got := rho.At(0, 0); got != 1 {
+		t.Errorf("New after input mutation: At(0, 0) = %v, want 1", got)
+	}
+
+	got, err := rho.RelativeEntropy(density.New(qubit.Zero()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != 0 {
+		t.Errorf("New after input mutation: RelativeEntropy = %v, want 0", got)
+	}
+}
+
+func TestDensityMatrix_Seq2(t *testing.T) {
+	rho := density.New(qubit.Zero())
+
+	for _, row := range rho.Seq2() {
+		clear(row)
+	}
+
+	if got := rho.At(0, 0); got != 1 {
+		t.Errorf("Seq2 after clearing returned rows: At(0, 0) = %v, want 1", got)
+	}
+}
+
 func TestNewMixed(t *testing.T) {
 	cases := []struct {
 		s       []density.WeightedState
@@ -852,6 +897,42 @@ func TestDensityMatrix_Apply(t *testing.T) {
 		if !epsilon.IsCloseF64(got, c.want) {
 			t.Errorf("case %d: Apply got=%v, want=%v", i, got, c.want)
 		}
+	}
+}
+
+func TestDensityMatrix_PartialTrace_rareState(t *testing.T) {
+	const p = 1e-28
+
+	// Tracing out an independent auxiliary qubit preserves the rare state.
+	rho := density.New(qubit.One()).Apply(gate.H())
+	sigma := density.New(qubit.Zero()).
+		BitFlip(p).
+		Apply(gate.H()).
+		Clone().
+		TensorProduct(density.New(qubit.Plus())).
+		PartialTrace(1)
+
+	d, err := rho.RelativeEntropy(sigma)
+	if want := -math.Log2(p); err != nil || !epsilon.IsCloseF64(d, want, 1e-12, 0) {
+		t.Errorf("RelativeEntropy: got %v, %v, want %v, nil", d, err, want)
+	}
+
+	f, err := rho.Fidelity(sigma)
+	if want := math.Sqrt(p); err != nil || !epsilon.IsCloseF64(f, want, 0, 1e-12) {
+		t.Errorf("Fidelity: got %v, %v, want %v, nil", f, err, want)
+	}
+
+	prob, post, err := sigma.Measure(observable.Projector(qubit.Minus()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !epsilon.IsCloseF64(prob, p, 0, 1e-12) {
+		t.Errorf("Measure: got probability %v, want %v", prob, p)
+	}
+
+	if !post.Equal(rho, 1e-12) {
+		t.Errorf("Measure: got state %v, want |->", post)
 	}
 }
 
@@ -2123,6 +2204,58 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 		wantErr error
 	}{
 		{
+			name: "duplicate plus states with zero weight on minus",
+			rho:  density.New(qubit.Minus()),
+			sigma: func() *density.DensityMatrix {
+				sigma, err := density.NewMixed([]density.WeightedState{
+					{
+						Probability: 0.5,
+						Qubit:       qubit.Plus(),
+					},
+					{
+						Probability: 0,
+						Qubit:       qubit.Minus(),
+					},
+					{
+						Probability: 0.5,
+						Qubit:       qubit.Plus(),
+					},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return sigma
+			}(),
+			want: math.Inf(1),
+		},
+		{
+			name: "duplicate plus states with rare minus component",
+			rho:  density.New(qubit.Minus()),
+			sigma: func() *density.DensityMatrix {
+				sigma, err := density.NewMixed([]density.WeightedState{
+					{
+						Probability: 0.5,
+						Qubit:       qubit.Plus(),
+					},
+					{
+						Probability: 1e-28,
+						Qubit:       qubit.Minus(),
+					},
+					{
+						Probability: 0.5,
+						Qubit:       qubit.Plus(),
+					},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				return sigma
+			}(),
+			want: -math.Log2(1e-28),
+		},
+		{
 			name:  "identical pure states",
 			rho:   density.New(qubit.Zero()),
 			sigma: density.New(qubit.Zero()),
@@ -2418,6 +2551,127 @@ func TestDensityMatrix_RelativeEntropy(t *testing.T) {
 
 		if got < 0 || !epsilon.IsCloseF64(got, c.want, 1e-12) {
 			t.Errorf("%s: got=%v, want=%v", c.name, got, c.want)
+		}
+	}
+}
+
+func TestDensityMatrix_RelativeEntropy_nearlySingular(t *testing.T) {
+	cases := []struct {
+		name string
+		op   *matrix.Matrix
+	}{
+		{
+			name: "identity",
+			op:   gate.I(2),
+		},
+		{
+			name: "Hadamard",
+			op:   gate.H(2),
+		},
+		{
+			name: "complex rotation",
+			op:   gate.U(0.7, 0.2, -0.9).TensorProduct(gate.U(0.3, -0.8, 0.6)),
+		},
+	}
+
+	for _, c := range cases {
+		for _, p := range []float64{0, 0.5, 0.001, 1e-9, 1e-12, 1e-16, 1e-28, 1e-100} {
+			t.Run(fmt.Sprintf("%s/p=%g", c.name, p), func(t *testing.T) {
+				sigma, err := density.NewMixed([]density.WeightedState{
+					{
+						Probability: p,
+						Qubit:       qubit.Zeros(2),
+					},
+					{
+						Probability: 1 - p,
+						Qubit:       qubit.Pluses(2),
+					},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				rotated := sigma.Apply(c.op)
+				rho := density.New(qubit.Zeros(2)).Apply(c.op)
+				outside := density.New(qubit.From("01")).Apply(c.op)
+
+				// In the two-dimensional support the trace is 1 and the determinant
+				// is 3p(1-p)/4. Compute the small eigenvalue without subtraction.
+				det := 0.75 * p * (1 - p)
+				gap := math.Sqrt(1 - 4*det)
+				lo := 2 * det / (1 + gap)
+				w := (0.75*(1-p) - lo) / gap
+				want := -w*math.Log2(lo) - (1-w)*math.Log1p(-lo)/math.Ln2
+
+				got, err := rho.RelativeEntropy(rotated)
+				if err != nil || !epsilon.IsCloseF64(got, want, 1e-12, 0) {
+					t.Errorf("RelativeEntropy(|00>): got %v, %v, want %v, nil", got, err, want)
+				}
+
+				got, err = outside.RelativeEntropy(rotated)
+				if err != nil || !math.IsInf(got, 1) {
+					t.Errorf("RelativeEntropy(|01>): got %v, %v, want +Inf, nil", got, err)
+				}
+			})
+		}
+	}
+}
+
+func TestDensityMatrix_RelativeEntropy_rotatedEigenstate(t *testing.T) {
+	cases := []struct {
+		name string
+		op   *matrix.Matrix
+	}{
+		{
+			name: "identity",
+			op:   gate.I(),
+		},
+		{
+			name: "Hadamard",
+			op:   gate.H(),
+		},
+		{
+			name: "complex rotation",
+			op:   gate.U(0.32, -0.7, 0.9),
+		},
+	}
+
+	for _, c := range cases {
+		for _, p := range []float64{0, 1e-9, 0x1p-53, 1e-28, 1e-100, math.SmallestNonzeroFloat64} {
+			t.Run(fmt.Sprintf("%s/p=%g", c.name, p), func(t *testing.T) {
+				sigma, err := density.NewMixed([]density.WeightedState{
+					{
+						Probability: 1 - p,
+						Qubit:       qubit.Zero(),
+					},
+					{
+						Probability: p,
+						Qubit:       qubit.One(),
+					},
+				})
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				rho := density.New(qubit.One()).Apply(c.op)
+				rotated := sigma.Apply(c.op)
+				want := -math.Log2(p)
+
+				got, err := rho.RelativeEntropy(rotated)
+				if err != nil || !epsilon.IsCloseF64(got, want, 1e-11, 0) {
+					t.Errorf("RelativeEntropy(sigma): got %v, %v, want %v, nil", got, err, want)
+				}
+
+				root, err := rotated.Sqrt()
+				if err != nil {
+					t.Fatal(err)
+				}
+
+				got, err = rho.RelativeEntropy(root)
+				if err != nil || !epsilon.IsCloseF64(got, want/2, 1e-11, 0) {
+					t.Errorf("RelativeEntropy(sqrt(sigma)): got %v, %v, want %v, nil", got, err, want/2)
+				}
+			})
 		}
 	}
 }
