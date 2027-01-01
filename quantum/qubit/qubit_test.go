@@ -928,6 +928,18 @@ func ExampleQubit_Rand() {
 	// 0.98505615011337
 }
 
+func ExampleQubit_Equivalent() {
+	a := qubit.Plus()
+	b := qubit.New(vector.New(1i, 1i))
+
+	fmt.Println(a.Equal(b))
+	fmt.Println(a.Equivalent(b))
+
+	// Output:
+	// false
+	// true
+}
+
 func TestQubit_State(t *testing.T) {
 	cases := []struct {
 		name string
@@ -1050,6 +1062,46 @@ func TestQubit_NumQubits(t *testing.T) {
 	}
 }
 
+func TestQubit_Equal(t *testing.T) {
+	cases := []struct {
+		name string
+		a, b *qubit.Qubit
+		tol  []float64
+		want bool
+	}{
+		{
+			name: "small Z rotation",
+			a:    qubit.Plus(),
+			b:    qubit.Plus().RZ(1.5e-5, 0),
+			want: true,
+		},
+		{
+			name: "uneven phase errors within tolerance",
+			a:    qubit.Pluses(2),
+			b:    qubit.New(vector.New(1+8e-6i, 1+8e-6i, 1+8e-6i, 1-8e-6i)),
+			want: true,
+		},
+		{
+			name: "global phase and small Z rotation",
+			a:    qubit.Plus(),
+			b: qubit.Plus().
+				RZ(1.5e-5, 0).
+				Apply(gate.I().Mul(1i)),
+			want: false,
+		},
+	}
+
+	for _, c := range cases {
+		if got := c.a.Equal(c.b, c.tol...); got != c.want {
+			t.Errorf("%s: %v.Equal(%v, %v) = %v, want %v", c.name, c.a, c.b, c.tol, got, c.want)
+		}
+
+		if got := c.b.Equal(c.a, c.tol...); got != c.want {
+			t.Errorf("%s: %v.Equal(%v, %v) = %v, want %v", c.name, c.b, c.a, c.tol, got, c.want)
+		}
+	}
+}
+
 func TestQubit_Equivalent(t *testing.T) {
 	cases := []struct {
 		name string
@@ -1101,59 +1153,114 @@ func TestQubit_Equivalent(t *testing.T) {
 			tol:  []float64{1e-3, 0},
 			want: true,
 		},
+		{
+			name: "small Z rotation",
+			a:    qubit.Plus(),
+			b:    qubit.Plus().RZ(1.5e-5, 0),
+			want: true,
+		},
+		{
+			name: "uneven phase errors within tolerance",
+			a:    qubit.Pluses(2),
+			b:    qubit.New(vector.New(1+8e-6i, 1+8e-6i, 1+8e-6i, 1-8e-6i)),
+			want: true,
+		},
+		{
+			name: "global phase and small Z rotation",
+			a:    qubit.Plus(),
+			b: qubit.Plus().
+				RZ(1.5e-5, 0).
+				Apply(gate.I().Mul(1i)),
+			want: true,
+		},
+		{
+			name: "four equally spaced phases outside tolerance",
+			a:    qubit.Pluses(2),
+			b:    qubit.New(vector.New(1, 1i, -1, -1i)),
+			tol:  []float64{0.9, 0},
+			want: false,
+		},
+		{
+			name: "four equally spaced phases within tolerance",
+			a:    qubit.Pluses(2),
+			b:    qubit.New(vector.New(1, 1i, -1, -1i)),
+			tol:  []float64{0.94, 0},
+			want: true,
+		},
+		{
+			name: "four equally spaced phases with unrestricted phase",
+			a:    qubit.Pluses(2),
+			b:    qubit.New(vector.New(1, 1i, -1, -1i)),
+			tol:  []float64{1.1, 0},
+			want: true,
+		},
+		{
+			name: "tiny relative phase at zero tolerance",
+			a:    qubit.Plus(),
+			b: qubit.Plus().
+				R(1e-18, 0).
+				Apply(gate.I().Mul(-1)),
+			tol:  []float64{0},
+			want: false,
+		},
 	}
 
 	for _, c := range cases {
 		if got := c.a.Equivalent(c.b, c.tol...); got != c.want {
-			t.Errorf("%s: a.Equivalent(b) = %v, want %v", c.name, got, c.want)
+			t.Errorf("%s: %v.Equivalent(%v, %v) = %v, want %v", c.name, c.a, c.b, c.tol, got, c.want)
 		}
 
 		if got := c.b.Equivalent(c.a, c.tol...); got != c.want {
-			t.Errorf("%s: b.Equivalent(a) = %v, want %v", c.name, got, c.want)
+			t.Errorf("%s: %v.Equivalent(%v, %v) = %v, want %v", c.name, c.b, c.a, c.tol, got, c.want)
 		}
 	}
 }
 
-func TestEquivalentWithinTolerance(t *testing.T) {
+func TestQubit_Equivalent_globalPhase(t *testing.T) {
 	cases := []struct {
-		name  string
-		a, b  *qubit.Qubit
-		equal bool
+		name   string
+		a, b   *qubit.Qubit
+		phases []complex128
+		tol    []float64
+		want   bool
 	}{
 		{
-			name:  "small Z rotation",
-			a:     qubit.Plus(),
-			b:     qubit.Plus().RZ(1.5e-5, 0),
-			equal: true,
+			name:   "small relative phase within tolerance",
+			a:      qubit.New(vector.New(3, 1)),
+			b:      qubit.New(vector.New(3, 1)).RZ(1.6e-5, 0),
+			phases: []complex128{1, -1, 1i, -1i, cmplx.Rect(1, 0.7)},
+			want:   true,
 		},
 		{
-			name:  "already equal before phase alignment",
-			a:     qubit.Pluses(2),
-			b:     qubit.New(vector.New(1+8e-6i, 1+8e-6i, 1+8e-6i, 1-8e-6i)),
-			equal: true,
+			name:   "relative phase outside tolerance",
+			a:      qubit.New(vector.New(3, 1)),
+			b:      qubit.New(vector.New(3, 1)).RZ(2.4e-5, 0),
+			phases: []complex128{1, -1, 1i, -1i, cmplx.Rect(1, 0.7)},
+			want:   false,
 		},
 		{
-			name:  "global phase and small Z rotation",
-			a:     qubit.Plus(),
-			b:     qubit.Plus().RZ(1.5e-5, 0).Apply(gate.I().Mul(1i)),
-			equal: false,
+			name:   "exact quarter turns",
+			a:      qubit.New(vector.New(3, 1)).RZ(1.6e-5, 0),
+			b:      qubit.New(vector.New(3, 1)).RZ(1.6e-5, 0),
+			phases: []complex128{-1, 1i, -1i},
+			tol:    []float64{0},
+			want:   true,
 		},
 	}
 
 	for _, c := range cases {
-		a, b := c.a, c.b
-		s, v := a.State(), b.State()
+		for _, phase := range c.phases {
+			a := c.a
+			b := c.b.Clone().
+				Apply(gate.I().Mul(phase))
 
-		if a.Equal(b) != c.equal || qubit.Equal(s, v) != c.equal {
-			t.Errorf("%s: expected Equal to return %v", c.name, c.equal)
-		}
+			if got := a.Equivalent(b, c.tol...); got != c.want {
+				t.Errorf("%s: phase=%v, %v.Equivalent(%v, %v) = %v, want %v", c.name, phase, a, b, c.tol, got, c.want)
+			}
 
-		if !a.Equivalent(b) || !b.Equivalent(a) {
-			t.Errorf("%s: expected equivalent qubits", c.name)
-		}
-
-		if !qubit.Equivalent(s, v) || !qubit.Equivalent(v, s) {
-			t.Errorf("%s: expected equivalent states", c.name)
+			if got := b.Equivalent(a, c.tol...); got != c.want {
+				t.Errorf("%s: phase=%v, %v.Equivalent(%v, %v) = %v, want %v", c.name, phase, b, a, c.tol, got, c.want)
+			}
 		}
 	}
 }

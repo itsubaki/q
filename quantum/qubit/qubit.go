@@ -679,8 +679,7 @@ func (q *Qubit) Equal(qb *Qubit, tol ...float64) bool {
 }
 
 // Equivalent returns true if q and qb are equal up to a global phase.
-// Amplitudes are compared first as given, then after aligning the global
-// phase using the inner product. Tolerances apply to each amplitude.
+// A single phase must bring every pair of amplitudes within tolerance.
 func (q *Qubit) Equivalent(qb *Qubit, tol ...float64) bool {
 	a, b := q.Amplitude(), qb.Amplitude()
 	return equivalent(a, b, func(v complex128) complex128 { return v }, tol...)
