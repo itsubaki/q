@@ -6,7 +6,6 @@ import (
 	"math"
 	"math/bits"
 
-	"github.com/itsubaki/q/math/eigen"
 	"github.com/itsubaki/q/math/epsilon"
 	"github.com/itsubaki/q/math/matrix"
 	"github.com/itsubaki/q/math/number"
@@ -131,14 +130,14 @@ func (m *DensityMatrix) TraceDistance(sigma *DensityMatrix) (float64, error) {
 		return 0, ErrDimensionMismatch
 	}
 
-	_, d, err := eigen.Jacobi(m.rho.Sub(sigma.rho))
+	_, s, _, err := svd.Jacobi(m.rho.Sub(sigma.rho))
 	if err != nil {
 		return 0, err
 	}
 
 	var tr float64
-	for i := range d.Rows {
-		tr += math.Abs(real(d.At(i, i)))
+	for _, sv := range s {
+		tr += sv
 	}
 
 	return 0.5 * tr, nil
